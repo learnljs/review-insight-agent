@@ -46,7 +46,7 @@ class TestPlannerCategories(unittest.TestCase):
         """L1_ALIASES 的键必须与库里 15 个一级类目一一对应。"""
         self.assertEqual(sorted(planner.L1_ALIASES), _db_categories())
 
-    def test_all_categories_detected(self):
+    def test_db_all_categories_detected(self):
         """15 个类目问句都能识别；「其他」用明确说法（其他类目）。"""
         for cat in _db_categories():
             question = ("其他类目的差评集中在哪些方面" if cat == "其他"
@@ -62,22 +62,27 @@ class TestPlannerCategories(unittest.TestCase):
 
 
 class TestCatL1Validation(unittest.TestCase):
+    def setUp(self):
+        # 依赖真实指标库：没有就跳过，不把「环境缺数据」报成「代码坏了」
+        if not CATS_DB.exists():
+            self.skipTest("metrics.db 不存在")
+
     def tearDown(self):
         sr._ALLOWED_CAT_L1 = None      # 每个用例后恢复，避免污染其它调用
 
-    def test_whitelist_matches_db(self):
+    def test_db_whitelist_matches_db(self):
         self.assertEqual(sorted(sr.allowed_cat_l1()), _db_categories())
 
-    def test_invalid_cat_raises(self):
+    def test_db_invalid_cat_raises(self):
         with self.assertRaises(sr.SearchReviewsError):
             sr.search_reviews("差评", top_k=3, cat_l1="不存在的类目")
 
-    def test_valid_cat_passes_validation(self):
+    def test_db_valid_cat_passes_validation(self):
         res = sr.search_reviews("差评", top_k=1, cat_l1="手机/数码")
         self.assertTrue(res["ok"])
         self.assertLessEqual(res["found"], 1)
 
-    def test_missing_db_raises_explicitly(self):
+    def test_db_missing_db_raises_explicitly(self):
         """指标库读不到时必须报错，不能静默放过校验。"""
         sr._ALLOWED_CAT_L1 = None
         with mock.patch.object(sr, "CATEGORY_DB", Path("no/such/metrics.db")):

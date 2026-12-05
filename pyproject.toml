@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+# 依赖真实 2.5GB 双库的用例，方法名里带 db（如 test_db_query_rows）。
+# 只跑不依赖大库的子集：pytest -k "not db"

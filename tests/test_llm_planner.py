@@ -149,14 +149,22 @@ class TestLLMPlannerFallback(unittest.TestCase):
 
 class TestPlannerWiring(unittest.TestCase):
 
+    DB = Path(__file__).resolve().parent.parent / "outputs" / "large" / "query" / "metrics.db"
+
     def test_build_planner_rule_and_llm(self):
         self.assertIsInstance(build_planner("rule"), LocalPlanner)
         self.assertEqual(build_planner("rule").name, "rule")
         self.assertIsInstance(build_planner("llm"), LLMPlanner)
         self.assertEqual(build_planner("llm").name, "llm")
 
-    def test_trace_has_planner_fields_and_guardrail_intact(self):
-        """无 key 用 llm -> 回落规则版，但链路、护栏、引用都不受影响。"""
+    def test_db_trace_has_planner_fields_and_guardrail_intact(self):
+        """无 key 用 llm -> 回落规则版，但链路、护栏、引用都不受影响。
+
+        这条会真跑一次 Agent（要读指标库与评论库），所以名字带 db，
+        CI 里 `-k "not db"` 会排除它。
+        """
+        if not self.DB.exists():
+            self.skipTest("metrics.db 不存在")
         out = run_agent("哪个品类差评最多", planner=build_planner("llm"), save_trace=False)
         tr = out["trace"]
         for key in ("planner", "planner_latency_ms", "fallback_reason", "llm_model"):
