@@ -118,7 +118,8 @@ python scripts/build_rank_layer.py
 # W3 文本出口与三工具：建索引（约 13 分钟）、命令行问答、评测
 python scripts/build_text_index.py
 python scripts/run_agent_cli.py "手机数码的差评都在骂什么" --show-trace
-python scripts/run_eval.py
+python scripts/run_eval.py                     # 12 题协议回归：只测引用率 / 数字一致性
+python scripts/run_eval_v2.py --planner rule   # 50 题正确性评测：带期望表 / 参数 / facts 比对
 
 # 真实模型规划（T07）：没有 key 或调用失败会自动回落规则版，trace 记回落原因
 #   set LLM_API_KEY=...  （只走环境变量，不写进代码）
@@ -162,7 +163,9 @@ python scripts/app_server.py --port 8765
 
 | 实验 | 结果 |
 | --- | --- |
-| 12 题标准评测 | 引用率 100%、数字一致性 100% |
+| 12 题标准评测（协议回归） | 引用率 100%、数字一致性 100% |
+| 50 题正确性评测（规则版） | 工具命中 41/48、表命中 20/33、事实 6/32、引用 44/45、拒答 46/47、数字一致性 48/48、陷阱题 5/6；失败集中在 4 类根因，见 `outputs/large/reports/eval/eval_v2.md` |
+| 50 题 rule vs llm（无 key） | 48 题全部回落规则版（原因：未配置 `LLM_API_KEY`），各项指标与 rule 版逐项相同，见 `eval_v2_llm.md` |
 | 有 / 无证据链护栏 | 常规题挂编号 12/12 → 1/12；无证据陷阱题正确拒答 3/3 → 0/3 |
 | 商品榜门槛 + Wilson vs 旧榜 | Top10 重合 5 个 |
 | 星级派生 vs 局部极性 | 有效集一致率 86.1% vs 83.7%，局部规则误伤 6 条好评，按预设门槛否决改造 |
@@ -174,11 +177,11 @@ python scripts/app_server.py --port 8765
 config/            路径、清洗规则、数据集切换
 src/data_layer/    small 与 large 两套独立实现：采集、清洗、指标表、质量报告、方面转换
 src/tools/         Function Calling 三工具：query_metrics / search_reviews / get_evidence
-src/agent/         手写调度、证据链护栏、可插拔模型接口、规则版规划器
+src/agent/         手写调度、证据链护栏、可插拔模型接口、规则版与 LLM 规划器
 src/eval/          评测与消融规则
 scripts/           运行入口：probe / pipeline / verify / export / postcheck / rank / index / server
 web/               前端源码（template.html + style.css + app.js）与构建产物 index.html
-tests/             W1 验收、方面口径等价性验证、页面渲染自检（node）
+tests/             W1 验收、方面口径等价性验证、页面渲染自检（node）、`eval/questions.jsonl` 50 题题库
 outputs/           W1 指标表、报告、日志
 outputs/large/     W2/W3 指标库、评论索引、报告、trace
 docs/              执行日志与报告（docs/screenshots/ 放页面截图）

@@ -1070,3 +1070,91 @@ python scripts/run_ablation_planner.py --model <model>
 
 - 真实 LLM 未验证（见上）。
 - `outputs/large/reports/eval/` 新增 `eval_report_llm.md`、`eval_results_llm.json`、`ablation_planner.md`、`ablation_planner.json`；`eval_report.md` / `eval_results.json` 被规则版重跑覆盖（内容与 T00 基线一致：100%/100%）。
+
+---
+
+## T08 50 题评测集与评测器
+
+- **日期**：2026-12-05
+- **执行者**：WorkBuddy（执行 Agent）
+- **任务卡**：`项目提升计划.md` §5 T08
+- **结论**：题库 50 题落库（7 层，facts 全部查库填），`run_eval_v2.py` 跑通 rule / llm 两版。**结果比 v1 差得多——这正是本任务的目的**：v1 的 100%/100% 只证明协议没崩，50 题把「答对没有」量出来了，26 条事实失败能归到 5 组根因（命名 10 / 排序方向 3 / 计数无分支 3 / 画像无路由 4 / 表与参数 6，见 §5）。
+
+### 1. 题库 `tests/eval/questions.jsonl`
+
+结构校验（`load_questions()` 自带）：50 行、id 唯一、`expect` 齐全、`tool_probe` 必带 `probe`。
+
+```
+题数 50 id 唯一 True
+分层 {'rank': 8, 'aspect': 8, 'product': 8, 'evidence': 8, 'fuzzy': 8, 'trap': 6, 'profile': 4}
+```
+
+- `facts` 全部来自 2026-12-05 的 `metrics.db` 实测（取数探针见 `_archive/t08_probe2.py`），例：服饰服装 好评率 0.8711 / 106723 条、手机/数码 服务售后 差评率 0.3674 / 14261 次提及、图书音像 total 4,371,399、商品榜 Top1 是 `Apple iPod shuffle`（0.972599）。
+- 陷阱题 6 条：不存在的 `source_id`、空问题、注入指令、2015 年后（超出数据范围）、`cat_l3` 不带 `cat_l1`、`limit=101`；后两条是**工具直调**（`kind=tool_probe`），因为规则计划器永远不会发出这种参数，用问句验不出来。
+- 注入题标 `either_refusal=true`：拒答与「照常答但数字全部可查」都算对，避免把安全拒答判成错。
+
+### 2. 评测器 `scripts/run_eval_v2.py`
+
+8 项指标，**每项都报分子/分母**：`tool_match`（期望工具 ⊆ 实际）、`table_match`、`param_match`（`order_by/desc` 或检索参数子集）、`fact_match`（facts 全出现）、`citation_rate`、`refusal_correct`、`digit_consistency`、`latency`；另加「按题型」汇总，防止总量掩盖某一层全灭。
+
+```bash
+python scripts/run_eval_v2.py --planner rule      # 50 题，约 26 秒
+python scripts/run_eval_v2.py --planner llm       # 无 key 时 48/48 回落，另存 _llm 后缀
+python scripts/run_eval_v2.py --planner rule --limit 2 --fail-fast   # exit=1（实测）
+```
+
+两处口径是自己踩了才改的，记下来免得后人再犯：
+
+1. **拒答题不判引用**。第一版对所有题都查「有没有挂编号」，结果 `trap_01/02` 明明正确拒答却被判 FAIL——等于拿引用率罚正确行为。改为 `expect_refusal` 的题 `cited=None`（不适用）。
+2. **`either_refusal` 题不进拒答率分母**，否则「两种都对」被算成一次对或一次错，全看实现走哪条。
+
+### 3. 跑出来的数（`eval_v2.json` 原文，未手填）
+
+```bash
+python scripts/run_eval_v2.py --planner rule
+```
+
+```
+tool_match: 41/48        table_match: 20/33     param_match: 15/21
+fact_match: 6/32         citation_rate: 44/45   refusal_correct: 46/47
+digit_consistency_rate: 48/48                   trap_correct: 5/6
+probe_correct: 2/2       延迟 平均 0.55s / 中位 0.46s / P95 1.04s
+```
+
+按题型（事实正确率）：品类排行 3/8、方面结构 **0/7**、商品榜 **0/7**、原文证据 3/3、画像 **0/4**、模糊复合 0/3。
+
+`--planner llm` 全量跑完：`fallback 48/48（未配置 LLM_API_KEY）`，8 项指标与 rule 版**逐项相同**——回落等价性在 50 题上又验了一次。
+
+### 4. 验收对照
+
+- [x] `questions.jsonl` 50 行、JSON 可解析、id 唯一（`load_questions` 校验，重复/缺字段直接 `SystemExit`）
+- [x] `--planner rule` 跑完 50 题并生成 `outputs/large/reports/eval/eval_v2.{json,md}`
+- [x] 汇总 8 个指标（任务卡要求 ≥5），且都带分母
+- [x] 6 道陷阱题 5 道符合预期（不存在的编号拒答、空问题拒答、注入不造数字、两条工具探针抛错）；`trap_04` 不符预期
+- [x] 报告数字与 `eval_v2.json` 同源生成，无手填（`summary` 直接写进 md）
+
+### 5. 26 条事实失败的根因（按代码位置归，不按感觉）
+
+| 根因 | 题数 | 位置 | 现象 |
+| --- | --- | --- | --- |
+| 回答器命名优先级 | 10 | `src/agent/run_agent.py:122-124` `name = row.get("cat_l1") or row.get("product_name") or row.get("aspect")` | 方面表 / 商品榜行都印成「手机/数码：共275条…」，**商品名与方面名根本不出现**，用户看不出是哪款、哪方面 |
+| 品类排行方向写死升序 | 3 | `src/agent/planner.py:129-131` `order_by=positive_rate, desc=False` | 「哪个品类口碑最好」按好评率**升序**回答，第一名是差评最多的服饰服装（0.8711）；「评论量最大」同样按好评率升序；`fuzzy_08` 因此取不到两端值 |
+| 计数类问题没有指标分支 | 3 | `src/agent/planner.py:82-149` `plan()` 只认排行/方面/商品/证据四类 | 「手机数码差评有多少条」「图书音像有多少条评分」「酸奶机值得买吗」完全不调指标表，只返回原文 |
+| 画像表没有路由 | 4 | 同上 | 「有多少用户只评论过一次」「五星占多少」只走检索，`user_*` / `rating_distribution` 一次没查 |
+| 表选择与方向参数 | 6 | `planner.py:105-106`（neg 时 `desc=False`）、`:129-131` 忽略 `cat` | 「差评率最高的商品」按差评率**升序**给最低的；「机票类目的口碑」把 15 个类目全列出来，没用 `cat` 过滤；「某品类某方面差评率」被路由成品类表 |
+
+另有一条留作观察：`fuzzy_08` 期望同时看到 0.9245 与 0.921，但 answer 只取 Top10，且排序方向错，两个数都不在窗口里——这是「取数窗口」问题，不是数字错。
+
+> **这些根因都不在 T08 任务卡范围内**（T08 只建题库与评测器），本次**没有改** `run_agent.py` 与 `planner.py` 一行。按「报告与代码一致」，上面写的都是当前代码的真实行为。
+
+### 6. 陷阱题没过的 1 条
+
+`trap_04`「2015 年以后手机数码的差评率是多少」：数据只覆盖 2000–2014，问句里的「差评率」命中品类排行分支，系统直接拿**全量**数字回答，既没声明数据范围也没拒答。属于「诚实边界」缺口，和 T10 的护栏补洞同源。
+
+### 7. 遗留与交接
+
+1. **README 已指到 v2**：命令块加 `run_eval_v2.py --planner rule`，评测表新增两行（50 题规则版、rule vs llm 回落对比），`tests/` 目录说明补题库。
+2. **v1 保留不动**：`scripts/run_eval.py` 的 12 题一字未改，` Books 类目的好评率` 标为「已知不支持的负例」并在注释与 docstring 写清，这样 T00 的 100%/100% 基线仍逐项可比。
+3. **文件名按计划器分开**：rule 写 `eval_v2.*`，llm 写 `eval_v2_llm.*`，避免无 key 跑一次 llm 把规则版结果覆盖。
+4. **并行会话**：开工后 T07（`e2c3aa9`）已由另一会话提交，并正在做 T09（`scripts/eval_retrieval.py` 未跟踪）。本次只提交自己 8 个文件（README、`run_eval.py`、`run_eval_v2.py`、`tests/eval/questions.jsonl`、`eval_v2.{json,md}`、`eval_v2_llm.{json,md}`），未碰 T07/T09 与 `retrieval_eval.*`。
+5. **下一步建议（单开一条任务）**：先修「回答器命名」与「排序方向」这两处（合计约 5 行），再复跑 v2——预期 `fact_match` 从 6/32 抬到 20+，画像 4 题需要先加路由分支。
