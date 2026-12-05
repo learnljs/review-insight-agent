@@ -1,0 +1,1691 @@
+{
+  "generated_at": "2026-12-05 18:46:19",
+  "metrics_db": "H:\\code\\html_play\\综合实习II\\review-insight-agent\\outputs\\large\\query\\metrics.db",
+  "index_db": "H:\\code\\html_play\\综合实习II\\review-insight-agent\\outputs\\large\\query\\review_index.db",
+  "config": {
+    "min_mentions": 500,
+    "combos": 30,
+    "top_k": 10,
+    "rerank_pool": 20
+  },
+  "arms": [
+    {
+      "id": "A",
+      "name": "query=方面名 + aspect 过滤（现网用法）",
+      "filters": {
+        "aspect": true,
+        "label": true,
+        "cat": true
+      }
+    },
+    {
+      "id": "B",
+      "name": "query=「方面名 差评」+ aspect 过滤",
+      "filters": {
+        "aspect": true,
+        "label": true,
+        "cat": true
+      }
+    },
+    {
+      "id": "C",
+      "name": "query=「方面名 差评」，去掉 aspect 过滤",
+      "filters": {
+        "aspect": false,
+        "label": true,
+        "cat": true
+      }
+    },
+    {
+      "id": "D",
+      "name": "query=「方面名 差评」，不带任何结构化过滤（纯文本搜）",
+      "filters": {
+        "aspect": false,
+        "label": false,
+        "cat": false
+      }
+    }
+  ],
+  "summary": {
+    "A": {
+      "returned": 300,
+      "aspect_hit_rate": 0.97,
+      "cat_purity": 1.0,
+      "label_purity": 1.0,
+      "avg_latency_ms": 184.7,
+      "empty_combos": 0,
+      "name": "query=方面名 + aspect 过滤（现网用法）"
+    },
+    "B": {
+      "returned": 300,
+      "aspect_hit_rate": 0.97,
+      "cat_purity": 1.0,
+      "label_purity": 1.0,
+      "avg_latency_ms": 180.7,
+      "empty_combos": 0,
+      "name": "query=「方面名 差评」+ aspect 过滤"
+    },
+    "C": {
+      "returned": 300,
+      "aspect_hit_rate": 0.52,
+      "cat_purity": 1.0,
+      "label_purity": 1.0,
+      "avg_latency_ms": 178.1,
+      "empty_combos": 0,
+      "name": "query=「方面名 差评」，去掉 aspect 过滤"
+    },
+    "D": {
+      "returned": 300,
+      "aspect_hit_rate": 0.77,
+      "cat_purity": 0.08,
+      "label_purity": 0.56,
+      "avg_latency_ms": 59.2,
+      "empty_combos": 0,
+      "name": "query=「方面名 差评」，不带任何结构化过滤（纯文本搜）"
+    }
+  },
+  "rerank": {
+    "combos": 30,
+    "pool_size": 20,
+    "hit_rate_before": 0.52,
+    "hit_rate_after": 0.8433,
+    "pool_total": 600,
+    "improved": 27,
+    "worsened": 0,
+    "same": 3
+  },
+  "rerank_rows": [
+    {
+      "cat_l1": "图书音像",
+      "aspect": "质量做工",
+      "pool": 20,
+      "hit_before": 3,
+      "hit_after": 5,
+      "hit_rate_before": 0.3,
+      "hit_rate_after": 0.5
+    },
+    {
+      "cat_l1": "图书音像",
+      "aspect": "外观包装",
+      "pool": 20,
+      "hit_before": 2,
+      "hit_after": 5,
+      "hit_rate_before": 0.2,
+      "hit_rate_after": 0.5
+    },
+    {
+      "cat_l1": "图书音像",
+      "aspect": "价格性价比",
+      "pool": 20,
+      "hit_before": 3,
+      "hit_after": 9,
+      "hit_rate_before": 0.3,
+      "hit_rate_after": 0.9
+    },
+    {
+      "cat_l1": "图书音像",
+      "aspect": "使用体验",
+      "pool": 20,
+      "hit_before": 0,
+      "hit_after": 1,
+      "hit_rate_before": 0.0,
+      "hit_rate_after": 0.1
+    },
+    {
+      "cat_l1": "电脑/办公",
+      "aspect": "价格性价比",
+      "pool": 20,
+      "hit_before": 1,
+      "hit_after": 3,
+      "hit_rate_before": 0.1,
+      "hit_rate_after": 0.3
+    },
+    {
+      "cat_l1": "电脑/办公",
+      "aspect": "质量做工",
+      "pool": 20,
+      "hit_before": 9,
+      "hit_after": 10,
+      "hit_rate_before": 0.9,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "手机/数码",
+      "aspect": "功能性能",
+      "pool": 20,
+      "hit_before": 5,
+      "hit_after": 10,
+      "hit_rate_before": 0.5,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "手机/数码",
+      "aspect": "价格性价比",
+      "pool": 20,
+      "hit_before": 5,
+      "hit_after": 7,
+      "hit_rate_before": 0.5,
+      "hit_rate_after": 0.7
+    },
+    {
+      "cat_l1": "家用电器",
+      "aspect": "使用体验",
+      "pool": 20,
+      "hit_before": 3,
+      "hit_after": 7,
+      "hit_rate_before": 0.3,
+      "hit_rate_after": 0.7
+    },
+    {
+      "cat_l1": "美妆个护",
+      "aspect": "功能性能",
+      "pool": 20,
+      "hit_before": 1,
+      "hit_after": 5,
+      "hit_rate_before": 0.1,
+      "hit_rate_after": 0.5
+    },
+    {
+      "cat_l1": "家用电器",
+      "aspect": "价格性价比",
+      "pool": 20,
+      "hit_before": 1,
+      "hit_after": 10,
+      "hit_rate_before": 0.1,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "美妆个护",
+      "aspect": "价格性价比",
+      "pool": 20,
+      "hit_before": 1,
+      "hit_after": 6,
+      "hit_rate_before": 0.1,
+      "hit_rate_after": 0.6
+    },
+    {
+      "cat_l1": "家居生活",
+      "aspect": "质量做工",
+      "pool": 20,
+      "hit_before": 7,
+      "hit_after": 10,
+      "hit_rate_before": 0.7,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "家居生活",
+      "aspect": "外观包装",
+      "pool": 20,
+      "hit_before": 4,
+      "hit_after": 10,
+      "hit_rate_before": 0.4,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "家具/家装/建材",
+      "aspect": "质量做工",
+      "pool": 20,
+      "hit_before": 8,
+      "hit_after": 10,
+      "hit_rate_before": 0.8,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "家具/家装/建材",
+      "aspect": "使用体验",
+      "pool": 20,
+      "hit_before": 2,
+      "hit_after": 5,
+      "hit_rate_before": 0.2,
+      "hit_rate_after": 0.5
+    },
+    {
+      "cat_l1": "钟表/首饰/眼镜/礼品",
+      "aspect": "外观包装",
+      "pool": 20,
+      "hit_before": 7,
+      "hit_after": 10,
+      "hit_rate_before": 0.7,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "母婴/玩具",
+      "aspect": "质量做工",
+      "pool": 20,
+      "hit_before": 6,
+      "hit_after": 10,
+      "hit_rate_before": 0.6,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "其他",
+      "aspect": "质量做工",
+      "pool": 20,
+      "hit_before": 7,
+      "hit_after": 10,
+      "hit_rate_before": 0.7,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "母婴/玩具",
+      "aspect": "价格性价比",
+      "pool": 20,
+      "hit_before": 4,
+      "hit_after": 10,
+      "hit_rate_before": 0.4,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "鞋类箱包",
+      "aspect": "质量做工",
+      "pool": 20,
+      "hit_before": 9,
+      "hit_after": 10,
+      "hit_rate_before": 0.9,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "其他",
+      "aspect": "外观包装",
+      "pool": 20,
+      "hit_before": 5,
+      "hit_after": 10,
+      "hit_rate_before": 0.5,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "钟表/首饰/眼镜/礼品",
+      "aspect": "质量做工",
+      "pool": 20,
+      "hit_before": 8,
+      "hit_after": 10,
+      "hit_rate_before": 0.8,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "食品/保健",
+      "aspect": "价格性价比",
+      "pool": 20,
+      "hit_before": 10,
+      "hit_after": 10,
+      "hit_rate_before": 1.0,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "食品/保健",
+      "aspect": "外观包装",
+      "pool": 20,
+      "hit_before": 9,
+      "hit_after": 10,
+      "hit_rate_before": 0.9,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "运动户外",
+      "aspect": "质量做工",
+      "pool": 20,
+      "hit_before": 10,
+      "hit_after": 10,
+      "hit_rate_before": 1.0,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "鞋类箱包",
+      "aspect": "外观包装",
+      "pool": 20,
+      "hit_before": 3,
+      "hit_after": 10,
+      "hit_rate_before": 0.3,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "运动户外",
+      "aspect": "价格性价比",
+      "pool": 20,
+      "hit_before": 10,
+      "hit_after": 10,
+      "hit_rate_before": 1.0,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "服饰服装",
+      "aspect": "质量做工",
+      "pool": 20,
+      "hit_before": 7,
+      "hit_after": 10,
+      "hit_rate_before": 0.7,
+      "hit_rate_after": 1.0
+    },
+    {
+      "cat_l1": "服饰服装",
+      "aspect": "外观包装",
+      "pool": 20,
+      "hit_before": 6,
+      "hit_after": 10,
+      "hit_rate_before": 0.6,
+      "hit_rate_after": 1.0
+    }
+  ],
+  "combos": [
+    {
+      "cat_l1": "图书音像",
+      "aspect": "质量做工",
+      "mentions": 332449,
+      "negative_rate": 0.0816,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 351.4,
+          "empty": false,
+          "elapsed_ms": 3513.9
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 274.9,
+          "empty": false,
+          "elapsed_ms": 2748.9
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.3,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 268.6,
+          "empty": false,
+          "elapsed_ms": 2685.7
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 0.1,
+          "label_purity": 0.7,
+          "avg_latency_ms": 81.4,
+          "empty": false,
+          "elapsed_ms": 814.4
+        }
+      }
+    },
+    {
+      "cat_l1": "图书音像",
+      "aspect": "外观包装",
+      "mentions": 233017,
+      "negative_rate": 0.0675,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 165.7,
+          "empty": false,
+          "elapsed_ms": 1657.1
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 172.1,
+          "empty": false,
+          "elapsed_ms": 1720.5
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.2,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 158.8,
+          "empty": false,
+          "elapsed_ms": 1587.5
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.3,
+          "label_purity": 0.8,
+          "avg_latency_ms": 49.7,
+          "empty": false,
+          "elapsed_ms": 497.0
+        }
+      }
+    },
+    {
+      "cat_l1": "图书音像",
+      "aspect": "价格性价比",
+      "mentions": 193163,
+      "negative_rate": 0.108,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 147.2,
+          "empty": false,
+          "elapsed_ms": 1472.4
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 138.2,
+          "empty": false,
+          "elapsed_ms": 1382.1
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.3,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 151.4,
+          "empty": false,
+          "elapsed_ms": 1514.2
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.2,
+          "label_purity": 0.3,
+          "avg_latency_ms": 51.6,
+          "empty": false,
+          "elapsed_ms": 516.0
+        }
+      }
+    },
+    {
+      "cat_l1": "图书音像",
+      "aspect": "使用体验",
+      "mentions": 192502,
+      "negative_rate": 0.0824,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 84.3,
+          "empty": false,
+          "elapsed_ms": 843.0
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 83.3,
+          "empty": false,
+          "elapsed_ms": 833.2
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 82.0,
+          "empty": false,
+          "elapsed_ms": 820.2
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.6,
+          "cat_purity": 0.1,
+          "label_purity": 0.4,
+          "avg_latency_ms": 32.6,
+          "empty": false,
+          "elapsed_ms": 325.5
+        }
+      }
+    },
+    {
+      "cat_l1": "电脑/办公",
+      "aspect": "价格性价比",
+      "mentions": 66719,
+      "negative_rate": 0.0572,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 145.1,
+          "empty": false,
+          "elapsed_ms": 1451.2
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 145.5,
+          "empty": false,
+          "elapsed_ms": 1454.7
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.1,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 139.0,
+          "empty": false,
+          "elapsed_ms": 1389.6
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.1,
+          "label_purity": 0.3,
+          "avg_latency_ms": 45.1,
+          "empty": false,
+          "elapsed_ms": 450.7
+        }
+      }
+    },
+    {
+      "cat_l1": "电脑/办公",
+      "aspect": "质量做工",
+      "mentions": 60303,
+      "negative_rate": 0.0875,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 276.3,
+          "empty": false,
+          "elapsed_ms": 2763.1
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 291.5,
+          "empty": false,
+          "elapsed_ms": 2914.6
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 274.1,
+          "empty": false,
+          "elapsed_ms": 2740.6
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 0.4,
+          "label_purity": 0.7,
+          "avg_latency_ms": 84.8,
+          "empty": false,
+          "elapsed_ms": 847.6
+        }
+      }
+    },
+    {
+      "cat_l1": "手机/数码",
+      "aspect": "功能性能",
+      "mentions": 46461,
+      "negative_rate": 0.105,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 37.1,
+          "empty": false,
+          "elapsed_ms": 370.7
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 37.7,
+          "empty": false,
+          "elapsed_ms": 376.9
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.5,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 37.6,
+          "empty": false,
+          "elapsed_ms": 375.7
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 0.1,
+          "label_purity": 0.3,
+          "avg_latency_ms": 18.6,
+          "empty": false,
+          "elapsed_ms": 185.7
+        }
+      }
+    },
+    {
+      "cat_l1": "手机/数码",
+      "aspect": "价格性价比",
+      "mentions": 40948,
+      "negative_rate": 0.0665,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 155.2,
+          "empty": false,
+          "elapsed_ms": 1551.8
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 146.1,
+          "empty": false,
+          "elapsed_ms": 1461.0
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.5,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 144.6,
+          "empty": false,
+          "elapsed_ms": 1446.5
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.3,
+          "label_purity": 0.3,
+          "avg_latency_ms": 45.7,
+          "empty": false,
+          "elapsed_ms": 456.6
+        }
+      }
+    },
+    {
+      "cat_l1": "家用电器",
+      "aspect": "使用体验",
+      "mentions": 33308,
+      "negative_rate": 0.048,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 88.8,
+          "empty": false,
+          "elapsed_ms": 888.3
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 84.3,
+          "empty": false,
+          "elapsed_ms": 842.6
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.3,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 85.6,
+          "empty": false,
+          "elapsed_ms": 855.8
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.6,
+          "cat_purity": 0.1,
+          "label_purity": 0.4,
+          "avg_latency_ms": 33.0,
+          "empty": false,
+          "elapsed_ms": 330.4
+        }
+      }
+    },
+    {
+      "cat_l1": "美妆个护",
+      "aspect": "功能性能",
+      "mentions": 29796,
+      "negative_rate": 0.0969,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 35.7,
+          "empty": false,
+          "elapsed_ms": 357.2
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 36.1,
+          "empty": false,
+          "elapsed_ms": 360.8
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.1,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 36.3,
+          "empty": false,
+          "elapsed_ms": 363.0
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 0.0,
+          "label_purity": 0.3,
+          "avg_latency_ms": 19.0,
+          "empty": false,
+          "elapsed_ms": 190.5
+        }
+      }
+    },
+    {
+      "cat_l1": "家用电器",
+      "aspect": "价格性价比",
+      "mentions": 29228,
+      "negative_rate": 0.0504,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 149.6,
+          "empty": false,
+          "elapsed_ms": 1496.4
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 149.0,
+          "empty": false,
+          "elapsed_ms": 1489.9
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.1,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 166.2,
+          "empty": false,
+          "elapsed_ms": 1661.8
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.0,
+          "label_purity": 0.3,
+          "avg_latency_ms": 58.1,
+          "empty": false,
+          "elapsed_ms": 581.3
+        }
+      }
+    },
+    {
+      "cat_l1": "美妆个护",
+      "aspect": "价格性价比",
+      "mentions": 27312,
+      "negative_rate": 0.0691,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 178.3,
+          "empty": false,
+          "elapsed_ms": 1782.8
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 154.7,
+          "empty": false,
+          "elapsed_ms": 1547.3
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.1,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 156.2,
+          "empty": false,
+          "elapsed_ms": 1562.2
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.0,
+          "label_purity": 0.3,
+          "avg_latency_ms": 50.2,
+          "empty": false,
+          "elapsed_ms": 502.1
+        }
+      }
+    },
+    {
+      "cat_l1": "家居生活",
+      "aspect": "质量做工",
+      "mentions": 19838,
+      "negative_rate": 0.0858,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 334.7,
+          "empty": false,
+          "elapsed_ms": 3347.5
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 282.5,
+          "empty": false,
+          "elapsed_ms": 2825.2
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 260.8,
+          "empty": false,
+          "elapsed_ms": 2608.5
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 0.0,
+          "label_purity": 0.7,
+          "avg_latency_ms": 102.5,
+          "empty": false,
+          "elapsed_ms": 1025.3
+        }
+      }
+    },
+    {
+      "cat_l1": "家居生活",
+      "aspect": "外观包装",
+      "mentions": 14539,
+      "negative_rate": 0.0791,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 194.7,
+          "empty": false,
+          "elapsed_ms": 1946.6
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 163.2,
+          "empty": false,
+          "elapsed_ms": 1632.1
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.4,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 197.6,
+          "empty": false,
+          "elapsed_ms": 1976.1
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.2,
+          "label_purity": 0.8,
+          "avg_latency_ms": 54.7,
+          "empty": false,
+          "elapsed_ms": 547.4
+        }
+      }
+    },
+    {
+      "cat_l1": "家具/家装/建材",
+      "aspect": "质量做工",
+      "mentions": 13950,
+      "negative_rate": 0.0901,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 285.2,
+          "empty": false,
+          "elapsed_ms": 2852.1
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 298.5,
+          "empty": false,
+          "elapsed_ms": 2984.8
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.8,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 262.6,
+          "empty": false,
+          "elapsed_ms": 2626.2
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 0.1,
+          "label_purity": 0.7,
+          "avg_latency_ms": 91.2,
+          "empty": false,
+          "elapsed_ms": 912.1
+        }
+      }
+    },
+    {
+      "cat_l1": "家具/家装/建材",
+      "aspect": "使用体验",
+      "mentions": 9982,
+      "negative_rate": 0.0422,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 0.4,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 83.2,
+          "empty": false,
+          "elapsed_ms": 832.3
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 0.4,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 98.1,
+          "empty": false,
+          "elapsed_ms": 980.7
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.2,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 94.6,
+          "empty": false,
+          "elapsed_ms": 946.2
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.6,
+          "cat_purity": 0.0,
+          "label_purity": 0.4,
+          "avg_latency_ms": 38.8,
+          "empty": false,
+          "elapsed_ms": 388.3
+        }
+      }
+    },
+    {
+      "cat_l1": "钟表/首饰/眼镜/礼品",
+      "aspect": "外观包装",
+      "mentions": 9128,
+      "negative_rate": 0.0854,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 167.4,
+          "empty": false,
+          "elapsed_ms": 1673.6
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 161.0,
+          "empty": false,
+          "elapsed_ms": 1609.6
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 162.2,
+          "empty": false,
+          "elapsed_ms": 1622.2
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.0,
+          "label_purity": 0.8,
+          "avg_latency_ms": 91.7,
+          "empty": false,
+          "elapsed_ms": 917.4
+        }
+      }
+    },
+    {
+      "cat_l1": "母婴/玩具",
+      "aspect": "质量做工",
+      "mentions": 8631,
+      "negative_rate": 0.0979,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 271.3,
+          "empty": false,
+          "elapsed_ms": 2713.0
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 267.3,
+          "empty": false,
+          "elapsed_ms": 2672.8
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.6,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 266.2,
+          "empty": false,
+          "elapsed_ms": 2661.8
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 0.0,
+          "label_purity": 0.7,
+          "avg_latency_ms": 79.7,
+          "empty": false,
+          "elapsed_ms": 797.4
+        }
+      }
+    },
+    {
+      "cat_l1": "其他",
+      "aspect": "质量做工",
+      "mentions": 8494,
+      "negative_rate": 0.1015,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 267.5,
+          "empty": false,
+          "elapsed_ms": 2675.0
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 258.2,
+          "empty": false,
+          "elapsed_ms": 2581.5
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 272.9,
+          "empty": false,
+          "elapsed_ms": 2728.5
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 0.0,
+          "label_purity": 0.7,
+          "avg_latency_ms": 78.6,
+          "empty": false,
+          "elapsed_ms": 786.1
+        }
+      }
+    },
+    {
+      "cat_l1": "母婴/玩具",
+      "aspect": "价格性价比",
+      "mentions": 7334,
+      "negative_rate": 0.0841,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 139.2,
+          "empty": false,
+          "elapsed_ms": 1392.2
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 137.3,
+          "empty": false,
+          "elapsed_ms": 1373.0
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.4,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 141.6,
+          "empty": false,
+          "elapsed_ms": 1415.5
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.0,
+          "label_purity": 0.3,
+          "avg_latency_ms": 47.2,
+          "empty": false,
+          "elapsed_ms": 471.9
+        }
+      }
+    },
+    {
+      "cat_l1": "鞋类箱包",
+      "aspect": "质量做工",
+      "mentions": 6898,
+      "negative_rate": 0.0906,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 267.2,
+          "empty": false,
+          "elapsed_ms": 2672.3
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 278.5,
+          "empty": false,
+          "elapsed_ms": 2785.4
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 251.2,
+          "empty": false,
+          "elapsed_ms": 2512.0
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 0.0,
+          "label_purity": 0.7,
+          "avg_latency_ms": 77.7,
+          "empty": false,
+          "elapsed_ms": 777.4
+        }
+      }
+    },
+    {
+      "cat_l1": "其他",
+      "aspect": "外观包装",
+      "mentions": 6815,
+      "negative_rate": 0.1025,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 159.4,
+          "empty": false,
+          "elapsed_ms": 1593.8
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 162.4,
+          "empty": false,
+          "elapsed_ms": 1624.5
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.5,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 183.5,
+          "empty": false,
+          "elapsed_ms": 1835.1
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.2,
+          "label_purity": 0.8,
+          "avg_latency_ms": 50.1,
+          "empty": false,
+          "elapsed_ms": 501.1
+        }
+      }
+    },
+    {
+      "cat_l1": "钟表/首饰/眼镜/礼品",
+      "aspect": "质量做工",
+      "mentions": 6551,
+      "negative_rate": 0.1434,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 262.6,
+          "empty": false,
+          "elapsed_ms": 2626.4
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 278.7,
+          "empty": false,
+          "elapsed_ms": 2786.8
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.8,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 256.1,
+          "empty": false,
+          "elapsed_ms": 2561.3
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 0.0,
+          "label_purity": 0.7,
+          "avg_latency_ms": 77.9,
+          "empty": false,
+          "elapsed_ms": 778.8
+        }
+      }
+    },
+    {
+      "cat_l1": "食品/保健",
+      "aspect": "价格性价比",
+      "mentions": 5620,
+      "negative_rate": 0.0732,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 142.4,
+          "empty": false,
+          "elapsed_ms": 1424.0
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 144.5,
+          "empty": false,
+          "elapsed_ms": 1445.2
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 136.1,
+          "empty": false,
+          "elapsed_ms": 1361.0
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.1,
+          "label_purity": 0.3,
+          "avg_latency_ms": 46.2,
+          "empty": false,
+          "elapsed_ms": 462.0
+        }
+      }
+    },
+    {
+      "cat_l1": "食品/保健",
+      "aspect": "外观包装",
+      "mentions": 4886,
+      "negative_rate": 0.116,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 158.6,
+          "empty": false,
+          "elapsed_ms": 1586.2
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 157.9,
+          "empty": false,
+          "elapsed_ms": 1579.4
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 160.9,
+          "empty": false,
+          "elapsed_ms": 1609.4
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.0,
+          "label_purity": 0.8,
+          "avg_latency_ms": 51.5,
+          "empty": false,
+          "elapsed_ms": 514.7
+        }
+      }
+    },
+    {
+      "cat_l1": "运动户外",
+      "aspect": "质量做工",
+      "mentions": 4522,
+      "negative_rate": 0.1215,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 261.7,
+          "empty": false,
+          "elapsed_ms": 2617.4
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 271.2,
+          "empty": false,
+          "elapsed_ms": 2712.3
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 268.8,
+          "empty": false,
+          "elapsed_ms": 2688.2
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 0.0,
+          "label_purity": 0.7,
+          "avg_latency_ms": 78.8,
+          "empty": false,
+          "elapsed_ms": 788.4
+        }
+      }
+    },
+    {
+      "cat_l1": "鞋类箱包",
+      "aspect": "外观包装",
+      "mentions": 4347,
+      "negative_rate": 0.0651,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 169.4,
+          "empty": false,
+          "elapsed_ms": 1694.4
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 160.2,
+          "empty": false,
+          "elapsed_ms": 1601.8
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.3,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 156.9,
+          "empty": false,
+          "elapsed_ms": 1568.7
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.0,
+          "label_purity": 0.8,
+          "avg_latency_ms": 54.0,
+          "empty": false,
+          "elapsed_ms": 540.4
+        }
+      }
+    },
+    {
+      "cat_l1": "运动户外",
+      "aspect": "价格性价比",
+      "mentions": 2681,
+      "negative_rate": 0.1103,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 138.6,
+          "empty": false,
+          "elapsed_ms": 1385.7
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 144.5,
+          "empty": false,
+          "elapsed_ms": 1445.2
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 155.1,
+          "empty": false,
+          "elapsed_ms": 1550.6
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.1,
+          "label_purity": 0.3,
+          "avg_latency_ms": 51.0,
+          "empty": false,
+          "elapsed_ms": 510.1
+        }
+      }
+    },
+    {
+      "cat_l1": "服饰服装",
+      "aspect": "质量做工",
+      "mentions": 2036,
+      "negative_rate": 0.0968,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 262.9,
+          "empty": false,
+          "elapsed_ms": 2629.0
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 285.2,
+          "empty": false,
+          "elapsed_ms": 2851.8
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 260.0,
+          "empty": false,
+          "elapsed_ms": 2599.6
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.9,
+          "cat_purity": 0.0,
+          "label_purity": 0.7,
+          "avg_latency_ms": 83.5,
+          "empty": false,
+          "elapsed_ms": 835.2
+        }
+      }
+    },
+    {
+      "cat_l1": "服饰服装",
+      "aspect": "外观包装",
+      "mentions": 1503,
+      "negative_rate": 0.0773,
+      "arms": {
+        "A": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 160.0,
+          "empty": false,
+          "elapsed_ms": 1599.7
+        },
+        "B": {
+          "returned": 10,
+          "aspect_hit_rate": 1.0,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 158.7,
+          "empty": false,
+          "elapsed_ms": 1586.6
+        },
+        "C": {
+          "returned": 10,
+          "aspect_hit_rate": 0.6,
+          "cat_purity": 1.0,
+          "label_purity": 1.0,
+          "avg_latency_ms": 156.1,
+          "empty": false,
+          "elapsed_ms": 1561.4
+        },
+        "D": {
+          "returned": 10,
+          "aspect_hit_rate": 0.7,
+          "cat_purity": 0.0,
+          "label_purity": 0.8,
+          "avg_latency_ms": 51.6,
+          "empty": false,
+          "elapsed_ms": 515.7
+        }
+      }
+    }
+  ]
+}
