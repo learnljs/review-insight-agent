@@ -174,7 +174,13 @@ web/               前端源码（template.html + style.css + app.js）与构建
 tests/             W1 验收、方面口径等价性验证、页面渲染自检（node）
 outputs/           W1 指标表、报告、日志
 outputs/large/     W2/W3 指标库、评论索引、报告、trace
+docs/              执行日志与报告（docs/screenshots/ 放页面截图）
 ```
+
+## 运维
+
+- **trace 轮转**：`python scripts/prune_traces.py`（演练，只打印不删）/ 加 `--apply` 真删。默认保留最近 200 条且不早于 30 天，只处理 `outputs/large/logs/trace/` 直接子级的 `*.json`；幂等，可重复执行。
+- **索引中间产物已清理**：`data/interim/large/text_index_stage/`（Spark 分片，1.39 GB / 4,069,050 行）只是 `build_text_index.py` 的临时落盘目录，已删除以释放空间。查询用的是 `outputs/large/query/review_index.db`，不受影响；确需重建索引时重跑 `python scripts/build_text_index.py`，该目录会自动重新生成，约 13 分钟。
 
 ## 口径要点
 

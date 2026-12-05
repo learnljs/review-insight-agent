@@ -710,3 +710,118 @@ tmp_probe.py:2: [万位换算] 命中 '4.34 万条'
 - `tests/render_check_insight.js` 依赖 node 与 `outputs/large/query/insight_cache.json`（后者不进库，需先起一次服务生成）；README 的「快速开始」已加这两条自检命令。
 - `INSIGHT_DATA` 未新增字段，`build_insight_data.py` 本次零改动（`git diff` 为空）。
 - 页面顶栏「评分 7,202,921 条」、结论摘要「数据范围 7,202,921 条评分」保留为数据源事实；如日后换数据集，这两处与 README/质量报告需一起改。
+
+---
+
+## T06 仓库清理与 trace 轮转
+
+- **日期**：2026-12-05
+- **执行者**：WorkBuddy（执行 Agent）
+- **任务卡**：`项目提升计划.md` §5 T06
+- **结论**：仓库根已无探针目录与空目录；新增 `scripts/prune_traces.py`（默认演练、`--apply` 才删、幂等），trace 210 → 200；重建索引的中间产物 1.39 GB 已释放，删前先验过查询库可读可查。**未改任何业务代码，未重跑流水线，未动 W2 清洗口径。**
+
+### 1. 起点实测（改之前）
+
+```bash
+ls .mobai-scratch | wc -l        # 13：8 个探针 HTML + 5 个日志（chrome_err/srv2..srv5）
+ls -A notebooks | wc -l          # 0，空目录
+ls outputs/large/logs/trace/*.json | wc -l   # 210
+wc -l data/interim/large/text_index_stage/*.json | tail -1   # 4,069,050 total
+du -sb data/interim/large/text_index_stage                   # 1,490,823,360
+ls data/interim/large/text_index_stage | wc -l               # 13（12 个 part-*.json + _SUCCESS）
+```
+
+> 任务卡写「trace 从 193 个压到上限内」，实测已涨到 **210**（T00 评测与 `POST /api/ask` 又落了一批）；按实测数处理。
+
+### 2. 探针目录与空目录
+
+```bash
+mv .mobai-scratch/* "H:/code/html_play/综合实习II/_archive/probes_20261205/"
+rmdir .mobai-scratch
+rmdir notebooks
+```
+
+- 13 个文件原样搬到 `_archive/probes_20261205/`，**没有直接删**（保留 12-04 排查记录）。
+- `notebooks/` 实为空目录（`ls -A` 计数 0），全仓 `grep -rn notebooks` 无任何引用，按任务卡「二选一」取删除；空目录本来也不在 git 里，删除不影响提交内容。
+- 仓库根现有 `README.md / config / data / docs / environment.yml / outputs / requirements*.txt / scripts / src / tests / web / 启动评论洞察系统.bat / 方案说明.md`，`.mobai-scratch` 与 `notebooks` 均不再出现。`.gitignore` 里保留 `.mobai-scratch/` 一行（防止以后误加）。
+
+### 3. `scripts/prune_traces.py`
+
+规则（两条取并集，任一命中即删）：① 超出最近 `--keep`（默认 200）条的；② mtime 早于「今天 − `--days`（默认 30）天」的。只处理 trace 目录**直接子级**的 `*.json` 普通文件，不递归、不跟符号链接、跳过其他扩展名；默认 dry-run，`--apply` 才删。
+
+**真跑（210 → 200，删 10 个 85.3 KB）**：
+
+```
+当前 210 个 JSON，合计 2.1 MB
+规则：保留最近 200 条且不早于 30 天
+计划保留 200 个，删除 10 个（释放 85.3 KB）
+  - 20261202_163832_手机数码的差评都在骂什么.json  2026-12-02 16:38  [超出最近 200 条]
+  ...（均为 12-02 16:38–16:39 最早那批，共 10 个）
+已删除 10 个，失败 0 个；现存 200 个，释放 85.3 KB
+```
+
+**幂等复跑**：`现存 200 个 … 删除 0 个 … 无需删除：已在上限内，本次为幂等空跑。`（exit=0）
+
+**探针验证（证明规则不是恒真）**：在 `_archive/probe_prune_20261205/` 造 5 个 JSON（3 新 / 2 旧 40–50 天）+ 1 个 `.log` 干扰项，用 `--keep 2 --days 30`：
+
+```
+计划保留 2 个，删除 3 个
+  - new3.json   [超出最近 2 条]
+  - old40.json  [超出最近 2 条、早于 30 天]
+  - old50.json  [超出最近 2 条、早于 30 天]
+剩余：keepme.log  new1.json  new2.json      ← 两条规则都真触发；.log 未被误删
+```
+
+**参数校验**：`--keep 0` → stderr「--keep 必须 >= 1」exit=2；目录不存在 → 提示后 exit=0（不报错、不删）。
+
+### 4. 删索引中间产物（先取证后删）
+
+**删前取证**：
+
+```python
+c = sqlite3.connect("outputs/large/query/review_index.db")
+reviews: 4069050
+evidence_ref: 4069050
+sample row: ('yf_amazon:6:704157', '图书音像', 5)      # 11 列，可正常读出
+count time 8.036s
+```
+
+| 项 | 值 |
+| --- | --- |
+| 目录 | `data/interim/large/text_index_stage/`（`build_text_index.py` 的 `STAGE_DIR`） |
+| 文件数 | 13（12 个 `part-*.json` + `_SUCCESS`） |
+| 体积 | 1,490,823,360 B（1.39 GiB） |
+| 行数 | **4,069,050**，与 `review_index.db` 的 `reviews` 行数**完全相等** |
+
+即：该目录是索引入库的**上游分片**，查询走的是已建好的 `review_index.db`，删分片不影响任何查询。删除后 `data/interim/large/` 从约 2.1 GB 降到 **648 MB**（剩余 `yf_amazon_staged`、`categories_normalized.parquet`、`products_normalized.parquet` 均为清洗阶段产物，保留）。
+
+**删后回归**（证明检索链路正常）：
+
+```bash
+python scripts/run_agent_cli.py "手机数码的差评都在骂什么"
+```
+
+```
+[yf_amazon:1:562454]（1星/负面）：...  [yf_amazon:6:638327] ... [yf_amazon:2:141682] ...
+工具调用 1 次 | 证据编号 10 条 | 耗时 1.003s | 护栏拒答 否
+```
+
+### 5. `docs/` 与 `docs/screenshots/`
+
+- `docs/` 原本只有 `execution-log.md`；新建 `docs/screenshots/`，并放一份 `README.md` 列 T13 要的 5 张图（首屏看板 / 方面下钻 / 证据抽屉 / 洞察报告 / 问答轨迹）——空目录进不了 git，写清单同时完成「建目录」和「给 T13 交接」。
+- README 目录节补一行 `docs/`，新增「## 运维」节：trace 轮转命令 + 中间产物已清理、重建索引约 13 分钟（任务卡风险项要求写进 README）。
+
+### 6. 验收对照
+
+- [x] 仓库根不再有 `.mobai-scratch/`、空 `notebooks/`
+- [x] `scripts/prune_traces.py --keep 200 --days 30` 可重复执行、幂等（第二次删 0 个）；探针证明两条规则真生效、`.log` 不误删
+- [x] `data/interim/large/text_index_stage/` 已释放 1.39 GB（删前记录体积 1,490,823,360 B、行数 4,069,050，删前已验证 `review_index.db` 可查）
+- [x] 提交只含 `README.md`、`scripts/prune_traces.py`、`docs/screenshots/`；无大文件、无 `*.db`、无 parquet
+- [ ] `git status` 干净 —— **未达成**，原因见下（工作区另有 T05 在途改动，非本任务）
+
+### 7. 遗留与必须说明的事
+
+1. **工作区有三个文件不是本任务改的**：`scripts/app_server.py`（+88/−11）、`src/agent/planner.py`（+4）、`src/tools/search_reviews.py`（+44），内容对应 **T05**（补 `其他` 类目别名、`cat_l1` 校验、静态路径/CORS/profile 缓存）。本任务**没有提交它们**，按「一个提交不跨任务」留在工作区，等 T05 自己收口。开始时 `git status` 为空、执行中才出现，说明有另一条会话在并行做 T05——如果那是你另外开的窗口，请注意两边不要同时 `git add -A`。
+2. **T04 的看板行原为空**（`未开始`），但 `docs/execution-log.md` 已有完整 T04 记录、仓库也有提交 `e4e346b`。本次一并把看板 T04 行补成事实状态，属于记录纠正，不是重做任务。
+3. **本地领先远端 2 个提交**：`e4e346b`（T04）与本任务提交都未推送。推送属需要你点头的远端动作，我没有自作主张；一旦推送会把 T04 一起带上。
+4. 重建索引会重新生成 `text_index_stage`（约 13 分钟），已写进 README 运维节。
