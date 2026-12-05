@@ -187,3 +187,118 @@ stat -c '%s' web/index.html
   - T03：订正 `aspect_evidence` 的存放位置表述；订正 `服饰服装` 被写作 `服饰物流`；`1.08MB → 1,181,679 B`。
   - T04：`category_pain` 实际覆盖 6 个品类，名称依次为 `手机/数码、电脑/办公、美妆个护、服饰服装、家居生活、图书音像`（任务卡里写的是"服饰物流"，按代码实际为"服饰服装"）。
   - T06：清 trace、清 `data/interim/large/text_index_stage/`。
+
+---
+
+## T01 独立仓库 + `.gitignore` + 首提交
+
+- **日期**：2026-12-05
+- **执行者**：WorkBuddy（执行 Agent）
+- **任务卡**：`项目提升计划.md` §5 T01
+- **结论**：仓库已独立、可克隆（总量 5.0MB），2.6GB `data/` 与 2.5GB 双库均未进库。**远端未推送，等用户给地址**。
+
+### 1. 初始化
+
+```bash
+git init -b main          # git 2.55.0.windows.3
+git config --global user.name   # learnLJS（已存在，未改）
+git config --global user.email  # 1302757081@qq.com（已存在，未改）
+```
+
+> 全局身份已配置，**未写本地覆盖**，未改任何 git 配置。
+
+### 2. `.gitignore`
+
+```gitignore
+# 数据与产物（单条数据 2.6GB + 双库 2.5GB，不进库）
+data/
+outputs/large/metrics/
+outputs/large/query/*.db
+outputs/large/query/*.db-*
+outputs/large/query/insight_cache.json
+outputs/large/logs/trace/
+*.parquet
+*.parquet.crc
+outputs/metrics/
+
+# 环境
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.hadoop/logs/
+
+# 临时探针（迁移到 _archive 后）
+.mobai-scratch/
+```
+
+**与任务卡的两处差异（已实测触发）**：
+
+1. 第一次 `git add -A` 后发现 **22 个 `.part-*.snappy.parquet.crc`** 被暂存——`*.parquet` 匹配不到 `.crc` 后缀，这些是小样本（`outputs/metrics/`，14MB）Spark 写的校验文件。补 `*.parquet.crc` 与 `outputs/metrics/` 后消失。
+2. 保留 `outputs/large/logs/*.log`（13 个文本日志，共 120KB）作为流水线运行凭证；任务卡只列了 `reports/`，此处为超集，体积可忽略。
+
+### 3. 提交（两个提交，按任务号）
+
+```
+52b6276 T00: record pre-change baseline (deps, 2 dbs, 12-question eval, page build, 8 endpoints)
+94292d3 T01: initial import (W1-W5 baseline) with .gitignore for data and 2.5GB query dbs
+```
+
+> T00 只提交 `docs/execution-log.md`（1 文件），T01 提交其余全部 117 文件。两个提交各自不跨任务。
+
+暂存后复查（`git diff --cached --name-only | grep -Ei '\.db|\.parquet|\.crc$|^data/|trace/|mobai|pycache'`）：**空**。
+
+### 4. 体积与文件数
+
+命令：`git count-objects -vH`、`git ls-files | wc -l`、`git ls-tree -r -l HEAD`
+
+| 指标 | 值 | 门槛 |
+| --- | --- | --- |
+| 跟踪文件 | 118 | > 60 ✅ |
+| 工作区跟踪内容 | 3.34 MB | — |
+| `.git` 打包体积 | 1.20 MiB | — |
+| 最大单文件 | `web/index.html` 1,178,559 B（工作区 1,181,679 B，CRLF 转换前） | — |
+
+关键文件抽检（14 个全部 OK）：`web/index.html`、`web/template.html`、`web/style.css`、`web/app.js`、`web/vendor/echarts.min.js`、`web/profile-data.json`、`README.md`、`方案说明.md`、`requirements.txt`、`启动评论洞察系统.bat`、`.hadoop/bin/winutils.exe`、`.hadoop/bin/hadoop.dll`、`config/config.py`、`docs/execution-log.md`。
+
+目录分布：`outputs/` 57（全是 reports 与 logs）、`scripts/` 22、`src/` 20、`web/` 8、`tests/` 2、`.hadoop/` 2、其余 6 个根文件。
+
+### 5. 克隆验证
+
+```bash
+git clone "H:/code/html_play/综合实习II/review-insight-agent" \
+          "H:/code/html_play/综合实习II/_archive/clone_check"
+```
+
+| 检查项 | 结果 |
+| --- | --- |
+| clone 总体积 | 5.0 MB（`.git` 1.4 MB + 工作区 3.34 MB）✅ < 50MB |
+| `README.md` | 存在 ✅ |
+| `web/index.html` | 1,181,679 B ✅ |
+| `data/` 目录 | 不存在 ✅ |
+| `*.db` 文件 | 0 个 ✅ |
+| `.hadoop/bin/` | `hadoop.dll` + `winutils.exe` 都在 ✅ |
+| clone 内 `git status` | 干净 ✅ |
+| clone 内 `git log` | 两个提交都在 ✅ |
+
+> 克隆目录保留在 `_archive/clone_check/` 作为证据，可随时删。
+
+### 6. 交接：远端需要用户做
+
+本地已完成；**没有 `git remote add`，没有 `push`**（按纪律，远端地址属"需用户"事项）。用户操作：
+
+```bash
+# 1. 在 GitHub 新建空仓库（建议 private，不要勾选自动生成 README/.gitignore）
+# 2. 在仓库根：
+cd "H:/code/html_play/综合实习II/review-insight-agent"
+git remote add origin <你的仓库地址>
+git push -u origin main
+```
+
+**注意**：不要在父仓库 `H:/code/html_play` 里执行 `git add 综合实习II/`，否则会把嵌套仓库连同 2.6GB 数据一起提交进去。可选加固：在父仓库 `.gitignore` 加一行 `/综合实习II/`（本次未改父仓库，等用户确认）。
+
+### 7. 遗留
+
+- `outputs/metrics/`（14MB 小样本 parquet）未进库，需要时用 `scripts/run_w1.py` 重生。
+- `outputs/large/logs/trace/`（206 个 JSON）未进库，T06 轮转。
+
