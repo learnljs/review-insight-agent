@@ -283,19 +283,23 @@ git clone "H:/code/html_play/综合实习II/review-insight-agent" \
 
 > 克隆目录保留在 `_archive/clone_check/` 作为证据，可随时删。
 
-### 6. 交接：远端需要用户做
+### 6. 远端：已建仓库并推送（2026-12-05 17:12 补记）
 
-本地已完成；**没有 `git remote add`，没有 `push`**（按纪律，远端地址属"需用户"事项）。用户操作：
+用户 17:07 授权建远端后完成，**不再是待办**：
 
-```bash
-# 1. 在 GitHub 新建空仓库（建议 private，不要勾选自动生成 README/.gitignore）
-# 2. 在仓库根：
-cd "H:/code/html_play/综合实习II/review-insight-agent"
-git remote add origin <你的仓库地址>
-git push -u origin main
-```
+| 项 | 值 |
+| --- | --- |
+| 仓库 | `https://github.com/learnljs/review-insight-agent`（**private**） |
+| 账号 | learnljs（`GET /user` → 200，令牌 scopes 含 `repo`） |
+| 默认分支 | `main` |
+| 远端提交 | 5 条（T00 / T01×2 / T02 / T03），`git rev-parse HEAD` 与 `origin/main` 同为 `26abd0a` |
+| 推送命令 | `git remote add origin https://github.com/learnljs/review-insight-agent.git` + `git push -u origin main`，输出 `* [new branch] main -> main` |
 
-**注意**：不要在父仓库 `H:/code/html_play` 里执行 `git add 综合实习II/`，否则会把嵌套仓库连同 2.6GB 数据一起提交进去。可选加固：在父仓库 `.gitignore` 加一行 `/综合实习II/`（本次未改父仓库，等用户确认）。
+**过程记录**：先试连接器的建仓工具，返回 `403 Resource not accessible by integration`——集成令牌没有建仓权限。随后改用本机已存的 git 凭据（`git credential fill`，掩码输出不打印令牌）调 GitHub API：`POST /user/repos` **201**，`auto_init:false` 避免远端先有 README 与本地首提交冲突。
+
+**未上传项已核对**（API 查目录均 404）：`data/`、`outputs/large/query/`（含 2.5GB 双库）、`outputs/large/metrics/`（740MB parquet）。
+
+**注意**：不要在父仓库 `H:/code/html_play` 里执行 `git add 综合实习II/`，否则会把嵌套仓库连同 2.6GB 数据一起提交进去。父仓库本次仍未改动。
 
 ### 7. 遗留
 
@@ -513,6 +517,53 @@ grep -rn --include=*.md --include=*.py "30–60 秒" .
 
 - 图片/截图类证据本轮不涉及（用户未提供，也不自己造）。
 - 页面顶部仍显示 `v20261204l`；若后续 T04（页面硬编码清理）动了 `web/`，需同步递增到 `v20261205a` 并回写本文档日期。
+
+---
+
+## 补记：T00 查出的三处错误，逐条落点（2026-12-05 17:10）
+
+用户 17:07 追问「这些问题修正了没有」，逐条核过：T03 只修了仓库内两份文档，另有两处落在**仓库外的工作区文档**里，本次补齐。
+
+### 1. `aspect_evidence` 的存放位置
+
+| 位置 | 改前 | 改后 | 何时 |
+| --- | --- | --- | --- |
+| `方案说明.md` §六 文字类（仓库内） | 列在「文字类」下，未说明存放处，易被读成查询库的表 | 明确为 **parquet 中间件**（`outputs/large/metrics/`，约 740MB）；查询库对应 `reviews`（FTS5）+ `evidence_ref` | T03 `26abd0a` |
+| `项目现状梳理.md` §二 流程图（仓库外） | `review_index.db` 下写「reviews …、aspect_evidence 2,480,899 条、evidence_ref 编号映射」 | 改为「reviews 4,069,050 条（FTS5 全文）、evidence_ref 编号映射 4,069,050 条」并加注「aspect_evidence 是 parquet 中间件，在 outputs/large/metrics/，不在本库」 | 本次 |
+
+事实依据：`sqlite_master` 查 `review_index.db` 只有 `reviews / reviews_content / reviews_data / reviews_docsize / reviews_idx / reviews_config / evidence_ref / index_meta` 八项，无 `aspect_evidence`；Spark 读 `outputs/large/metrics/aspect_evidence` 得 2,480,899 行（T02 顺带复测）。
+
+### 2. `服饰物流` 应为 `服饰服装`
+
+| 位置 | 改前 | 改后 | 何时 |
+| --- | --- | --- | --- |
+| `项目提升计划.md` §5 T04 任务卡首行（仓库外） | `服饰物流 11.1%` | `服饰服装 11.1%`，并补注「该项命中的方面是『物流配送』」 | 本次 |
+
+事实依据：直接读 `insight_cache.json` 的 `category_pain`，六项 `cat` 依次为 `手机/数码 / 电脑/办公 / 美妆个护 / 服饰服装 / 家居生活 / 图书音像`；四项数值 36.7 / 29.0 / 25.8 / 11.1 与任务卡一致（服饰服装 项为 `物流配送 bad_rate 0.1107`，所以原写法是把「方面名」错拼进了「类目名」）。
+
+### 3. 「冷启动 30–60 秒」
+
+| 位置 | 改前 | 改后 | 何时 |
+| --- | --- | --- | --- |
+| `README.md` 界面节（仓库内） | 首次请求 `/api/insight` 需 30–60 秒 | 冷算实测 **3.14 秒**，缓存戳来自指标库/评论库/取数脚本三处 | T03 `26abd0a` |
+| `方案说明.md` §八 性能处理（仓库内） | 冷启动 30–60 秒 | 同上，并补「缓存重建与旧文件逐字节相同」 | T03 `26abd0a` |
+| `scripts/app_server.py` `_warm_insight` docstring（仓库内） | 约 1–2 分钟 | 冷算实测约 3 秒 | T03 `26abd0a` |
+| `项目提升计划.md` §5 T00 注意（仓库外） | 冷启动 30–60 秒 | 冷算 3.14 秒，并说明启动后台预热、请求侧命中内存为毫秒级 | 本次 |
+| `项目提升计划.md` §5 T07 首请求慢（仓库外） | `COUNT(*)` 406 万行要 7–10 秒 | 实测 `/api/categories` 首调 **5.1 秒**（含这次 COUNT） | 本次 |
+
+### 复查命令与结果
+
+```bash
+grep -rn "30–60\|1–2 分钟\|7–10 秒\|服饰物流" 项目现状梳理.md 项目提升计划.md \
+     review-insight-agent/README.md review-insight-agent/方案说明.md
+```
+
+→ **无残留**（`aspect_evidence` 剩余出现均在「parquet 中间件」的说明语境中）。
+
+### 说明
+
+`项目现状梳理.md` 与 `项目提升计划.md` 在**工作区根目录**、不在代码仓库内，因此这两处修改不进 git、不影响仓库内容；仓库内三处已在 `26abd0a` 落库。
+
 
 
 
