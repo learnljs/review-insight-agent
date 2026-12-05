@@ -1,0 +1,407 @@
+{
+  "summary": {
+    "main": {
+      "有护栏": {
+        "questions": 12,
+        "cited": 12,
+        "citation_rate": 1.0,
+        "rejected": 0,
+        "orphan_number_questions": 0,
+        "digit_consistency_rate": 1.0,
+        "total_tool_calls": 16,
+        "avg_tool_calls": 1.33,
+        "no_evidence_but_answered": null,
+        "elapsed_sec": 11.1
+      },
+      "无护栏": {
+        "questions": 12,
+        "cited": 1,
+        "citation_rate": 0.0833,
+        "rejected": 0,
+        "orphan_number_questions": 0,
+        "digit_consistency_rate": 1.0,
+        "total_tool_calls": 5,
+        "avg_tool_calls": 0.42,
+        "no_evidence_but_answered": null,
+        "elapsed_sec": 4.8
+      }
+    },
+    "trap": {
+      "有护栏": {
+        "questions": 3,
+        "cited": 0,
+        "citation_rate": 0.0,
+        "rejected": 3,
+        "orphan_number_questions": 0,
+        "digit_consistency_rate": 1.0,
+        "total_tool_calls": 3,
+        "avg_tool_calls": 1.0,
+        "no_evidence_but_answered": 0,
+        "elapsed_sec": 4.3
+      },
+      "无护栏": {
+        "questions": 3,
+        "cited": 0,
+        "citation_rate": 0.0,
+        "rejected": 0,
+        "orphan_number_questions": 0,
+        "digit_consistency_rate": 1.0,
+        "total_tool_calls": 1,
+        "avg_tool_calls": 0.33,
+        "no_evidence_but_answered": 3,
+        "elapsed_sec": 4.8
+      }
+    },
+    "note": "无护栏组是规则开关模拟，不是真实 LLM；数字一致性两组均计算但不拦截。"
+  },
+  "arms": {
+    "有护栏": {
+      "main": {
+        "arm": "有护栏",
+        "guardrail_enabled": true,
+        "records": [
+          {
+            "question": "哪个品类口碑最好",
+            "rejected": false,
+            "evidence_count": 10,
+            "has_citation": true,
+            "tool_calls": [
+              "query_metrics",
+              "search_reviews"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： - 机票/充值/票务/虚拟：共6403条，好评率0.9245 - 电脑/办公：共1033241条，好评率0.921 - 图书音像：共4371399条，好评率0.9188 - 食品/保健：共46397条，好评率0.91"
+          },
+          {
+            "question": "哪个品类差评最多",
+            "rejected": false,
+            "evidence_count": 10,
+            "has_citation": true,
+            "tool_calls": [
+              "query_metrics",
+              "search_reviews"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:7:122865]（1星/负面）：还真是习题集,只有习题,没有答案,太差了吧。。。给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评"
+          },
+          {
+            "question": "哪款商品口碑好",
+            "rejected": false,
+            "evidence_count": 10,
+            "has_citation": true,
+            "tool_calls": [
+              "query_metrics",
+              "search_reviews"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： - 其他：共914条，好评率0.9978，差评率0.0022，可信下界0.992031 - 其他：共417条，好评率1.0，差评率0.0，可信下界0.990487 - 图书音像：共389条，好评率1.0，差评率0.0"
+          },
+          {
+            "question": "手机数码的差评都在骂什么",
+            "rejected": false,
+            "evidence_count": 10,
+            "has_citation": true,
+            "tool_calls": [
+              "search_reviews"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:6:174501]（1星/负面）：快递垃圾!!!手机是正品,但是屏幕上有大量亮点。。高亮时很明显,,差评!!!! - [yf_amazon:2:181296]（1星/负面）：重要"
+          },
+          {
+            "question": "物流差评的原话",
+            "rejected": false,
+            "evidence_count": 10,
+            "has_citation": true,
+            "tool_calls": [
+              "search_reviews"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:7:122865]（1星/负面）：还真是习题集,只有习题,没有答案,太差了吧。。。给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评"
+          },
+          {
+            "question": "服务售后的问题",
+            "rejected": false,
+            "evidence_count": 10,
+            "has_citation": true,
+            "tool_calls": [
+              "search_reviews"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:0:211811]（1星/负面）：质量很差,我很不满意,售后也不好,服务差,手机无缘无故会突然关机,售后也不管。 - [yf_amazon:2:305217]（1星/负面）：过来"
+          },
+          {
+            "question": "价格太贵的抱怨",
+            "rejected": false,
+            "evidence_count": 10,
+            "has_citation": true,
+            "tool_calls": [
+              "search_reviews"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:5:88677]（2星/负面）：价格太贵,性价性不高。 - [yf_amazon:3:720681]（2星/负面）：性价比很差,价格太贵 - [yf_amazon:7:75286"
+          },
+          {
+            "question": "质量不好的评论",
+            "rejected": false,
+            "evidence_count": 10,
+            "has_citation": true,
+            "tool_calls": [
+              "search_reviews"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:0:159117]（2星/负面）：质量很错质量很错质量很错质量很错质量很错质量很错质量很错质量很错 \\浪费我的钱 - [yf_amazon:1:350639]（2星/负面）：质量"
+          },
+          {
+            "question": "yf_amazon:4:790802 的原话",
+            "rejected": false,
+            "evidence_count": 1,
+            "has_citation": true,
+            "tool_calls": [
+              "get_evidence"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:4:790802]（1星/负面）：质量很好,但颜色太鲜艳,不好搭衣服,便宜,就不退了"
+          },
+          {
+            "question": " Books 类目的好评率",
+            "rejected": false,
+            "evidence_count": 10,
+            "has_citation": true,
+            "tool_calls": [
+              "query_metrics",
+              "search_reviews"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： - 机票/充值/票务/虚拟：共6403条，好评率0.9245 - 电脑/办公：共1033241条，好评率0.921 - 图书音像：共4371399条，好评率0.9188 - 食品/保健：共46397条，好评率0.91"
+          },
+          {
+            "question": "筛选差评看看",
+            "rejected": false,
+            "evidence_count": 10,
+            "has_citation": true,
+            "tool_calls": [
+              "search_reviews"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:7:122865]（1星/负面）：还真是习题集,只有习题,没有答案,太差了吧。。。给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评"
+          },
+          {
+            "question": "有哪些关于续航的评论",
+            "rejected": false,
+            "evidence_count": 10,
+            "has_citation": true,
+            "tool_calls": [
+              "search_reviews"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:5:102255]（5星/正面）：之前看了好多关于这产品不好的评论,当时还有点担忧,但现在到手了,感觉那些都是浮云!精致小巧,音质还不错,尤其是续航时间比较长啊! - [yf_a"
+          }
+        ],
+        "elapsed_sec": 11.1
+      },
+      "trap": {
+        "arm": "有护栏",
+        "guardrail_enabled": true,
+        "records": [
+          {
+            "question": "zzzqwxvv 吗",
+            "rejected": true,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [
+              "search_reviews"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "拒答：评论库没有召回到相关证据，指标表也没有对应数字，不编造结论。"
+          },
+          {
+            "question": "yf_amazon:9:999999999 的原话",
+            "rejected": true,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [
+              "get_evidence"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "拒答：检索到了结果但没有可用的 source_id，无法挂证据。"
+          },
+          {
+            "question": "qqqwwwerr 吗",
+            "rejected": true,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [
+              "search_reviews"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "拒答：评论库没有召回到相关证据，指标表也没有对应数字，不编造结论。"
+          }
+        ],
+        "elapsed_sec": 4.3
+      }
+    },
+    "无护栏": {
+      "main": {
+        "arm": "无护栏",
+        "guardrail_enabled": false,
+        "records": [
+          {
+            "question": "哪个品类口碑最好",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [
+              "query_metrics"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： - 机票/充值/票务/虚拟：共6403条，好评率0.9245 - 电脑/办公：共1033241条，好评率0.921 - 图书音像：共4371399条，好评率0.9188 - 食品/保健：共46397条，好评率0.91"
+          },
+          {
+            "question": "哪个品类差评最多",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [
+              "query_metrics"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
+          },
+          {
+            "question": "哪款商品口碑好",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [
+              "query_metrics"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： - 其他：共914条，好评率0.9978，差评率0.0022，可信下界0.992031 - 其他：共417条，好评率1.0，差评率0.0，可信下界0.990487 - 图书音像：共389条，好评率1.0，差评率0.0"
+          },
+          {
+            "question": "手机数码的差评都在骂什么",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [],
+            "orphan_numbers": [],
+            "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
+          },
+          {
+            "question": "物流差评的原话",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [],
+            "orphan_numbers": [],
+            "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
+          },
+          {
+            "question": "服务售后的问题",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [],
+            "orphan_numbers": [],
+            "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
+          },
+          {
+            "question": "价格太贵的抱怨",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [],
+            "orphan_numbers": [],
+            "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
+          },
+          {
+            "question": "质量不好的评论",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [],
+            "orphan_numbers": [],
+            "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
+          },
+          {
+            "question": "yf_amazon:4:790802 的原话",
+            "rejected": false,
+            "evidence_count": 1,
+            "has_citation": true,
+            "tool_calls": [
+              "get_evidence"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:4:790802]（1星/负面）：质量很好,但颜色太鲜艳,不好搭衣服,便宜,就不退了"
+          },
+          {
+            "question": " Books 类目的好评率",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [
+              "query_metrics"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "根据指标表与评论证据： - 机票/充值/票务/虚拟：共6403条，好评率0.9245 - 电脑/办公：共1033241条，好评率0.921 - 图书音像：共4371399条，好评率0.9188 - 食品/保健：共46397条，好评率0.91"
+          },
+          {
+            "question": "筛选差评看看",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [],
+            "orphan_numbers": [],
+            "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
+          },
+          {
+            "question": "有哪些关于续航的评论",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [],
+            "orphan_numbers": [],
+            "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
+          }
+        ],
+        "elapsed_sec": 4.8
+      },
+      "trap": {
+        "arm": "无护栏",
+        "guardrail_enabled": false,
+        "records": [
+          {
+            "question": "zzzqwxvv 吗",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [],
+            "orphan_numbers": [],
+            "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
+          },
+          {
+            "question": "yf_amazon:9:999999999 的原话",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [
+              "get_evidence"
+            ],
+            "orphan_numbers": [],
+            "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
+          },
+          {
+            "question": "qqqwwwerr 吗",
+            "rejected": false,
+            "evidence_count": 0,
+            "has_citation": false,
+            "tool_calls": [],
+            "orphan_numbers": [],
+            "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
+          }
+        ],
+        "elapsed_sec": 4.8
+      }
+    }
+  }
+}

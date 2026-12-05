@@ -1,0 +1,11 @@
+{
+  "source_table": "product_metrics（原样保留，供 W4 消融对照）",
+  "min_with_comment": 30,
+  "rows": 525619,
+  "comparable_products": 23768,
+  "comparable_share": 0.0452,
+  "comparable_perfect_100pct": 1432,
+  "old_top10_vs_new_top10_overlap": 5,
+  "main_sort": "rank_score = Wilson 95% 置信下界（仅 sample_ok 商品）",
+  "net_sentiment_is_not_main_sort": true
+}

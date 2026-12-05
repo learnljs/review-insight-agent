@@ -1,0 +1,18 @@
+Building prefix dict from the default dictionary ...
+Loading model from cache C:\Users\HUAWEI\AppData\Local\Temp\jieba.cache
+Loading model cost 0.681 seconds.
+Prefix dict has been built successfully.
+[1/12] 哪个品类口碑最好 -> 证据10条
+[2/12] 哪个品类差评最多 -> 证据10条
+[3/12] 哪款商品口碑好 -> 证据10条
+[4/12] 手机数码的差评都在骂什么 -> 证据10条
+[5/12] 物流差评的原话 -> 证据10条
+[6/12] 服务售后的问题 -> 证据10条
+[7/12] 价格太贵的抱怨 -> 证据10条
+[8/12] 质量不好的评论 -> 证据10条
+[9/12] yf_amazon:4:790802 的原话 -> 证据1条
+[10/12]  Books 类目的好评率 -> 证据10条
+[11/12] 筛选差评看看 -> 证据10条
+[12/12] 有哪些关于续航的评论 -> 证据10条
+
+[评测] 引用率 100% | 数字一致性 100% | 报告 H:\code\html_play\综合实习II\review-insight-agent\outputs\large\reports\eval\eval_report.md

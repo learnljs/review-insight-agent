@@ -1,0 +1,34 @@
+{
+  "source_id_lookup": {
+    "sampled": 20,
+    "located": 20,
+    "product_id_match": 20,
+    "rating_match": 20,
+    "text_prefix_match": 20
+  },
+  "product_metrics_crosscheck": {
+    "sampled": 10,
+    "matched": 10
+  },
+  "aspect_metrics_crosscheck": {
+    "sampled": 10,
+    "matched": 10
+  },
+  "dimension_non_null": {
+    "product_name": 7190765,
+    "cat_l1": 7190765,
+    "cat_l2": 7190765,
+    "cat_l3": 7174899,
+    "year": 7190764
+  },
+  "cleaned_rows": 7190765,
+  "checks": {
+    "身份证 20 条全部可定位": true,
+    "回查商品编号全部一致": true,
+    "回查星级派生全部一致": true,
+    "商品总账抽查全对": true,
+    "方面口碑表抽查全对": true,
+    "四维度均非全空": true
+  },
+  "all_pass": true
+}

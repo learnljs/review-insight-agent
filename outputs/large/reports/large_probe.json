@@ -1,0 +1,128 @@
+{
+  "files": {
+    "categories": {
+      "rows": 1175,
+      "unique_catId": 1175,
+      "duplicate_catId": 0,
+      "empty_name": 0
+    },
+    "products": {
+      "rows": 525619,
+      "unique_productId": 525619,
+      "duplicate_productId": 0,
+      "empty_name": 0,
+      "chain_length_distribution": {
+        "2": 1202,
+        "3": 524417
+      },
+      "unknown_catId_kinds": 0,
+      "unknown_catId_hits": 0,
+      "sample_chains": [
+        {
+          "productId": "0",
+          "name": "CSSMs Biology: Control in Cells and in Organisms Unit 5",
+          "catIds": [
+            "832",
+            "476",
+            "923"
+          ],
+          "catNames": [
+            "图书音像",
+            "其它图书",
+            "进口图书"
+          ]
+        },
+        {
+          "productId": "1",
+          "name": "Treasure Island",
+          "catIds": [
+            "832",
+            "1101",
+            "1086"
+          ],
+          "catNames": [
+            "图书音像",
+            "少儿/教育图书",
+            "少儿"
+          ]
+        },
+        {
+          "productId": "2",
+          "name": "Collins Primary Dictionaries – Collins Junior Illustrated Di",
+          "catIds": [
+            "832",
+            "476",
+            "739"
+          ],
+          "catNames": [
+            "图书音像",
+            "其它图书",
+            "工具书"
+          ]
+        },
+        {
+          "productId": "3",
+          "name": "Partners in Crime",
+          "catIds": [
+            "832",
+            "476",
+            "923"
+          ],
+          "catNames": [
+            "图书音像",
+            "其它图书",
+            "进口图书"
+          ]
+        },
+        {
+          "productId": "4",
+          "name": "The Hobbit",
+          "catIds": [
+            "832",
+            "1101",
+            "1086"
+          ],
+          "catNames": [
+            "图书音像",
+            "少儿/教育图书",
+            "少儿"
+          ]
+        }
+      ]
+    },
+    "links": {
+      "rows": 525619,
+      "unique_productId": 525619,
+      "duplicate_productId": 0
+    },
+    "ratings": {
+      "rows": 7202921,
+      "rating_distribution": {
+        "0": 1,
+        "1": 293751,
+        "2": 261962,
+        "3": 781988,
+        "4": 1680589,
+        "5": 4184629
+      },
+      "bad_rating": 2,
+      "empty_comment": 3121753,
+      "empty_comment_rate": 0.433401,
+      "empty_title": 30,
+      "unique_userId": 1424596,
+      "rating_productId_not_in_products": 0,
+      "timestamp_min": -28800,
+      "timestamp_max": 1400342400,
+      "timestamp_min_utc": "1969-12-31",
+      "timestamp_max_utc": "2014-05-17"
+    }
+  },
+  "checks": {
+    "G2_products_unique": true,
+    "G2_categories_unique": true,
+    "G2_all_catIds_resolved": true,
+    "G2_all_ratings_have_product": true,
+    "G2_products_links_aligned": true,
+    "note": "links.csv 是 productId<->amazonId 对照，不含 catIds；类目链在 products.csv"
+  }
+}

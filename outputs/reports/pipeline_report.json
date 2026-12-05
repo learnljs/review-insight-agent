@@ -1,0 +1,111 @@
+{
+  "dataset": "online_shopping_10_cats",
+  "pipeline_checks": {
+    "入库出 = 清洗入": true,
+    "清洗出 = 方面转换入": true,
+    "证据表行数 ≤ 清洗出": true,
+    "方面证据行数 ≥ 方面指标行数": true,
+    "清洗段 G1 全过": true
+  },
+  "pipeline_all_pass": true,
+  "stages": {
+    "01_ingest": {
+      "dataset": "online_shopping_10_cats",
+      "source_path": "H:\\code\\html_play\\综合实习II\\data\\raw\\online_shopping_10_cats.csv",
+      "file_sha256": "f6c5b724122d8547b700ac4524898eb7e28abbee63f798e95a8faa408829afdb",
+      "rows_in": 62774,
+      "rows_out": 62774,
+      "bad_col_rows": 1,
+      "source_id_pattern": "{dataset}:{row_index}"
+    },
+    "02_clean": {
+      "dataset": "online_shopping_10_cats",
+      "steps": [
+        {
+          "step": "00_ingest",
+          "rows_in": 62774,
+          "rows_out": 62774,
+          "dropped": 0,
+          "reason": "采集落盘，原样读入"
+        },
+        {
+          "step": "01_normalize",
+          "rows_in": 62774,
+          "rows_out": 62774,
+          "dropped": 0,
+          "reason": "文本规整：去首尾空白、压缩连续空白（不丢行）"
+        },
+        {
+          "step": "02_mark_empty",
+          "rows_in": 62774,
+          "rows_out": 62774,
+          "dropped": 0,
+          "reason": "口径 A：空评论标记 has_comment=False，不丢弃"
+        },
+        {
+          "step": "03_mark_long",
+          "rows_in": 62774,
+          "rows_out": 62774,
+          "dropped": 0,
+          "reason": "长度 >10000 字标记 is_long=True，不丢弃"
+        },
+        {
+          "step": "04_mask_pii",
+          "rows_in": 62774,
+          "rows_out": 62774,
+          "dropped": 0,
+          "reason": "邮箱/手机号/长数字串脱敏（不丢行）"
+        },
+        {
+          "step": "05_dedup",
+          "rows_in": 62774,
+          "rows_out": 62756,
+          "dropped": 18,
+          "reason": "按 (text, category) 完全去重，保留 row_index 最小的一条"
+        },
+        {
+          "step": "06_project",
+          "rows_in": 62756,
+          "rows_out": 62756,
+          "dropped": 0,
+          "reason": "投影为统一 schema"
+        }
+      ],
+      "rows_final": 62756
+    },
+    "03_metrics": [
+      {
+        "table_name": "category_metrics",
+        "rows": 10,
+        "columns": [
+          "category",
+          "total",
+          "positive",
+          "negative",
+          "avg_label",
+          "with_comment"
+        ]
+      },
+      {
+        "table_name": "evidence_index",
+        "rows": 62755,
+        "columns": [
+          "source_id",
+          "category",
+          "label",
+          "text"
+        ]
+      }
+    ],
+    "04_aspect": {
+      "dataset": "online_shopping_10_cats",
+      "rows_in": 62756,
+      "rows_with_aspect": 36556,
+      "rows_without_aspect": 26200,
+      "aspect_mentions": 57085,
+      "metrics_rows": 80,
+      "evidence_rows": 57085,
+      "min_mentions": 5
+    }
+  }
+}

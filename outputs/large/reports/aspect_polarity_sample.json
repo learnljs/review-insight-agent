@@ -1,0 +1,13 @@
+{
+  "seed": 20261201,
+  "pool_rows": 345594,
+  "sampled": 200,
+  "aspects": [
+    "物流配送",
+    "服务售后"
+  ],
+  "label_filter": "label=1（4-5 星正面）",
+  "machine_hint_hits": 24,
+  "machine_hint_is_proxy_not_error_rate": true,
+  "human_judgement": "待人工填写，脚本不代填、不推算误判率"
+}

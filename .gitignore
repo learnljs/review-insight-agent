@@ -1,0 +1,20 @@
+# 数据与产物（单条数据 2.6GB + 双库 2.5GB，不进库）
+data/
+outputs/large/metrics/
+outputs/large/query/*.db
+outputs/large/query/*.db-*
+outputs/large/query/insight_cache.json
+outputs/large/logs/trace/
+*.parquet
+*.parquet.crc
+outputs/metrics/
+
+# 环境
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.hadoop/logs/
+
+# 临时探针（迁移到 _archive 后）
+.mobai-scratch/

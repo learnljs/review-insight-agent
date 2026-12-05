@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电商评论洞察分析平台</title>
+</head>
+<body>
+<div class="app">
+
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark">RI</span>
+      <div class="brand-text">
+        <h1>电商评论洞察分析平台</h1>
+        <p>公开评论数据集 · 指标表与证据库双轨校验</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <span class="status-item" id="dataStatus"><i class="dot"></i>本地指标库已连接</span>
+      <span class="status-item">数据集 yf_amazon</span>
+      <span class="status-item">评分 7,202,921 条</span>
+      <span class="status-item" title="页面版本">v20261204l</span>
+      <button class="theme-btn" id="themeBtn" type="button" onclick="toggleTheme()" title="切换深色/浅色" aria-label="切换深色模式">◐</button>
+    </div>
+  </header>
+
+  <nav class="main-nav" aria-label="主导航">
+    <div class="nav-tabs" role="tablist">
+      <button class="tab-btn active" id="tabBtn-workbench" role="tab" aria-selected="true" onclick="switchTab('workbench')">数据看板</button>
+      <button class="tab-btn" id="tabBtn-insight" role="tab" aria-selected="false" onclick="switchTab('insight')">洞察报告</button>
+    </div>
+    <div class="nav-meta" aria-hidden="true">
+      <span>统计区间 2000–2014</span>
+      <span>一级类目 15 个</span>
+      <span>指标表 9 张</span>
+    </div>
+  </nav>
+
+  <section id="panel-workbench" class="tab-panel active" role="tabpanel" aria-label="数据看板">
+    <div class="workspace">
+    <div id="verdictHost" class="ws-full"></div>
+
+    <section class="kpi-row" id="kpiRow" aria-label="关键指标"></section>
+
+      <section class="module ws-analysis" aria-label="多维分析">
+        <div class="module-head">
+          <div class="module-title">
+            <h2>多维分析</h2>
+            <p>按品类、评价方面、评论原文、商品四级下钻，各级数据均标注来源表</p>
+          </div>
+          <div class="step-nav" id="workNav" role="tablist">
+            <button class="step-btn active" data-stage="cat" onclick="goStage('cat')"><em>01</em>品类概览</button>
+            <button class="step-btn" data-stage="aspect" onclick="goStage('aspect')"><em>02</em>方面结构</button>
+            <button class="step-btn" data-stage="evidence" onclick="goStage('evidence')"><em>03</em>评论原文</button>
+            <button class="step-btn" data-stage="product" onclick="goStage('product')"><em>04</em>商品排名</button>
+          </div>
+        </div>
+
+        <div class="stage" id="stage-cat">
+          <div class="stage-head">
+            <div>
+              <h3>一级类目差评率排名</h3>
+              <p>按差评率降序排列。好评率集中于 87%–92%，区分度有限，差评率更适合横向比较</p>
+            </div>
+            <div class="stage-actions">
+              <button class="text-btn" onclick="exportChartPNG()">导出图片</button>
+              <span class="src-tag">category_l1_metrics</span>
+            </div>
+          </div>
+          <div id="catChart" class="chart"></div>
+          <div class="table-wrap"><table class="data-table" id="catTable"></table></div>
+        </div>
+
+        <div class="stage" id="stage-aspect" style="display:none">
+          <div class="stage-head">
+            <div>
+              <h3><span id="aspectCat"></span><span class="sep">·</span>评价方面结构</h3>
+              <p>规则词典匹配结果。差评率越高，表示该方面的负面提及占比越大；置信度按提及次数判定</p>
+            </div>
+            <div class="stage-actions">
+              <button class="text-btn" onclick="goStage('cat')">返回品类概览</button>
+              <span class="src-tag">aspect_l1_metrics</span>
+            </div>
+          </div>
+          <div class="table-wrap"><table class="data-table" id="aspectTable"></table></div>
+        </div>
+
+        <div class="stage" id="stage-evidence" style="display:none">
+          <div class="stage-head">
+            <div>
+              <h3 id="evidenceTitle">差评原文</h3>
+              <p>按评价方面与态度从评论库检索，每条记录附来源编号，可调取完整评论</p>
+            </div>
+            <div class="stage-actions">
+              <button class="text-btn" onclick="goStage('aspect')">返回方面结构</button>
+              <span class="src-tag">review_index.db</span>
+            </div>
+          </div>
+          <div class="evidence-list" id="evidenceList"></div>
+        </div>
+
+        <div class="stage" id="stage-product" style="display:none">
+          <div class="stage-head">
+            <div>
+              <h3 id="productCat">商品口碑排名</h3>
+              <p>以 Wilson 95% 置信下界排序，样本不足的商品不予排名，避免小样本排名虚高</p>
+            </div>
+            <div class="stage-actions">
+              <button class="text-btn" onclick="goStage('cat')">返回品类概览</button>
+              <span class="src-tag">product_rank_metrics</span>
+            </div>
+          </div>
+          <div class="table-wrap"><table class="data-table" id="productTable"></table></div>
+        </div>
+      </section>
+
+      <aside class="module query-panel" aria-label="指标问答">
+        <div class="module-head">
+          <div class="module-title">
+            <h2>指标问答</h2>
+            <p>检索式问答 · 回答附来源编号</p>
+          </div>
+        </div>
+
+        <div class="role-bar" id="roleBar">
+          <div class="role-bar-top">
+            <span class="role-label">问答身份</span>
+            <div class="role-tabs" id="roleTabs" role="tablist" aria-label="问答身份"></div>
+            <span class="role-scope" id="roleScope"></span>
+          </div>
+          <p class="role-note">身份只改变问答的回答方式与可推断边界，不改变指标数据</p>
+        </div>
+
+        <div class="context-bar" id="contextBar">
+          <span class="context-label">当前筛选</span>
+          <span class="context-empty" id="contextText">未选择品类</span>
+          <button class="context-clear" id="contextClear" style="display:none" onclick="clearContext()">清除</button>
+        </div>
+
+        <div class="chat" id="chat" aria-live="polite"></div>
+
+        <div class="quick">
+          <div class="quick-label">示例问题</div>
+          <div class="quick-list" id="quick"></div>
+        </div>
+
+        <div class="composer">
+          <input id="question" type="text" maxlength="200" placeholder="输入问题，例如：各一级类目的差评率排名"
+                 onkeydown="if(event.key==='Enter') ask()" aria-label="输入问题">
+          <button id="askBtn" onclick="ask()">查询</button>
+        </div>
+        <p class="panel-foot">回答中的数字均取自指标表；未附来源编号的结论不予输出</p>
+      </aside>
+    </div>
+  </section>
+
+  <section id="panel-insight" class="tab-panel" role="tabpanel" aria-label="洞察报告">
+    <div id="chainHost"></div>
+    <div id="overviewHost"></div>
+    <div id="insightHost"></div>
+    <div id="yearHost"></div>
+    <div id="conclusionHost"></div>
+    <div id="glossaryHost"></div>
+  </section>
+
+  <footer>
+    <span>数据来源 yf_amazon 公开数据集 · 图表与问答共用同一批指标表</span>
+    <span>页面数据取自本地实时查询结果</span>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay" style="display:none" onclick="if(event.target===this)closeDrawer()">
+  <aside class="drawer" role="dialog" aria-label="评论原文">
+    <div class="drawer-head">
+      <div>
+        <h3>评论原文</h3>
+        <p id="drawerMeta"></p>
+      </div>
+      <button class="drawer-close" onclick="closeDrawer()">关闭</button>
+    </div>
+    <div class="drawer-meta" id="drawerInfo"></div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+</div>
+
+</body>
+</html>

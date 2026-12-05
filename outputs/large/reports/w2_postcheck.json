@@ -1,0 +1,867 @@
+{
+  "seed": 20261201,
+  "discard_distribution": {
+    "raw_rows": 7202921,
+    "dirty_rating_rows": 2,
+    "rows_with_text": 4081204,
+    "duplicate_rows_dropped": 12154,
+    "affected_products": 8002,
+    "top20_products_share": 0.0489,
+    "by_category": [
+      {
+        "cat_l1": "图书音像",
+        "with_text": 2842322,
+        "dropped": 9388,
+        "drop_rate": 0.003303
+      },
+      {
+        "cat_l1": "电脑/办公",
+        "with_text": 359807,
+        "dropped": 769,
+        "drop_rate": 0.002137
+      },
+      {
+        "cat_l1": "手机/数码",
+        "with_text": 207222,
+        "dropped": 421,
+        "drop_rate": 0.002032
+      },
+      {
+        "cat_l1": "美妆个护",
+        "with_text": 176344,
+        "dropped": 374,
+        "drop_rate": 0.002121
+      },
+      {
+        "cat_l1": "家居生活",
+        "with_text": 82024,
+        "dropped": 275,
+        "drop_rate": 0.003353
+      },
+      {
+        "cat_l1": "家用电器",
+        "with_text": 151564,
+        "dropped": 274,
+        "drop_rate": 0.001808
+      },
+      {
+        "cat_l1": "其他",
+        "with_text": 53979,
+        "dropped": 167,
+        "drop_rate": 0.003094
+      },
+      {
+        "cat_l1": "母婴/玩具",
+        "with_text": 47592,
+        "dropped": 132,
+        "drop_rate": 0.002774
+      },
+      {
+        "cat_l1": "家具/家装/建材",
+        "with_text": 45671,
+        "dropped": 105,
+        "drop_rate": 0.002299
+      },
+      {
+        "cat_l1": "钟表/首饰/眼镜/礼品",
+        "with_text": 34964,
+        "dropped": 91,
+        "drop_rate": 0.002603
+      },
+      {
+        "cat_l1": "食品/保健",
+        "with_text": 32051,
+        "dropped": 76,
+        "drop_rate": 0.002371
+      },
+      {
+        "cat_l1": "运动户外",
+        "with_text": 16405,
+        "dropped": 33,
+        "drop_rate": 0.002012
+      },
+      {
+        "cat_l1": "鞋类箱包",
+        "with_text": 19893,
+        "dropped": 32,
+        "drop_rate": 0.001609
+      },
+      {
+        "cat_l1": "机票/充值/票务/虚拟",
+        "with_text": 4025,
+        "dropped": 10,
+        "drop_rate": 0.002484
+      },
+      {
+        "cat_l1": "服饰服装",
+        "with_text": 7341,
+        "dropped": 7,
+        "drop_rate": 0.000954
+      }
+    ],
+    "top_products": [
+      {
+        "product_id": "479281",
+        "name": "38篇魔术美文串记考研英语词汇:篇章记忆",
+        "dropped": 51
+      },
+      {
+        "product_id": "426813",
+        "name": "山中花开",
+        "dropped": 42
+      },
+      {
+        "product_id": "168859",
+        "name": "法克曼不锈钢椭圆柄压蒜器",
+        "dropped": 40
+      },
+      {
+        "product_id": "232053",
+        "name": "Eclipse",
+        "dropped": 36
+      },
+      {
+        "product_id": "363187",
+        "name": "Animal Farm: Centennial Edition",
+        "dropped": 35
+      },
+      {
+        "product_id": "241796",
+        "name": "史玉柱自述:我的营销心得",
+        "dropped": 35
+      },
+      {
+        "product_id": "186976",
+        "name": "DK儿童太空百科全书",
+        "dropped": 32
+      },
+      {
+        "product_id": "211790",
+        "name": "莎拉布莱曼Sarah Brightman:交响曲Symphony(CD)",
+        "dropped": 31
+      },
+      {
+        "product_id": "153082",
+        "name": "The Little Prince: Paperback Picturebook",
+        "dropped": 31
+      },
+      {
+        "product_id": "379177",
+        "name": "现代永磁电机:理论与设计",
+        "dropped": 30
+      },
+      {
+        "product_id": "340478",
+        "name": "卑鄙的圣人:曹操(第1部)",
+        "dropped": 28
+      },
+      {
+        "product_id": "338967",
+        "name": "纸婚",
+        "dropped": 27
+      },
+      {
+        "product_id": "48699",
+        "name": "新奇布艺创意型",
+        "dropped": 26
+      },
+      {
+        "product_id": "342130",
+        "name": "Charlotte's Web",
+        "dropped": 26
+      },
+      {
+        "product_id": "386128",
+        "name": "很老很老的老偏方,小病一扫光",
+        "dropped": 22
+      },
+      {
+        "product_id": "155015",
+        "name": "我们台湾这些年",
+        "dropped": 21
+      },
+      {
+        "product_id": "54350",
+        "name": "3NOD 三诺 H-222金猪版II 多媒体家用电脑音响 笔记本低音炮 2.1音箱正品",
+        "dropped": 21
+      },
+      {
+        "product_id": "376073",
+        "name": "2012年文登教育考研数学复习指南????理工类(修订版)",
+        "dropped": 20
+      },
+      {
+        "product_id": "494969",
+        "name": "茶经(图文版)",
+        "dropped": 20
+      },
+      {
+        "product_id": "348994",
+        "name": "世界美术名作二十讲",
+        "dropped": 20
+      }
+    ],
+    "repeat_ordinal_distribution": {
+      "2": 11220,
+      "3": 714,
+      "4": 161,
+      "5": 46,
+      "6": 9,
+      "7": 4
+    },
+    "category_drop_rate_min": 0.000954,
+    "category_drop_rate_max": 0.003353
+  },
+  "rank_diagnosis": {
+    "products": 525619,
+    "total_quantiles_p50_p75_p90_p95_p99": [
+      2.0,
+      7.0,
+      20.0,
+      43.0,
+      202.0
+    ],
+    "with_comment_quantiles": [
+      1.0,
+      3.0,
+      11.0,
+      26.0,
+      140.0
+    ],
+    "negative_quantiles": [
+      0.0,
+      1.0,
+      2.0,
+      4.0,
+      15.0
+    ],
+    "zero_negative_products": 355584,
+    "zero_negative_share": 0.6765,
+    "perfect_100pct_products": 326378,
+    "perfect_100pct_ge20": 7338,
+    "perfect_sample_buckets": {
+      "01_<5": 259658,
+      "02_5-19": 59382,
+      "03_20-49": 6490,
+      "04_50-99": 750,
+      "05_100-199": 82,
+      "06_>=200": 16
+    },
+    "threshold_sensitivity": [
+      {
+        "threshold": 5,
+        "candidates": 172626,
+        "perfect": 66720,
+        "perfect_share": 0.3865
+      },
+      {
+        "threshold": 20,
+        "candidates": 54305,
+        "perfect": 7338,
+        "perfect_share": 0.1351
+      },
+      {
+        "threshold": 30,
+        "candidates": 37319,
+        "perfect": 3052,
+        "perfect_share": 0.0818
+      },
+      {
+        "threshold": 50,
+        "candidates": 22980,
+        "perfect": 848,
+        "perfect_share": 0.0369
+      },
+      {
+        "threshold": 100,
+        "candidates": 11265,
+        "perfect": 98,
+        "perfect_share": 0.0087
+      },
+      {
+        "threshold": 200,
+        "candidates": 5187,
+        "perfect": 16,
+        "perfect_share": 0.0031
+      },
+      {
+        "threshold": 500,
+        "candidates": 1509,
+        "perfect": 0,
+        "perfect_share": 0.0
+      }
+    ],
+    "with_comment_threshold_sensitivity": [
+      {
+        "threshold": 5,
+        "candidates": 99318,
+        "perfect": 31935,
+        "perfect_share": 0.3215
+      },
+      {
+        "threshold": 10,
+        "candidates": 59831,
+        "perfect": 12011,
+        "perfect_share": 0.2007
+      },
+      {
+        "threshold": 20,
+        "candidates": 33445,
+        "perfect": 3348,
+        "perfect_share": 0.1001
+      },
+      {
+        "threshold": 30,
+        "candidates": 23768,
+        "perfect": 1432,
+        "perfect_share": 0.0602
+      },
+      {
+        "threshold": 50,
+        "candidates": 15030,
+        "perfect": 389,
+        "perfect_share": 0.0259
+      },
+      {
+        "threshold": 100,
+        "candidates": 7492,
+        "perfect": 52,
+        "perfect_share": 0.0069
+      }
+    ],
+    "wilson_top20": [
+      {
+        "name": "李宇春:2011个人专辑 会跳舞的文艺青年(CD)",
+        "total": 914,
+        "positive": 909,
+        "negative": 2,
+        "positive_rate": 0.9978,
+        "wilson_lower": 0.992031
+      },
+      {
+        "name": "时光电影院",
+        "total": 417,
+        "positive": 400,
+        "negative": 0,
+        "positive_rate": 1.0,
+        "wilson_lower": 0.990487
+      },
+      {
+        "name": "时光电影院",
+        "total": 389,
+        "positive": 373,
+        "negative": 0,
+        "positive_rate": 1.0,
+        "wilson_lower": 0.989806
+      },
+      {
+        "name": "张睿的时光机(限量珍藏版)(独家附赠琼瑶最新情感大戏《花非花雾非雾》群星片场拍摄手记)",
+        "total": 354,
+        "positive": 349,
+        "negative": 0,
+        "positive_rate": 1.0,
+        "wilson_lower": 0.989112
+      },
+      {
+        "name": "张睿的时光机",
+        "total": 346,
+        "positive": 341,
+        "negative": 0,
+        "positive_rate": 1.0,
+        "wilson_lower": 0.98886
+      },
+      {
+        "name": "长歌行5",
+        "total": 501,
+        "positive": 493,
+        "negative": 1,
+        "positive_rate": 0.998,
+        "wilson_lower": 0.988624
+      },
+      {
+        "name": "李云迪:肖邦夜曲全集(2CD)",
+        "total": 299,
+        "positive": 294,
+        "negative": 0,
+        "positive_rate": 1.0,
+        "wilson_lower": 0.987102
+      },
+      {
+        "name": "他们最幸福",
+        "total": 908,
+        "positive": 891,
+        "negative": 5,
+        "positive_rate": 0.9944,
+        "wilson_lower": 0.987004
+      },
+      {
+        "name": "长歌行4",
+        "total": 546,
+        "positive": 535,
+        "negative": 2,
+        "positive_rate": 0.9963,
+        "wilson_lower": 0.986523
+      },
+      {
+        "name": "李宇春:2012最新专辑 再不疯狂我们就老了(CD)",
+        "total": 1016,
+        "positive": 1005,
+        "negative": 7,
+        "positive_rate": 0.9931,
+        "wilson_lower": 0.985791
+      },
+      {
+        "name": "小红花·阶梯数学(2-3)(下)",
+        "total": 276,
+        "positive": 262,
+        "negative": 0,
+        "positive_rate": 1.0,
+        "wilson_lower": 0.985549
+      },
+      {
+        "name": "长歌行2",
+        "total": 395,
+        "positive": 386,
+        "negative": 1,
+        "positive_rate": 0.9974,
+        "wilson_lower": 0.98551
+      },
+      {
+        "name": "我的路6????风轻云淡(附华丽封面4开海报1张+精致明信片4款+超萌猫咪书签2款)",
+        "total": 267,
+        "positive": 255,
+        "negative": 0,
+        "positive_rate": 1.0,
+        "wilson_lower": 0.985158
+      },
+      {
+        "name": "old先",
+        "total": 256,
+        "positive": 254,
+        "negative": 0,
+        "positive_rate": 1.0,
+        "wilson_lower": 0.985101
+      },
+      {
+        "name": "周杰伦:叶惠美(CD)",
+        "total": 251,
+        "positive": 251,
+        "negative": 0,
+        "positive_rate": 1.0,
+        "wilson_lower": 0.984926
+      },
+      {
+        "name": "长歌行(第3卷)",
+        "total": 479,
+        "positive": 456,
+        "negative": 2,
+        "positive_rate": 0.9956,
+        "wilson_lower": 0.984219
+      },
+      {
+        "name": "牙齿大街的新鲜事",
+        "total": 242,
+        "positive": 231,
+        "negative": 0,
+        "positive_rate": 1.0,
+        "wilson_lower": 0.983642
+      },
+      {
+        "name": "完美情人吴奇隆:巴黎-7℃的浪漫(精美礼盒装)(附视频光盘1张+笔记本1个+巴黎写真明信片7张+",
+        "total": 1132,
+        "positive": 1103,
+        "negative": 10,
+        "positive_rate": 0.991,
+        "wilson_lower": 0.98354
+      },
+      {
+        "name": "张杰:最接近天堂的地方Stand up(CD)",
+        "total": 630,
+        "positive": 615,
+        "negative": 4,
+        "positive_rate": 0.9935,
+        "wilson_lower": 0.983503
+      },
+      {
+        "name": "查理九世17:外星怪客",
+        "total": 231,
+        "positive": 225,
+        "negative": 0,
+        "positive_rate": 1.0,
+        "wilson_lower": 0.983213
+      }
+    ],
+    "negative_rate_quantiles_p50_p75_p90_p99": [
+      0.0,
+      0.1154,
+      0.5,
+      1.0
+    ],
+    "corr_positive_rate_vs_net_sentiment": 0.9641,
+    "most_complained_top10": [
+      {
+        "name": "SanDisk 闪迪 microSDHC Class10 64GB 至尊极速移动存储卡 UHS-",
+        "total": 21230,
+        "negative": 905,
+        "negative_rate": 0.0454
+      },
+      {
+        "name": "Kingston 金士顿 Class4 32G TF卡(micro SD)手机存储卡 (二合一套",
+        "total": 12641,
+        "negative": 901,
+        "negative_rate": 0.0773
+      },
+      {
+        "name": "Kingston 金士顿 DataTraveler 101 G2 16GB 优盘",
+        "total": 8297,
+        "negative": 898,
+        "negative_rate": 0.1221
+      },
+      {
+        "name": "Kingston 金士顿 Class10 8G TF卡(micro SD)手机存储卡 (二合一套",
+        "total": 12514,
+        "negative": 885,
+        "negative_rate": 0.0766
+      },
+      {
+        "name": "Kingston 金士顿 Class4 32G TF卡(micro SD)手机存储卡",
+        "total": 12575,
+        "negative": 867,
+        "negative_rate": 0.0746
+      },
+      {
+        "name": "SanDisk 闪迪 Extreme Pro microSDHC Class10 16GB至尊超",
+        "total": 20359,
+        "negative": 841,
+        "negative_rate": 0.0439
+      },
+      {
+        "name": "SanDisk 闪迪 microSDHC Class10 32GB 至尊极速移动存储卡 UHS-",
+        "total": 20284,
+        "negative": 840,
+        "negative_rate": 0.044
+      },
+      {
+        "name": "Kingston 金士顿 DataTraveler 101 G2 32GB 优盘",
+        "total": 7796,
+        "negative": 839,
+        "negative_rate": 0.1211
+      },
+      {
+        "name": "SanDisk 闪迪 microSDHC Class10 32GB至尊高速移动存储卡 UHS-1",
+        "total": 20222,
+        "negative": 838,
+        "negative_rate": 0.044
+      },
+      {
+        "name": "Kingston 金士顿 DataTraveler 101 G2 64GB 绿色 优盘",
+        "total": 7832,
+        "negative": 835,
+        "negative_rate": 0.1202
+      }
+    ],
+    "duplicate_l3_names": 20,
+    "duplicate_l3_examples": [
+      "其他",
+      "内增高鞋",
+      "凉拖",
+      "高帮鞋",
+      "其它",
+      "马甲",
+      "防护装备",
+      "帆布鞋"
+    ]
+  },
+  "sqlite_reconciliation": {
+    "sampled_aggregates": 12,
+    "matched": 12,
+    "details": [
+      {
+        "table": "category_l1_metrics",
+        "key": "家具/家装/建材",
+        "rowid": 11,
+        "sqlite": {
+          "total": 88702,
+          "positive": 71679,
+          "negative": 7323,
+          "neutral": 9700,
+          "positive_rate": 0.9073
+        },
+        "spark_recomputed": {
+          "total": 88702,
+          "positive": 71679,
+          "negative": 7323,
+          "neutral": 9700,
+          "positive_rate": 0.9073
+        },
+        "match": true
+      },
+      {
+        "table": "category_l1_metrics",
+        "key": "家居生活",
+        "rowid": 6,
+        "sqlite": {
+          "total": 176060,
+          "positive": 142304,
+          "negative": 14681,
+          "neutral": 19075,
+          "positive_rate": 0.9065
+        },
+        "spark_recomputed": {
+          "total": 176060,
+          "positive": 142304,
+          "negative": 14681,
+          "neutral": 19075,
+          "positive_rate": 0.9065
+        },
+        "match": true
+      },
+      {
+        "table": "category_l1_metrics",
+        "key": "食品/保健",
+        "rowid": 14,
+        "sqlite": {
+          "total": 46397,
+          "positive": 38530,
+          "negative": 3435,
+          "neutral": 4432,
+          "positive_rate": 0.9181
+        },
+        "spark_recomputed": {
+          "total": 46397,
+          "positive": 38530,
+          "negative": 3435,
+          "neutral": 4432,
+          "positive_rate": 0.9181
+        },
+        "match": true
+      },
+      {
+        "table": "category_l3_metrics",
+        "key": "图书音像 / 人文社科类图书 / 文化",
+        "rowid": 45,
+        "sqlite": {
+          "total": 30803,
+          "positive": 24663,
+          "negative": 2369,
+          "neutral": 3771,
+          "positive_rate": 0.9124
+        },
+        "spark_recomputed": {
+          "total": 30803,
+          "positive": 24663,
+          "negative": 2369,
+          "neutral": 3771,
+          "positive_rate": 0.9124
+        },
+        "match": true
+      },
+      {
+        "table": "category_l3_metrics",
+        "key": "运动户外 / 户外鞋袜 / 户外袜子",
+        "rowid": 404,
+        "sqlite": {
+          "total": 1101,
+          "positive": 869,
+          "negative": 109,
+          "neutral": 123,
+          "positive_rate": 0.8885
+        },
+        "spark_recomputed": {
+          "total": 1101,
+          "positive": 869,
+          "negative": 109,
+          "neutral": 123,
+          "positive_rate": 0.8885
+        },
+        "match": true
+      },
+      {
+        "table": "category_l3_metrics",
+        "key": "图书音像 / 其它图书 / 工具书",
+        "rowid": 38,
+        "sqlite": {
+          "total": 34408,
+          "positive": 28700,
+          "negative": 1961,
+          "neutral": 3747,
+          "positive_rate": 0.936
+        },
+        "spark_recomputed": {
+          "total": 34408,
+          "positive": 28700,
+          "negative": 1961,
+          "neutral": 3747,
+          "positive_rate": 0.936
+        },
+        "match": true
+      },
+      {
+        "table": "product_metrics",
+        "key": "384130",
+        "rowid": 392810,
+        "sqlite": {
+          "total": 228,
+          "positive": 188,
+          "negative": 12,
+          "neutral": 28,
+          "positive_rate": 0.94
+        },
+        "spark_recomputed": {
+          "total": 228,
+          "positive": 188,
+          "negative": 12,
+          "neutral": 28,
+          "positive_rate": 0.94
+        },
+        "match": true
+      },
+      {
+        "table": "product_metrics",
+        "key": "306445",
+        "rowid": 393967,
+        "sqlite": {
+          "total": 187,
+          "positive": 182,
+          "negative": 1,
+          "neutral": 4,
+          "positive_rate": 0.9945
+        },
+        "spark_recomputed": {
+          "total": 187,
+          "positive": 182,
+          "negative": 1,
+          "neutral": 4,
+          "positive_rate": 0.9945
+        },
+        "match": true
+      },
+      {
+        "table": "product_metrics",
+        "key": "281835",
+        "rowid": 403426,
+        "sqlite": {
+          "total": 76,
+          "positive": 66,
+          "negative": 5,
+          "neutral": 5,
+          "positive_rate": 0.9296
+        },
+        "spark_recomputed": {
+          "total": 76,
+          "positive": 66,
+          "negative": 5,
+          "neutral": 5,
+          "positive_rate": 0.9296
+        },
+        "match": true
+      },
+      {
+        "table": "year_metrics",
+        "key": "2008 年 / 手机/数码",
+        "rowid": 62,
+        "sqlite": {
+          "total": 669,
+          "positive": 428,
+          "negative": 91,
+          "neutral": 150,
+          "positive_rate": 0.8247
+        },
+        "spark_recomputed": {
+          "total": 669,
+          "positive": 428,
+          "negative": 91,
+          "neutral": 150,
+          "positive_rate": 0.8247
+        },
+        "match": true
+      },
+      {
+        "table": "year_metrics",
+        "key": "2010 年 / 其他",
+        "rowid": 87,
+        "sqlite": {
+          "total": 3575,
+          "positive": 2422,
+          "negative": 452,
+          "neutral": 701,
+          "positive_rate": 0.8427
+        },
+        "spark_recomputed": {
+          "total": 3575,
+          "positive": 2422,
+          "negative": 452,
+          "neutral": 701,
+          "positive_rate": 0.8427
+        },
+        "match": true
+      },
+      {
+        "table": "year_metrics",
+        "key": "2014 年 / 钟表/首饰/眼镜/礼品",
+        "rowid": 159,
+        "sqlite": {
+          "total": 8117,
+          "positive": 6473,
+          "negative": 818,
+          "neutral": 826,
+          "positive_rate": 0.8878
+        },
+        "spark_recomputed": {
+          "total": 8117,
+          "positive": 6473,
+          "negative": 818,
+          "neutral": 826,
+          "positive_rate": 0.8878
+        },
+        "match": true
+      }
+    ],
+    "export_integrity": [
+      {
+        "table": "category_l1_metrics",
+        "sqlite_rows": 15,
+        "parquet_rows": 15,
+        "match": true
+      },
+      {
+        "table": "category_l3_metrics",
+        "sqlite_rows": 1081,
+        "parquet_rows": 1081,
+        "match": true
+      },
+      {
+        "table": "product_metrics",
+        "sqlite_rows": 525619,
+        "parquet_rows": 525619,
+        "match": true
+      },
+      {
+        "table": "year_metrics",
+        "sqlite_rows": 161,
+        "parquet_rows": 161,
+        "match": true
+      },
+      {
+        "table": "aspect_l1_metrics",
+        "sqlite_rows": 120,
+        "parquet_rows": 120,
+        "match": true
+      },
+      {
+        "table": "aspect_l3_metrics",
+        "sqlite_rows": 6944,
+        "parquet_rows": 6944,
+        "match": true
+      },
+      {
+        "table": "aspect_product_metrics",
+        "sqlite_rows": 96512,
+        "parquet_rows": 96512,
+        "match": true
+      }
+    ],
+    "all_pass": true
+  },
+  "elapsed_seconds": 149.5
+}

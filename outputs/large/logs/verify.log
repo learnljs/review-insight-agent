@@ -1,0 +1,17 @@
+Picked up JAVA_TOOL_OPTIONS: -Djava.library.path=H:\code\html_play\综合实习II\review-insight-agent\.hadoop\bin
+Picked up JAVA_TOOL_OPTIONS: -Djava.library.path=H:\code\html_play\综合实习II\review-insight-agent\.hadoop\bin
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+26/12/01 18:41:45 WARN SparkConf: Note that spark.local.dir will be overridden by the value set by the cluster manager (via SPARK_LOCAL_DIRS in mesos/standalone/kubernetes and LOCAL_DIRS in YARN).
+[Stage 4:>                                                          (0 + 8) / 8][Stage 4:======================>                                    (3 + 5) / 8][Stage 4:=============================>                             (4 + 4) / 8][Stage 4:============================================>              (6 + 2) / 8]                                                                                [Stage 8:======================>                                   (5 + 8) / 13]                                                                                [Stage 11:===================================================>    (12 + 1) / 13]                                                                                [Stage 14:==========================>                              (6 + 7) / 13]                                                                                [Stage 17:===========================================>            (10 + 3) / 13]                                                                                [Stage 74:===========================================>            (10 + 3) / 13]                                                                                {
+  "身份证 20 条全部可定位": true,
+  "回查商品编号全部一致": true,
+  "回查星级派生全部一致": true,
+  "商品总账抽查全对": true,
+  "方面口碑表抽查全对": true,
+  "四维度均非全空": true
+}
+验收报告: H:\code\html_play\综合实习II\review-insight-agent\outputs\large\reports\large_verification.md
+SUCCESS: The process with PID 2856 (child process of PID 15872) has been terminated.
+SUCCESS: The process with PID 15872 (child process of PID 468) has been terminated.
+SUCCESS: The process with PID 468 (child process of PID 19392) has been terminated.

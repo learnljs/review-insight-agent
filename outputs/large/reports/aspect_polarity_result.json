@@ -1,0 +1,21 @@
+{
+  "source": "aspect_polarity_sample.csv（人工判读，脚本不代填）",
+  "sampled": 200,
+  "distribution": {
+    "正": 148,
+    "负": 24,
+    "无关": 23,
+    "存疑": 5
+  },
+  "polarity_error_rate": 0.139535,
+  "conservative_inconsistency_rate": 0.145,
+  "aspect_hit_noise_rate": 0.115,
+  "positive_as_share": 0.74,
+  "machine_hint": {
+    "hinted_rows": 24,
+    "true_negative_hinted": 9,
+    "true_negative_missed_by_hint": 15,
+    "precision": 0.375,
+    "recall": 0.375
+  }
+}

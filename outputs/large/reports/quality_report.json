@@ -1,0 +1,209 @@
+{
+  "dataset": "yf_amazon",
+  "g1_redefined": {
+    "definition": "逐层行数可加总 + 丢弃有因 + source_id 可回查 + 清洗规则执行",
+    "checks": {
+      "01_row_chain_additive": true,
+      "02_drop_has_reason": true,
+      "03_source_id_traceable": true,
+      "04_clean_rules_executed": true
+    },
+    "all_pass": true
+  },
+  "ingest": {
+    "dataset": "yf_amazon",
+    "source_path": "H:\\code\\html_play\\综合实习II\\data\\yf_amazon\\ratings.csv",
+    "file_sha256": "9f10495a6084954c2ec3ea63bea6111010b214a1d66bda40d10e31526eef166e",
+    "rows_in": 7202921,
+    "rows_out": 7202921,
+    "bad_col_rows": 0,
+    "source_rows_total": 7202921,
+    "source_id_pattern": "yf_amazon:{partition}:{row_in_partition}",
+    "mode": "full",
+    "partition_bytes": "128m",
+    "gate_checks": {
+      "ratings_row_count_matches_official": true,
+      "ratings_productId_unique_per_row": true,
+      "products_productId_unique": true,
+      "categories_catId_unique": true,
+      "categories_name_not_empty": true,
+      "links_productId_unique": true,
+      "links_products_aligned": true,
+      "all_catIds_resolved": true,
+      "all_ratings_have_product": true
+    },
+    "gate_all_pass": true,
+    "chain_length_distribution": {
+      "3": 524417,
+      "2": 1202
+    },
+    "dimension_coverage": {
+      "name": 1.0,
+      "cat_l1": 1.0,
+      "cat_l2": 1.0,
+      "cat_l3": 0.997795,
+      "timestamp": 1.0
+    },
+    "parse_notes": {
+      "issue": "products.csv 约 100 行商品名含嵌套双引号，Spark 直读会把书名片段错读进 catIds",
+      "fix": "入库前用 Python 标准 csv 模块解析并写成 parquet，Spark 只读 parquet",
+      "normalized_rows": {
+        "products": 525619,
+        "categories": 1175
+      },
+      "normalized_reused_from_cache": true,
+      "bad_chain_items_after_fix": 0,
+      "ratings_and_links": "纯 ASCII / 已验证行数一致，仍由 Spark 直读原始 CSV"
+    }
+  },
+  "clean": {
+    "dataset": "yf_amazon",
+    "steps": [
+      {
+        "step": "00_ingest",
+        "rows_in": 7202921,
+        "rows_out": 7202921,
+        "dropped": 0,
+        "reason": "采集落盘，四文件拼接后的宽表原样读入"
+      },
+      {
+        "step": "01_validate_rating",
+        "rows_in": 7202921,
+        "rows_out": 7202919,
+        "dropped": 2,
+        "reason": "评分必须是 1–5 星；0 星 / 无法解析的脏行丢弃（实测 2 条）"
+      },
+      {
+        "step": "02_normalize",
+        "rows_in": 7202919,
+        "rows_out": 7202919,
+        "dropped": 0,
+        "reason": "文本规整：去首尾空白、压缩连续空白（不丢行）"
+      },
+      {
+        "step": "03_mark_empty",
+        "rows_in": 7202919,
+        "rows_out": 7202919,
+        "dropped": 0,
+        "reason": "口径 A：空评论标记 has_comment=False，不丢弃"
+      },
+      {
+        "step": "04_mark_long",
+        "rows_in": 7202919,
+        "rows_out": 7202919,
+        "dropped": 0,
+        "reason": "长度 >10000 字标记 is_long=True，不丢弃"
+      },
+      {
+        "step": "05_mask_pii",
+        "rows_in": 7202919,
+        "rows_out": 7202919,
+        "dropped": 0,
+        "reason": "邮箱/手机号/长数字串脱敏（不丢行）"
+      },
+      {
+        "step": "06_derive_dimensions",
+        "rows_in": 7202919,
+        "rows_out": 7202919,
+        "dropped": 0,
+        "reason": "星级派生情感（4–5 正 / 1–2 负 / 3 中性）、时间戳派生年份（不丢行）"
+      },
+      {
+        "step": "07_dedup",
+        "rows_in": 7202919,
+        "rows_out": 7190765,
+        "dropped": 12154,
+        "reason": "仅对有文字评论按 (商品, 文本) 去重，保留分片行号最小一条；空评论是独立评分事务，全部保留不参与去重"
+      },
+      {
+        "step": "08_project",
+        "rows_in": 7190765,
+        "rows_out": 7190765,
+        "dropped": 0,
+        "reason": "投影为统一 schema，供指标表与证据表共用"
+      }
+    ],
+    "rows_final": 7190765
+  },
+  "metrics": [
+    {
+      "table_name": "category_l1_metrics",
+      "rows": 15,
+      "columns": [
+        "cat_l1",
+        "total",
+        "positive",
+        "negative",
+        "neutral",
+        "with_comment",
+        "positive_rate",
+        "confident"
+      ]
+    },
+    {
+      "table_name": "category_l3_metrics",
+      "rows": 1081,
+      "columns": [
+        "cat_l1",
+        "cat_l2",
+        "cat_l3",
+        "total",
+        "positive",
+        "negative",
+        "neutral",
+        "with_comment",
+        "positive_rate",
+        "confident"
+      ]
+    },
+    {
+      "table_name": "product_metrics",
+      "rows": 525619,
+      "columns": [
+        "product_id",
+        "product_name",
+        "cat_l1",
+        "cat_l2",
+        "cat_l3",
+        "total",
+        "positive",
+        "negative",
+        "neutral",
+        "with_comment",
+        "positive_rate",
+        "confident"
+      ]
+    },
+    {
+      "table_name": "year_metrics",
+      "rows": 161,
+      "columns": [
+        "year",
+        "cat_l1",
+        "total",
+        "positive",
+        "negative",
+        "neutral",
+        "with_comment",
+        "positive_rate",
+        "confident"
+      ]
+    },
+    {
+      "table_name": "evidence_index",
+      "rows": 4069050,
+      "columns": [
+        "source_id",
+        "product_id",
+        "product_name",
+        "cat_l1",
+        "cat_l2",
+        "cat_l3",
+        "rating",
+        "label",
+        "year",
+        "text"
+      ]
+    }
+  ]
+}

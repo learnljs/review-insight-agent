@@ -1,0 +1,24 @@
+Picked up JAVA_TOOL_OPTIONS: -Djava.library.path=H:\code\html_play\综合实习II\review-insight-agent\.hadoop\bin
+Picked up JAVA_TOOL_OPTIONS: -Djava.library.path=H:\code\html_play\综合实习II\review-insight-agent\.hadoop\bin
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+[Stage 10:>                                                         (0 + 3) / 3]                                                                                [Stage 41:======================================>                   (2 + 1) / 3]                                                                                [Stage 73:===================>                                      (1 + 2) / 3][Stage 73:======================================>                   (2 + 1) / 3]                                                                                [1/4] ingest ...
+      rows_in=62774 rows_out=62774
+[2/4] clean ...
+      rows_final=62756
+[3/4] metrics ...
+      category_metrics=10 evidence_index=62755
+[4/4] quality report ...
+Traceback (most recent call last):
+  File "H:\code\html_play\综合实习II\review-insight-agent\scripts\run_w1.py", line 120, in <module>
+    main()
+  File "H:\code\html_play\综合实习II\review-insight-agent\scripts\run_w1.py", line 108, in main
+    report = validate_and_write(
+             ^^^^^^^^^^^^^^^^^^^
+  File "H:\code\html_play\综合实习II\review-insight-agent\src\data_layer\quality.py", line 47, in validate_and_write
+    executed = {s["step"][:2] for s in steps}
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "H:\code\html_play\综合实习II\review-insight-agent\src\data_layer\quality.py", line 47, in <setcomp>
+    executed = {s["step"][:2] for s in steps}
+                ~^^^^^^^^
+TypeError: 'LayerStep' object is not subscriptable
