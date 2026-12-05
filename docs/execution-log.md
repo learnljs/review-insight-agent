@@ -963,3 +963,4 @@ real 0m3.487s
 2. **`--cors-origin` 是新增参数**，默认行为与「不发 CORS」一致；文档里原无 CORS 描述，故 README / 方案说明无需改（未出现「CORS 通配」的错误表述）。
 3. `search_reviews` 的 `cat_l1` 白名单缓存**进程内**有效；若指标库被替换（类目集合变化），需重启服务才生效——当前类目集合是口径的一部分，按红线不可变，故不做热更新。
 4. T12 装好 pytest 后，本文件 14 条用例可直接被收集；`test_sibling_prefix_blocked` 依赖 `mock.patch.object(STATIC)`，不写 `outputs/`、不连网络、不占端口。
+5. **已推送**（沿用当日「后面的直接可以推上去」的既有授权）：`a0fad01..4d1ff57 main -> main`，`git rev-parse HEAD` 与 `origin/main` 同为 `4d1ff57`。推送前 `git ls-remote` 报 `Empty reply from server`（与 T06 记的 502 同类网络抖动），重试第 1 次即通。
