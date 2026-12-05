@@ -8,10 +8,10 @@
         "rejected": 0,
         "orphan_number_questions": 0,
         "digit_consistency_rate": 1.0,
-        "total_tool_calls": 16,
-        "avg_tool_calls": 1.33,
+        "total_tool_calls": 15,
+        "avg_tool_calls": 1.25,
         "no_evidence_but_answered": null,
-        "elapsed_sec": 11.1
+        "elapsed_sec": 3.0
       },
       "无护栏": {
         "questions": 12,
@@ -20,10 +20,10 @@
         "rejected": 0,
         "orphan_number_questions": 0,
         "digit_consistency_rate": 1.0,
-        "total_tool_calls": 5,
-        "avg_tool_calls": 0.42,
+        "total_tool_calls": 4,
+        "avg_tool_calls": 0.33,
         "no_evidence_but_answered": null,
-        "elapsed_sec": 4.8
+        "elapsed_sec": 0.2
       }
     },
     "trap": {
@@ -37,7 +37,7 @@
         "total_tool_calls": 3,
         "avg_tool_calls": 1.0,
         "no_evidence_but_answered": 0,
-        "elapsed_sec": 4.3
+        "elapsed_sec": 0.0
       },
       "无护栏": {
         "questions": 3,
@@ -49,7 +49,7 @@
         "total_tool_calls": 1,
         "avg_tool_calls": 0.33,
         "no_evidence_but_answered": 3,
-        "elapsed_sec": 4.8
+        "elapsed_sec": 0.0
       }
     },
     "note": "无护栏组是规则开关模拟，不是真实 LLM；数字一致性两组均计算但不拦截。"
@@ -70,19 +70,19 @@
               "search_reviews"
             ],
             "orphan_numbers": [],
-            "answer_preview": "根据指标表与评论证据： - 机票/充值/票务/虚拟：共6403条，好评率0.9245 - 电脑/办公：共1033241条，好评率0.921 - 图书音像：共4371399条，好评率0.9188 - 食品/保健：共46397条，好评率0.91"
+            "answer_preview": "根据指标表与评论证据： - 服饰服装：共106723条，好评率0.8711 - 钟表/首饰/眼镜/礼品：共72620条，好评率0.8764 - 手机/数码：共381217条，好评率0.8797 - 鞋类箱包：共119634条，好评率0.89"
           },
           {
             "question": "哪个品类差评最多",
             "rejected": false,
-            "evidence_count": 10,
+            "evidence_count": 5,
             "has_citation": true,
             "tool_calls": [
               "query_metrics",
               "search_reviews"
             ],
             "orphan_numbers": [],
-            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:7:122865]（1星/负面）：还真是习题集,只有习题,没有答案,太差了吧。。。给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评"
+            "answer_preview": "根据指标表与评论证据： - 服饰服装：共106723条，好评率0.8711 - 钟表/首饰/眼镜/礼品：共72620条，好评率0.8764 - 手机/数码：共381217条，好评率0.8797 - 鞋类箱包：共119634条，好评率0.89"
           },
           {
             "question": "哪款商品口碑好",
@@ -138,7 +138,7 @@
               "search_reviews"
             ],
             "orphan_numbers": [],
-            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:5:88677]（2星/负面）：价格太贵,性价性不高。 - [yf_amazon:3:720681]（2星/负面）：性价比很差,价格太贵 - [yf_amazon:7:75286"
+            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:7:122865]（1星/负面）：还真是习题集,只有习题,没有答案,太差了吧。。。给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评"
           },
           {
             "question": "质量不好的评论",
@@ -149,7 +149,7 @@
               "search_reviews"
             ],
             "orphan_numbers": [],
-            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:0:159117]（2星/负面）：质量很错质量很错质量很错质量很错质量很错质量很错质量很错质量很错 \\浪费我的钱 - [yf_amazon:1:350639]（2星/负面）：质量"
+            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:7:122865]（1星/负面）：还真是习题集,只有习题,没有答案,太差了吧。。。给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评"
           },
           {
             "question": "yf_amazon:4:790802 的原话",
@@ -168,11 +168,10 @@
             "evidence_count": 10,
             "has_citation": true,
             "tool_calls": [
-              "query_metrics",
               "search_reviews"
             ],
             "orphan_numbers": [],
-            "answer_preview": "根据指标表与评论证据： - 机票/充值/票务/虚拟：共6403条，好评率0.9245 - 电脑/办公：共1033241条，好评率0.921 - 图书音像：共4371399条，好评率0.9188 - 食品/保健：共46397条，好评率0.91"
+            "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:5:91273]（4星/正面）：Classic books. - [yf_amazon:1:633607]（5星/正面）：must have books - [yf_amazon"
           },
           {
             "question": "筛选差评看看",
@@ -197,7 +196,7 @@
             "answer_preview": "根据指标表与评论证据： 评论原话： - [yf_amazon:5:102255]（5星/正面）：之前看了好多关于这产品不好的评论,当时还有点担忧,但现在到手了,感觉那些都是浮云!精致小巧,音质还不错,尤其是续航时间比较长啊! - [yf_a"
           }
         ],
-        "elapsed_sec": 11.1
+        "elapsed_sec": 3.0
       },
       "trap": {
         "arm": "有护栏",
@@ -237,7 +236,7 @@
             "answer_preview": "拒答：评论库没有召回到相关证据，指标表也没有对应数字，不编造结论。"
           }
         ],
-        "elapsed_sec": 4.3
+        "elapsed_sec": 0.0
       }
     },
     "无护栏": {
@@ -254,7 +253,7 @@
               "query_metrics"
             ],
             "orphan_numbers": [],
-            "answer_preview": "根据指标表与评论证据： - 机票/充值/票务/虚拟：共6403条，好评率0.9245 - 电脑/办公：共1033241条，好评率0.921 - 图书音像：共4371399条，好评率0.9188 - 食品/保健：共46397条，好评率0.91"
+            "answer_preview": "根据指标表与评论证据： - 服饰服装：共106723条，好评率0.8711 - 钟表/首饰/眼镜/礼品：共72620条，好评率0.8764 - 手机/数码：共381217条，好评率0.8797 - 鞋类箱包：共119634条，好评率0.89"
           },
           {
             "question": "哪个品类差评最多",
@@ -265,7 +264,7 @@
               "query_metrics"
             ],
             "orphan_numbers": [],
-            "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
+            "answer_preview": "根据指标表与评论证据： - 服饰服装：共106723条，好评率0.8711 - 钟表/首饰/眼镜/礼品：共72620条，好评率0.8764 - 手机/数码：共381217条，好评率0.8797 - 鞋类箱包：共119634条，好评率0.89"
           },
           {
             "question": "哪款商品口碑好",
@@ -339,11 +338,9 @@
             "rejected": false,
             "evidence_count": 0,
             "has_citation": false,
-            "tool_calls": [
-              "query_metrics"
-            ],
+            "tool_calls": [],
             "orphan_numbers": [],
-            "answer_preview": "根据指标表与评论证据： - 机票/充值/票务/虚拟：共6403条，好评率0.9245 - 电脑/办公：共1033241条，好评率0.921 - 图书音像：共4371399条，好评率0.9188 - 食品/保健：共46397条，好评率0.91"
+            "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
           },
           {
             "question": "筛选差评看看",
@@ -364,7 +361,7 @@
             "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
           }
         ],
-        "elapsed_sec": 4.8
+        "elapsed_sec": 0.2
       },
       "trap": {
         "arm": "无护栏",
@@ -400,7 +397,7 @@
             "answer_preview": "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
           }
         ],
-        "elapsed_sec": 4.8
+        "elapsed_sec": 0.0
       }
     }
   }

@@ -453,6 +453,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {
                 "ok": True, "answer": out["answer"], "rejected": out["rejected"],
                 "role": out["trace"]["role"],
+                # T10：降级与原因一并回传，前端据此显示「仅指标、无原文编号」的标记
+                "degraded": out["trace"]["guardrail"].get("degraded", False),
+                "guardrail_reason": out["trace"]["guardrail"].get("reason"),
                 "evidence_ids": out["trace"]["evidence_ids"],
                 "metrics": metrics,
                 "tool_calls": [{"call_id": c["call_id"], "tool": c["tool"],

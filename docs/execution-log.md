@@ -1229,3 +1229,152 @@ A 臂不是 100%，有两个组合低于 0.95：
 - **A 臂 97.0% 不是 100%**，原因见 §3；这条要么在报告第五章如实写（已写），要么在 T10 收紧口径后重跑，**不能当 100% 引用**。
 - 本实验测的是「当前查询形态」下的命中与纯度，**没有测同义改写 / 口语化长句**；报告第四节已声明不能推出「向量库没用」。
 - 复现：`python scripts/eval_retrieval.py`（约 4 分钟）；只改报告文案时用 `--render-only`。
+
+---
+
+## T10 护栏补洞 + 变异测试
+
+- **日期**：2026-12-05
+- **执行者**：WorkBuddy（执行 Agent）
+- **任务卡**：`项目提升计划.md` §5 T10
+- **结论**：两个洞都补上了。有指标却没编号的回答，从「静默输出、看起来跟有证据一样」改成**降级**（答案前加说明 + trace 记 `degraded` + 页面横幅 + 评测单列）；数字一致性从 `run_agent.py` 抽成纯函数，并用变异测试证明它**能判不通过**，不是恒真。三项评测（12 题、护栏消融、50 题）关键数字全部与改造前一致。
+
+### 1. 先复现两个洞（改之前）
+
+洞 ①（编号强制不完整）：原 `run_agent.py` 的拒答条件要求「证据工具返回非空」：
+
+```python
+if guardrail_enabled and evidence_results and not evidence_ids and not any_no_evidence:
+    ...拒答...
+```
+
+即 `evidence_results` 为空（`search_reviews` 报错、或压根没被调用）时，这条拒答**永远不会触发**；只要 `query_metrics` 成功，回答就会带着数字出去、一个 `source_id` 都没有。
+
+洞 ②（一致性恒真）：原检查只扫 `answer.split("评论原话：")[0]`，而这一段是 `_format_rows_metric` 从工具返回值拼出来的，所以结构上不可能出现「工具里没有的数字」——它不是 bug，是**一个测不出东西的检查**。
+
+### 2. 改动
+
+| 文件 | 动作 | 内容 |
+| --- | --- | --- |
+| `src/agent/guardrail.py` | 新建 | 六个纯函数：`numbers_in` / `collect_metric_numbers` / `metric_section` / `check_digit_consistency` / `build_answer` / `decide`；常量 `DEGRADE_PREFIX` 与四条拒答文案（与改造前**逐字一致**，避免评测和前端按字符串判「拒答」失效） |
+| `src/agent/run_agent.py` | 改 | 删掉本地 `_numbers_in` / `_collect_metric_numbers` 与整段 if/else 判定，改为「备料 → `decide()` 定档 → `check_digit_consistency()`」；trace 的 `guardrail` 下加 `degraded` / `reason`，原六字段与 T07 四字段一个未删 |
+| `tests/test_guardrail.py` | 新建 | 17 条（纯函数 14 + 端到端 3），含变异测试与假阳性反证 |
+| `web/app.js`、`web/style.css` | 改 | 降级时在回答顶部渲染 `.ans-degrade` 横幅；正文里过滤掉后端那句说明，避免同一句话说两遍 |
+| `scripts/app_server.py` | 改 | `/api/ask` 回传 `degraded` 与 `guardrail_reason` |
+| `scripts/run_eval_v2.py` | 改 | 评测记录加 `degraded`，汇总加「降级 x/y」单列（不进通过率） |
+| `web/template.html` | 改 | 页面版本 `v20261205a` → `v20261205b` |
+| `方案说明.md` | 改 | 附录 A.6 补两档处置；附录 C 补两行分工；决策记录新增「护栏补洞（降级而非静默通过）」 |
+
+**三档处置**（写进 `guardrail.py` 文档串与方案说明）：
+
+| 情形 | 处置 | `reason` |
+| --- | --- | --- |
+| 证据工具返回条目但抽不出 `source_id` | 拒答 | `evidence_without_id` |
+| 工具明确无证据、且指标也没有 | 拒答 | `no_evidence_no_metrics` |
+| 指标与证据都没返回可用内容 | 拒答 | `empty_results` |
+| **有指标、无编号（洞①）** | **降级** | `metrics_without_citation` |
+| 有指标 + 有编号 | 正常 | `ok` |
+| 关护栏（W4 对照组） | 照旧输出 | `guardrail_disabled` |
+
+### 3. 测试（变异测试是这条任务的重点）
+
+```bash
+"$py" -m pytest tests/test_guardrail.py -q
+"$py" -m pytest tests/ -q
+```
+
+```
+17 passed in 1.04s          # 本任务
+41 passed in 1.26s          # 全仓（含 T05 的 14 条、T07 的 10 条）
+```
+
+关键几条断言（不是只数条数）：
+
+- **变异注入**：把答案里的 `差评率0.0721` 改成 `差评率99.9%` → `check_pass=False`、`orphan_numbers` 含 `99.9%`。证明检查会失败。
+- **反向假阳性**：评论原话里的「用了40页」不算 Agent 造的数字 → `answer_numbers` 不含 `40`、仍 `check_pass=True`。
+- **编号数字不误判**：`[yf_amazon:6:704157]` 里的数字不会被当答案数字。
+- **无指标返回**：答案里任何数字都算无出处（`0.0721` 进 orphan）。
+- **洞①**：`metric_results` 有、`evidence_ids` 空 → `degraded=True`、答案以 `DEGRADE_PREFIX` 开头、不含 `yf_amazon:`。
+- **工具报错也算**：`search_reviews` 返回 `ok=False` 时同样走降级，不会静默放行。
+- **W4 对照组不回归**：`guardrail_enabled=False` 时仍输出基线文案、不加引用说明行、不标降级。
+
+### 4. 端到端实测（真服务，端口 8799）
+
+```bash
+curl -s -X POST -d '{"question":"哪个品类差评最多"}'        /api/ask
+curl -s -X POST -d '{"question":"机票/充值/票务/虚拟的差评率"}' /api/ask
+curl -s -X POST -d '{"question":"zzzqwxvv 吗"}'              /api/ask
+```
+
+```
+正常 → rejected=False degraded=False reason=ok ids=5
+降级 → rejected=False degraded=True  reason=metrics_without_citation ids=0
+        answer 首行：（本回答仅含指标，暂无可回查的原文证据）
+陷阱 → rejected=True  degraded=False reason=no_evidence_no_metrics
+```
+
+「机票/充值/票务/虚拟」是**真实**的降级场景，成因查证如下（不是「该类目没评论」——我第一版这么写是错的，已按库订正）：
+
+- `category_l1_metrics`：该类目 **6,403 条评分**、差评 **432 条**、好评率 0.9245（指标能答）；
+- `review_index.db`：该类目 **4,015 条**带文字评论（差评 286 / 好评 3,285 / 中性 444）——评论是有的；
+- 但检索零召回：计划器发出的检索词是「类目名切出的 机票/充值/票务/虚拟 ＋ 差评」，而全库含「机票」的评论只有 87 条、**没有一条落在该类目下**（数据集自身的类目标注噪声，README 已知局限里写过）；该类目内含「差评」一词的评论只有 1 条且不是差评标签。`label=0` + `cat_l1` 过滤后交集为空。
+- 所以这里的降级是**正确的**：指标能答、原文召不回，就该给指标并标注「没有可回查原文」，而不是编一条评论或假装有证据。
+
+改造前这种问法会输出「只有数字」的回答，看起来和正常回答一模一样。
+
+页面自检（无浏览器，用 node + DOM 桩直接调 `renderAnswer`）：
+
+```bash
+node tests/render_check_degrade.js      # 8 项全 OK
+node tests/render_check_insight.js      # 7 项全 OK（T04 那条未回归）
+```
+
+```
+[OK] 降级回答出现降级横幅 / [OK] 降级回答没有「评论证据」区块
+[OK] 后端说明句不在正文重复 / [OK] 降级的指标行仍然展示
+[OK] 正常回答不出现降级横幅 / [OK] 正常回答出现「评论证据」区块
+[OK] 正常回答保留编号 chip / [OK] 拒答走红色拒答样式
+```
+
+页面构建：`web/index.html` **1,186,128 B**（改造前 1,185,430，+698），`v20261205b`；`check_page_literals.py` exit=0；起服务 `GET /` 200、与磁盘文件 `cmp` 逐字节一致。
+
+### 5. 三组回归：关键数字与改造前一致
+
+**(a) 12 题标准评测**（`scripts/run_eval.py`）
+
+```
+引用率 100% | 数字一致性 100% | 回落 0/12
+```
+`eval_report.md` 与上次提交逐行比对：**只有耗时 4.0 秒 → 2.9 秒变了**，其余未变。
+
+**(b) 护栏消融**（`scripts/run_ablation_guardrail.py`，对应任务卡要求的 W4 对比）
+
+| 组 | 引用率 | 拒答 | 数字一致性 | 陷阱题正确拒答 |
+| --- | --- | --- | --- | --- |
+| 有护栏 | 100%（12/12） | 0 | 100% | 3/3 |
+| 无护栏 | 8%（1/12） | 0 | 100% | 0/3 |
+
+任务卡点名的三项（引用率 100%→8%、陷阱 3/3→0/3）**与 W4 报告完全一致**。
+
+**一处必须说明的差异**：平均工具调用次数从 W4 报告的 1.33 / 0.42 变成 1.25 / 0.33。原因是 `ablation_guardrail.md` 上次提交还停在 `94292d3`（T01 首次导入），之后 T05 改过计划器：` Books 类目的好评率` 有护栏组不再发 `query_metrics`（非法类目）、`哪个品类差评最多` 的检索命中由 10 条变 5 条。**本轮没有改计划器与检索工具**（`git diff --stat src/agent/planner.py src/tools/search_reviews.py` 为空），这个差异不是 T10 引入的。
+
+**(c) 50 题评测**（`scripts/run_eval_v2.py --planner rule`）——9 项指标与 HEAD 版本**逐项相同**：
+
+```
+tool_match 41/48 | table_match 20/33 | param_match 15/21 | fact_match 6/32
+citation 44/45 | refusal 46/47 | digit 48/48 | trap 5/6 | probe 2/2
+```
+
+新增一行：`降级输出 degraded 1/48（id: aspect_03）`。`aspect_03`（服饰服装的物流配送差评率）本来就没有召回证据，改造前是「静默的指标回答」，现在被明确标出来并单列，**不进通过率分母**。
+
+### 6. 验收对照
+
+- [x] `pytest tests/test_guardrail.py -q` → **17 passed**
+- [x] 变异测试确实能让 `check_pass=False`（注入 `99.9%`），且反向证明不制造假阳性（「40页」不误判）
+- [x] 降级回答在页面上有明确标识（横幅 + 无「评论证据」区块），`render_check_degrade.js` 8 项全 OK
+- [x] 护栏消融数字与 W4 一致（100% / 8%、拒答 0、陷阱 3/3 / 0/3）；差异处已解释到具体题与提交
+
+### 7. 遗留
+
+- 降级目前只在「该类目零评论」这类真实场景出现；若以后计划器改成「先查指标再决定要不要检索」，降级会变多——那时要重新看这 1/48 是否变大，并同步改报告。
+- 一致性检查在当前模板下仍不会自然失败（洞② 的性质），它拦的是「模板改写 / 接真实模型后改写数字」这条路径；这句话已写进 `guardrail.py` 文档串与决策记录，不在报告里夸大成「已能抓住模型造数」。

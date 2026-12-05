@@ -759,6 +759,13 @@ function renderAnswer(d) {
 
   let h = '';
 
+  // 降级回答必须显式标出来，不能看起来和「有原文证据」的回答一样
+  if (d.degraded) {
+    h += '<div class="ans-degrade"><b>降级输出：仅有指标，没有可回查的原文编号。</b>' +
+      '下面的数字来自指标表，但本轮没有检索到可挂 source_id 的评论原文，' +
+      '请按「指标口径」引用，不要当作带证据的结论。</div>';
+  }
+
   if (metrics.length) {
     metrics.forEach(b => {
       h += '<section class="ans-section"><div class="ans-title">' +
@@ -774,6 +781,7 @@ function renderAnswer(d) {
       .filter(s => !roleHeaders.includes(s))
       .map(s => s.replace(/^-\s*/, ''))
       .filter(s => !s.startsWith('（以上数字') && !s.startsWith('（仅基于') &&
+                   !s.startsWith('（本回答仅含指标') &&
                    !s.startsWith('（本数据') && !s.startsWith('（以下为'));
     if (lines.length) {
       h += '<section class="ans-section"><div class="ans-title"><span><b>回答</b></span>' +

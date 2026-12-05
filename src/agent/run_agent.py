@@ -24,6 +24,8 @@ from src.tools.search_reviews import search_reviews, SearchReviewsError
 from src.tools.get_evidence import get_evidence, GetEvidenceError
 from src.agent.planner import LocalPlanner
 from src.agent.tool_specs import TOOL_SPECS  # noqa: F401  （对外仍从这里可见）
+# T10：护栏判定与数字一致性抽到 guardrail.py（纯函数），本文件只负责备料与落 trace
+from src.agent.guardrail import check_digit_consistency, decide as decide_guardrail
 
 TRACE_DIR = Path(__file__).resolve().parents[2] / "outputs" / "large" / "logs" / "trace"
 
@@ -32,9 +34,6 @@ TOOL_FUNCS = {
     "search_reviews": search_reviews,
     "get_evidence": get_evidence,
 }
-
-_NUM_IN_ANSWER = re.compile(r"\d+(?:\.\d+)?%?")
-_ID_IN_ANSWER = re.compile(r"yf_amazon:\d+:\d+")
 
 # 身份契约（薄版，W3 口径）：只决定回答的开头定位与末尾免责，不改工具调用、
 # 不改检索权重、不改护栏。数字仍只从指标表出，证据仍只从证据库出。
@@ -62,29 +61,6 @@ VALID_ROLES = tuple(r for r in ROLE_CONFIG if r is not None)
 
 class GuardrailReject(Exception):
     """护栏拦截：回答无证据支撑，不予输出。"""
-
-
-def _numbers_in(obj) -> set[str]:
-    """递归收集结构化返回值里的数字字符串（含百分号形态）。"""
-    out = set()
-    if isinstance(obj, dict):
-        for v in obj.values():
-            out |= _numbers_in(v)
-    elif isinstance(obj, (list, tuple)):
-        for v in obj:
-            out |= _numbers_in(v)
-    elif isinstance(obj, (int, float)) and not isinstance(obj, bool):
-        out.add(str(obj))
-    return out
-
-
-def _collect_metric_numbers(results: list[dict]) -> set[str]:
-    """只从 query_metrics 的返回里收集数字，作为回答数字的出处。"""
-    nums = set()
-    for r in results:
-        if r["tool"] == "query_metrics" and r["ok"]:
-            nums |= _numbers_in(r["result"])
-    return nums
 
 
 def _format_rows_metric(res: dict) -> str:
@@ -145,7 +121,7 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
                 rec.update({"ok": False, "error": str(e)})
         results.append(rec)
 
-    # ---- 护栏 ----
+    # ---- 护栏（T10 起全部逻辑在 src/agent/guardrail.py，本文件只负责备料）----
     metric_results = [r for r in results if r["tool"] == "query_metrics" and r.get("ok")]
     evidence_results = [r for r in results if r["tool"] in ("search_reviews", "get_evidence")
                         and r.get("ok")]
@@ -157,78 +133,36 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
             if sid and sid not in evidence_ids:
                 evidence_ids.append(sid)
 
-    # 区分三种情况：
-    # 1) 有结果但抽不出编号 -> 护栏失败（数据异常）
-    # 2) 工具明确返回无证据 -> 明确拒答，不编
-    # 3) 有编号 -> 正常回答
     any_no_evidence = any(
         r["result"].get("no_evidence") for r in evidence_results
         if isinstance(r.get("result"), dict)
     )
-    if guardrail_enabled and evidence_results and not evidence_ids and not any_no_evidence:
-        answer = "拒答：检索到了结果但没有可用的 source_id，无法挂证据。"
-        rejected = True
-    elif guardrail_enabled and any_no_evidence and not evidence_ids and not metric_results:
-        answer = "拒答：评论库没有召回到相关证据，指标表也没有对应数字，不编造结论。"
-        rejected = True
-    else:
-        rejected = False
-        answer_parts = []
 
-        # 数字段：只讲 query_metrics 返回的数字
-        for r in metric_results:
-            answer_parts.append(_format_rows_metric(r["result"]))
+    # 答案素材：数字段只讲 query_metrics 返回的数字；证据段逐条挂编号
+    parts = [_format_rows_metric(r["result"]) for r in metric_results]
+    cited = []
+    for r in evidence_results:
+        res = r["result"]
+        for item in (res.get("reviews") or res.get("evidence") or []):
+            sid = item.get("source_id")
+            if not sid:
+                continue
+            text = (item.get("text") or "").replace("\n", " ")[:80]
+            star = item.get("rating")
+            label = item.get("label")
+            attitude = {1: "正面", 0: "负面", 2: "中性"}.get(label, "")
+            cited.append(f"- [{sid}]（{star}星/{attitude}）：{text}")
+    if cited:
+        parts.append("评论原话：\n" + "\n".join(cited[:10]))
 
-        # 证据段：引用原话，逐条挂编号
-        cited = []
-        for r in evidence_results:
-            res = r["result"]
-            for item in (res.get("reviews") or res.get("evidence") or []):
-                sid = item.get("source_id")
-                if not sid:
-                    continue
-                text = (item.get("text") or "").replace("\n", " ")[:80]
-                star = item.get("rating")
-                label = item.get("label")
-                attitude = {1: "正面", 0: "负面", 2: "中性"}.get(label, "")
-                cited.append(f"- [{sid}]（{star}星/{attitude}）：{text}")
-        if cited:
-            answer_parts.append("评论原话：\n" + "\n".join(cited[:10]))
+    decision = decide_guardrail(parts, metric_results, evidence_results, evidence_ids,
+                                any_no_evidence, role_cfg, guardrail_enabled)
+    answer = decision["answer"]
+    rejected = decision["rejected"]
+    degraded = decision["degraded"]
 
-        if not answer_parts:
-            if guardrail_enabled:
-                # 无数字无证据 -> 拒答，不编
-                answer = "拒答：指标表与评论库都没有返回可用内容，无法给出有证据的回答。"
-                rejected = True
-            else:
-                # W4 消融对照组：无证据也照常输出一段描述性回答（这正是护栏要拦的行为）
-                answer = "（无护栏基线）工具没有返回可用数字或评论编号，仍输出一段不带证据的描述性回答。"
-        if not rejected:
-            header = role_cfg["header"] + "\n"
-            if answer_parts:
-                answer = header + "\n\n".join(answer_parts)
-            # 每个结论句至少挂一个编号：数字段没有编号，补「证据见下列引用」
-            if guardrail_enabled and metric_results and evidence_ids:
-                answer += "\n\n（以上数字的证据片段见下列 source_id，可逐条回查原文）"
-            # 身份免责：只加文案，不含数字，不影响数字一致性口径
-            if role_cfg["note"]:
-                answer += "\n" + role_cfg["note"]
-
-    # 数字一致性：只检查 Agent 生成的「指标叙述段」，不检查引用的评论原文。
-    # 评论原话里的数字（如「40页」「2011.8元」）是证据内容，不是 Agent 造的数字；
-    # 把它们算进来会产生假阳性。口径：取「评论原话：」之前的段落做检查。
-    metric_section = answer.split("评论原话：")[0]
-    metric_section = _ID_IN_ANSWER.sub("", metric_section)
-    answer_nums = set(_NUM_IN_ANSWER.findall(metric_section))
-    allowed_nums = _collect_metric_numbers(results)
-    orphan = [n for n in answer_nums if n not in allowed_nums]
-    consistency = {
-        "answer_numbers": sorted(answer_nums),
-        "metric_numbers": sorted(allowed_nums),
-        "orphan_numbers": orphan,
-        "check_pass": not orphan,
-        "note": "只检查指标叙述段；评论原话是证据内容，不计入 Agent 生成数字",
-    }
+    # 数字一致性：纯函数在 guardrail.py，口径不变（只查指标叙述段）
+    consistency = check_digit_consistency(answer, results)
 
     elapsed = time.time() - t0
     trace = {
@@ -245,7 +179,9 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
         "evidence_ids": evidence_ids,
         "answer": answer,
         "elapsed": round(elapsed, 3),
+        # T10 新增 degraded / reason：降级也算「没挂上证据」，评测里单独一列，不并进通过
         "guardrail": {"enabled": guardrail_enabled, "rejected": rejected,
+                      "degraded": degraded, "reason": decision["reason"],
                       "consistency": consistency},
         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
     }

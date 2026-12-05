@@ -9,7 +9,7 @@
     "citation_rate": 1.0,
     "orphan_number_questions": 0,
     "digit_consistency_rate": 1.0,
-    "elapsed_sec": 4.0,
+    "elapsed_sec": 2.9,
     "note": "orphan 含引用元数据里的星级/编号数字，需人工复核；见各题 trace。"
   },
   "records": [
@@ -17,7 +17,7 @@
       "question": "哪个品类口碑最好",
       "planner": "rule",
       "fallback_reason": null,
-      "planner_latency_ms": 7,
+      "planner_latency_ms": 41,
       "rejected": false,
       "tool_count": 2,
       "evidence_ids": 10,
@@ -114,7 +114,7 @@
       "question": "哪个品类差评最多",
       "planner": "rule",
       "fallback_reason": null,
-      "planner_latency_ms": 7,
+      "planner_latency_ms": 17,
       "rejected": false,
       "tool_count": 2,
       "evidence_ids": 5,

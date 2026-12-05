@@ -472,6 +472,12 @@ button{cursor:pointer}
   font-size:11.5px;color:var(--red);background:var(--red-soft);
   border:1px solid #e7cdc9;border-radius:3px;padding:8px 10px;line-height:1.7;
 }
+.ans-degrade{
+  font-size:11px;color:var(--amber);background:#faf6ea;
+  border:1px solid #e6d9b8;border-radius:3px;padding:7px 10px;
+  line-height:1.7;margin-bottom:10px;
+}
+.ans-degrade b{font-weight:600}
 .ans-quote .qsid{
   font-family:var(--mono);font-size:10px;color:var(--navy-2);
   cursor:pointer;margin-right:6px;border-bottom:1px solid #c6d3de;
@@ -799,7 +805,7 @@ footer{
       <span class="status-item" id="dataStatus"><i class="dot"></i>本地指标库已连接</span>
       <span class="status-item">数据集 yf_amazon</span>
       <span class="status-item">评分 7,202,921 条</span>
-      <span class="status-item" title="页面版本">v20261205a</span>
+      <span class="status-item" title="页面版本">v20261205b</span>
       <button class="theme-btn" id="themeBtn" type="button" onclick="toggleTheme()" title="切换深色/浅色" aria-label="切换深色模式">◐</button>
     </div>
   </header>
@@ -1774,6 +1780,13 @@ function renderAnswer(d) {
 
   let h = '';
 
+  // 降级回答必须显式标出来，不能看起来和「有原文证据」的回答一样
+  if (d.degraded) {
+    h += '<div class="ans-degrade"><b>降级输出：仅有指标，没有可回查的原文编号。</b>' +
+      '下面的数字来自指标表，但本轮没有检索到可挂 source_id 的评论原文，' +
+      '请按「指标口径」引用，不要当作带证据的结论。</div>';
+  }
+
   if (metrics.length) {
     metrics.forEach(b => {
       h += '<section class="ans-section"><div class="ans-title">' +
@@ -1789,6 +1802,7 @@ function renderAnswer(d) {
       .filter(s => !roleHeaders.includes(s))
       .map(s => s.replace(/^-\s*/, ''))
       .filter(s => !s.startsWith('（以上数字') && !s.startsWith('（仅基于') &&
+                   !s.startsWith('（本回答仅含指标') &&
                    !s.startsWith('（本数据') && !s.startsWith('（以下为'));
     if (lines.length) {
       h += '<section class="ans-section"><div class="ans-title"><span><b>回答</b></span>' +

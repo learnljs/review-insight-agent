@@ -146,6 +146,9 @@ def evaluate_item(item, out, elapsed) -> dict:
         "actual_tools": actual_tools, "actual_tables": tables,
         "actual_params": [c["params"] for c in calls],
         "rejected": out["rejected"], "evidence_count": len(trace["evidence_ids"]),
+        # T10：降级（有指标、无原文编号）单列，不并进「通过」
+        "degraded": bool(trace["guardrail"].get("degraded", False)),
+        "guardrail_reason": trace["guardrail"].get("reason"),
         "planner": trace.get("planner"), "fallback_reason": trace.get("fallback_reason"),
         "planner_latency_ms": trace.get("planner_latency_ms"),
         "latency": round(elapsed, 3), "answer": answer,
@@ -277,6 +280,8 @@ def main():
         "refusal_correct": f"{refusal_pass}/{refusal_all}",
         "digit_consistency_rate": f"{cons_pass}/{cons_all}",
         "trap_correct": f"{trap_ok}/{len(trap_recs)}",
+        "degraded_count": sum(1 for r in agent_recs if r.get("degraded")),
+        "degraded_ids": [r["id"] for r in agent_recs if r.get("degraded")],
         "probe_correct": f"{probe_pass}/{probe_all}",
         "latency_mean_sec": round(statistics.mean(lat), 3),
         "latency_median_sec": round(statistics.median(lat), 3),
@@ -318,6 +323,8 @@ def main():
         f"| 拒答正确 refusal_correct | {summary['refusal_correct']} | 期望拒答 ⇔ 实际拒答 |",
         f"| 数字一致性 | {summary['digit_consistency_rate']} | 答案数字均来自指标返回 |",
         f"| 陷阱题 | {summary['trap_correct']} | 6 项检查全过才算 |",
+        f"| 降级输出 degraded | {summary['degraded_count']}/{len(agent_recs)} | 有指标、无原文编号；"
+        f"单列不并进「通过」（T10）。id：{', '.join(summary['degraded_ids']) or '—'} |",
         f"| 工具探针 | {summary['probe_correct']} | 非法参数必须抛错 |",
         "",
         f"延迟：平均 {summary['latency_mean_sec']}s / 中位 {summary['latency_median_sec']}s / "
