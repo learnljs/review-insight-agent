@@ -53,7 +53,7 @@ _TABLES = [
 _DIMENSIONS = ["cat_l1", "cat_l2", "cat_l3", "product_id", "year", "aspect", "userId", "metric", "rating"]
 _ORDER_COLS = [
     "total", "positive", "negative", "neutral", "with_comment", "positive_rate",
-    "negative_rate", "mentions", "wilson_lower", "rank_score", "net_sentiment",
+    "negative_rate", "mentions", "wilson_lower", "wilson_upper", "rank_score", "net_sentiment",
     "reviews", "avg_rating", "neg_rate", "n_cats", "top_cat_n", "value", "users",
     "user_pct", "review_pct", "n", "rating",
 ]

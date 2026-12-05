@@ -14,7 +14,7 @@
 
 ### 1. 仓库状态（改动前）
 
-命令（`H:\code\html_play\综合实习II\review-insight-agent`）：
+命令（`<repo>`）：
 
 ```bash
 git rev-parse --show-toplevel
@@ -25,7 +25,7 @@ git ls-files . | wc -l
 输出：
 
 ```
-H:/code/html_play
+<parent-repo>
 ?? ./                      # 整个 review-insight-agent/ 在父仓库中未跟踪
 0                          # 本目录跟踪文件数 0，符合"独立仓库尚未建立"的现状
 ```
@@ -37,7 +37,7 @@ H:/code/html_play
 命令：
 
 ```bash
-"H:/someSoftware/Anaconda/anaconda/envs/review-insight/python.exe" -c \
+"<conda-env>/python.exe" -c \
   "import sys,pandas,numpy,pyspark,jieba;print(sys.version.split()[0],pandas.__version__,numpy.__version__,pyspark.__version__,jieba.__version__)"
 ```
 
@@ -266,8 +266,8 @@ __pycache__/
 ### 5. 克隆验证
 
 ```bash
-git clone "H:/code/html_play/综合实习II/review-insight-agent" \
-          "H:/code/html_play/综合实习II/_archive/clone_check"
+git clone "<repo>" \
+          "<workspace>/_archive/clone_check"
 ```
 
 | 检查项 | 结果 |
@@ -299,7 +299,7 @@ git clone "H:/code/html_play/综合实习II/review-insight-agent" \
 
 **未上传项已核对**（API 查目录均 404）：`data/`、`outputs/large/query/`（含 2.5GB 双库）、`outputs/large/metrics/`（740MB parquet）。
 
-**注意**：不要在父仓库 `H:/code/html_play` 里执行 `git add 综合实习II/`，否则会把嵌套仓库连同 2.6GB 数据一起提交进去。父仓库本次仍未改动。
+**注意**：不要在父仓库 `<parent-repo>` 里执行 `git add 综合实习II/`，否则会把嵌套仓库连同 2.6GB 数据一起提交进去。父仓库本次仍未改动。
 
 ### 7. 遗留
 
@@ -736,7 +736,7 @@ ls data/interim/large/text_index_stage | wc -l               # 13（12 个 part-
 ### 2. 探针目录与空目录
 
 ```bash
-mv .mobai-scratch/* "H:/code/html_play/综合实习II/_archive/probes_20261205/"
+mv .mobai-scratch/* "<workspace>/_archive/probes_20261205/"
 rmdir .mobai-scratch
 rmdir notebooks
 ```
@@ -1380,6 +1380,113 @@ citation 44/45 | refusal 46/47 | digit 48/48 | trap 5/6 | probe 2/2
 - 一致性检查在当前模板下仍不会自然失败（洞② 的性质），它拦的是「模板改写 / 接真实模型后改写数字」这条路径；这句话已写进 `guardrail.py` 文档串与决策记录，不在报告里夸大成「已能抓住模型造数」。
 
 ---
+
+## T11 Wilson 区间进库（前端不再现算）
+
+- **日期**：2026-12-05
+- **执行者**：WorkBuddy（执行 Agent）
+- **任务卡**：`项目提升计划.md` §5 T11
+- **结论**：三张指标表补上 `wilson_lower` / `wilson_upper`，一共回填 15 + 120 + 525,619 行，**没有重跑 Spark**（4 秒完成）；页面的「95% 区间」改为直接读库，`web/app.js` 里的 `wilson()` 已删除；问答也能按区间排序了。页面显示的数字与改造前**完全一致**（换的是来源，不是口径）。
+
+### 1. 一个任务卡没写、必须先定的口径问题
+
+任务卡给的公式是 `p = positive/(positive+negative)`，即**好评率**的区间；而页面上那一列挨着「差评率」显示。两者方向相反：直接套用会让「差评率 8.1%」旁边出现「92–93%」的区间，看着就是错的。
+
+定法（已写进 `src/data_layer/wilson.py` 文档串、`_metric_definitions`、README 与决策记录）：
+
+- **库里统一存好评率区间**——与 `product_rank_metrics` 原有的 `wilson_lower`（可信下界，用于好评排序）同向，三张表一套公式，不出现第二种口径；
+- **页面显示差评率区间时取镜像** `[1−upper, 1−lower]`。Wilson 对 `p ↔ 1−p` 严格对称、端点正好互换，所以这只是一次减法，不是在前端重算区间。
+
+### 2. 改动
+
+| 文件 | 动作 | 内容 |
+| --- | --- | --- |
+| `src/data_layer/wilson.py` | 新建 | `wilson_bounds`（纯函数）+ `ensure_columns` / `fill_table` / `update_definitions` / `migrate`；口径常量 `Z=1.96`、`DECIMALS=6`（与 Spark `F.round(...,6)` 对齐） |
+| `scripts/add_wilson_columns.py` | 新建 | 一次性迁移：补列 + 回填 + 写口径说明；`--dry-run` 只报缺哪些列；`--verify` 用**另一条代数路线**（解二次方程）独立复核；`--db` 可指向副本试跑 |
+| `scripts/export_query_layer.py` | 改 | 导出 SQLite 后调用同一个 `migrate()`，保证「一次性迁移」与「以后重建」两条路径口径一致 |
+| `src/tools/query_metrics.py` | 改 | `ALLOWED_ORDER` 增加 `wilson_lower` / `wilson_upper`；`RANK_ORDER` 里删掉重复的 `wilson_lower`，避免两处维护 |
+| `src/agent/tool_specs.py` | 改 | 给模型看的排序白名单同步加 `wilson_upper` |
+| `scripts/app_server.py` | 改 | `categories_payload` / `aspects_payload` 手工拼 dict 处补两个字段（这两个函数最容易漏字段，任务卡特意提醒）；`top_products_payload` 直接返回查询结果、自动带上 |
+| `web/app.js` | 改 | 删除 `wilson()`；`ciText(lower, upper)` 改为读后端字段并取镜像；删掉两处已经用不到的中转变量 `n` |
+| `web/template.html` | 改 | 页面版本 `v20261205b` → `v20261205c` |
+| `tests/test_wilson.py` | 新建 | 9 条：公式闭式校验、p=1 / p=0 边界、区间包住点估计、镜像对称、迁移幂等、**dry-run 不许写库** |
+| `README.md` / `方案说明.md` / `_metric_definitions` | 改 | 补区间口径、排序白名单、决策记录与附录 C |
+
+### 3. 执行与关键输出
+
+**迁移**（先备份到临时目录再改库）：
+
+```
+category_l1_metrics:   新增列 （已存在）｜回填 15 行｜n=0 置空 0 行｜原 lower 与本次算的最大差 0.00e+00
+aspect_l1_metrics:     新增列 （已存在）｜回填 120 行｜n=0 置空 0 行｜原 lower 与本次算的最大差 0.00e+00
+product_rank_metrics:  新增列 （已存在）｜回填 525,619 行｜n=0 置空 29,206 行｜原 lower 与本次算的最大差 0.00e+00
+耗时 3.8 秒
+```
+
+`最大差 0.00e+00` 这条是重点：`product_rank_metrics` 的 `wilson_lower` 原本由 Spark 计算，Python 按同一公式重算后**逐位相同**，说明两套实现没有偏差。
+
+**独立复核**（`--verify`，解二次方程那条路线，与主公式代数不同）：
+
+```
+category_l1_metrics   3 行  err ≤ 4.97e-07
+aspect_l1_metrics     3 行  err ≤ 4.93e-07
+product_rank_metrics  3 行  err ≤ 2.91e-07（含 n=0 → 两侧都是 None）
+最大误差 4.97e-07（阈值 1e-6）｜总体 通过
+```
+
+**页面值 vs 直接算**（三行，比较「库里好评率区间取镜像」与「直接对差评率算 Wilson」）：
+
+```
+图书音像  页面 8.1%–8.1%  ｜ 直接算 8.1%–8.1%   err=3.74e-07
+电脑/办公 页面 7.8%–8.0%  ｜ 直接算 7.8%–8.0%   err=9.70e-08
+手机/数码 页面 11.9%–12.1%｜ 直接算 11.9%–12.1% err=2.91e-07
+```
+
+即：**页面上的区间数字与 T11 之前完全一样**，只是来源从「前端现算」变成「后端给字段」。
+
+**工具与接口**：
+
+```
+query_metrics("category_l1_metrics", order_by="wilson_upper")
+  -> 机票/充值/票务/虚拟 0.917339–0.931042、电脑/办公 0.920473–0.921563 …
+query_metrics("aspect_l1_metrics", dimension="aspect", value="服务售后", order_by="wilson_upper")
+  -> 机票/充值/票务/虚拟 0.757553–0.942653、图书音像 0.853586–0.859709 …
+query_metrics("year_metrics", order_by="wilson_upper")
+  -> QueryMetricsError: 排序字段 'wilson_upper' 不在表 year_metrics 中   ← 没有这两列的表明确报错，不静默返空
+```
+
+真服务（8799）：`GET /api/categories` 15 条、每条带 `wilson_lower/upper`；`GET /api/aspects` 首条服务售后 `0.624106/0.640975`；`GET /api/top-products` 首条 `0.972599/0.997904`；`POST /api/ask` 正常；`GET /` 200、1,186,010 B、与磁盘 `cmp` 逐字节一致。页面版本 `v20261205c`。
+
+测试：`pytest tests/test_wilson.py -q` 9 passed；全仓 `pytest tests/` **101 passed**；两条 node 渲染自检仍通过；12 题评测仍 100% / 100%。
+
+### 4. 过程中自己引入并修掉的缺陷
+
+`--dry-run` 原本会真的执行 `ALTER TABLE`——SQLite 对 DDL 可能自动提交，`close()` 回滚不了。表现是：先跑 dry-run、再跑正式迁移，正式那次会打印「新增列（已存在）」。已改为 dry-run 只读 schema、只报缺哪几列，并用迁移前的备份验证：
+
+```
+cp 备份 -> 临时目录/t11_dry.db
+add_wilson_columns.py --db <副本> --dry-run   -> 将新增列 [wilson_lower, wilson_upper]
+PRAGMA table_info 复查 -> 三张表均无 wilson 新列（dry-run 未改库 ✅）
+```
+
+并把这条固化成单测 `test_dry_run_does_not_write`。
+
+### 5. 验收对照
+
+- [x] `PRAGMA table_info`：`category_l1_metrics`、`aspect_l1_metrics` 都有 `wilson_lower/upper`；`product_rank_metrics` 有 `wilson_upper`（`wilson_lower` 原有保留）
+- [x] 随机行（实际每表 3 行共 9 行）：库内值与独立算法最大误差 **4.97e-07** < 1e-6
+- [x] `query_metrics("category_l1_metrics", order_by="wilson_upper")` 可执行；无此列的表明确报错
+- [x] 页面区间列读后端字段（`grep 'function wilson' web/app.js` 为空），镜像值与直接算差 ≤ 3.74e-07
+- [x] `query_metrics("aspect_l1_metrics", dimension="aspect", value="服务售后", order_by="wilson_upper")` 取到区间 —— 工具层支持「不带类目的方面区间」；问答规划器是否会用这个组合属 T08 的题目覆盖问题，这里不硬编
+
+### 6. 遗留
+
+- 指标库体积 260.5MB → 285.7MB（+25MB，两列 REAL × 52.6 万行 + 15 + 120）。库不进 git，不影响仓库体积。
+- 页面「商品榜」列仍只显示下界（改造前就是这样），`wilson_upper` 已可查但未加列；要加属界面改版，留给 T13 之后按需处理。
+- **日志一度丢失**：本段初次写入后，并行的 T12 会话为把绝对路径换成占位符重写了整份 `docs/execution-log.md`，本段被覆盖（`docs/execution-log.md.orig` 是其安全副本）。已按原文重录于此；以后多会话并行时，谁的提交都不该整篇重写共享日志。
+
+---
+
 
 ## T12 单测与 pytest 配置
 

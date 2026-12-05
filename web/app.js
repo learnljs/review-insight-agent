@@ -71,18 +71,13 @@ function esc(s) {
 }
 function pct(v) { return v == null ? '—' : (v * 100).toFixed(1) + '%'; }
 function num(v) { return v == null ? '—' : Number(v).toLocaleString(); }
-/* Wilson 95% 置信区间：用已返回的差评数/样本数现算，纯展示，不改指标表口径 */
-function wilson(neg, n) {
-  if (!n || n <= 0 || neg == null) return null;
-  const z = 1.96, p = neg / n;
-  const d = 1 + z * z / n;
-  const c = (p + z * z / (2 * n)) / d;
-  const h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
-  return [Math.max(0, c - h), Math.min(1, c + h)];
-}
-function ciText(neg, n) {
-  const ci = wilson(neg, n);
-  return ci ? pct(ci[0]) + '–' + pct(ci[1]) : '—';
+/* 95% 区间：直接读指标表的 Wilson 字段，不在前端现算（T11）。
+   库里存的是「好评率」区间（与商品榜 wilson_lower 同向），这一列挨着差评率显示，
+   所以取镜像：差评率区间 = [1 − upper, 1 − lower]（Wilson 对 p ↔ 1−p 严格对称）。
+   缺值显示 —，不猜。 */
+function ciText(lower, upper) {
+  if (lower == null || upper == null) return '—';
+  return pct(1 - upper) + '–' + pct(1 - lower);
 }
 /* 导出品类图为 PNG，供答辩留证；不依赖外部库 */
 function exportChartPNG() {
@@ -316,11 +311,10 @@ async function loadCategories() {
     '<th class="num">差评数</th><th class="num">评分总数</th><th>最差方面</th><th class="num">有文字评论</th></tr></thead><tbody>' +
     cats.map(c => {
       const rate = c.negative_rate || 0;
-      const n = (c.positive || 0) + (c.negative || 0);
       return `<tr data-cat="${esc(c.cat_l1)}" class="${state.cat === c.cat_l1 ? 'sel' : ''}">` +
         `<td><strong>${esc(c.cat_l1)}</strong></td>` +
         `<td class="num${rate === maxRate ? ' hot-text' : ''}">${pct(c.negative_rate)}</td>` +
-        `<td class="num ci">${ciText(c.negative, n)}</td>` +
+        `<td class="num ci">${ciText(c.wilson_lower, c.wilson_upper)}</td>` +
         `<td class="num">${num(c.negative)}</td>` +
         `<td class="num">${num(c.total)}</td>` +
         `<td>${c.worst_aspect ? esc(c.worst_aspect.aspect) + ' <span style="color:#6f7985">' + pct(c.worst_aspect.negative_rate) + '</span>' : '—'}</td>` +
@@ -351,7 +345,6 @@ async function selectCat(cat) {
     '<th class="num">好评率</th><th>样本置信度</th><th></th></tr></thead><tbody>' +
     (list.map(a => {
       const rate = a.negative_rate || 0;
-      const n = (a.positive || 0) + (a.negative || 0);
       // 占比条：差评/好评/中性三段，宽度按提及次数占比，纯 CSS 无图
       const pBad = a.mentions ? (a.negative || 0) / a.mentions * 100 : 0;
       const pGood = a.mentions ? (a.positive || 0) / a.mentions * 100 : 0;
@@ -361,7 +354,7 @@ async function selectCat(cat) {
         `<td><div class="mix-bar" title="差评 ${pct(pBad / 100)} · 好评 ${pct(pGood / 100)} · 其余中性/未命中">` +
         `<i class="mix-bad" style="width:${pBad.toFixed(1)}%"></i>` +
         `<i class="mix-good" style="width:${pGood.toFixed(1)}%"></i></div></td>` +
-        `<td class="num ci">${ciText(a.negative, n)}</td>` +
+        `<td class="num ci">${ciText(a.wilson_lower, a.wilson_upper)}</td>` +
         `<td class="num">${num(a.mentions)}</td>` +
         `<td class="num">${pct(a.positive_rate)}</td>` +
         `<td>${a.confident ? '<span class="badge ok">充足</span>' : '<span class="badge plain">不足</span>'}</td>` +

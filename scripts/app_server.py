@@ -114,6 +114,10 @@ def categories_payload():
             "neutral": r["neutral"], "with_comment": r["with_comment"],
             "positive_rate": r["positive_rate"],
             "negative_rate": _rate(r["negative"], r["positive"]),
+            # T11：区间直接读指标表（wilson_lower/upper 是好评率区间），
+            # 页面按镜像换算是「差评率区间」，不再在前端算 Wilson
+            "wilson_lower": r.get("wilson_lower"),
+            "wilson_upper": r.get("wilson_upper"),
             "worst_aspect": worst.get(r["cat_l1"]),
         })
     # 主排序用差评率（好评率在 87%-92% 贴天花板，不可分）
@@ -130,6 +134,7 @@ def aspects_payload(cat_l1):
         "aspect": r["aspect"], "mentions": r["mentions"],
         "positive": r["positive"], "negative": r["negative"],
         "positive_rate": r["positive_rate"], "negative_rate": r["negative_rate"],
+        "wilson_lower": r.get("wilson_lower"), "wilson_upper": r.get("wilson_upper"),
         "confident": bool(r["confident"]),
     } for r in rows]
     return {"ok": True, "cat_l1": cat_l1, "aspects": out,

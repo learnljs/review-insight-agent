@@ -28,9 +28,12 @@ ALLOWED_DIMENSIONS = {
 ALLOWED_ORDER = {
     "total", "positive", "negative", "neutral", "with_comment",
     "positive_rate", "negative_rate", "mentions",
+    # T11：Wilson 95% 区间列，只存在于 category_l1_metrics / aspect_l1_metrics /
+    # product_rank_metrics；其他表没有这两列，会由下面的「列必须在表中」检查挡住
+    "wilson_lower", "wilson_upper",
 }
 # 派生表另允许的排序键
-RANK_ORDER = {"wilson_lower", "rank_score", "net_sentiment", "reviews", "avg_rating",
+RANK_ORDER = {"rank_score", "net_sentiment", "reviews", "avg_rating",
               "neg_rate", "n_cats", "top_cat_n", "value", "users", "user_pct", "review_pct",
               "n", "rating"}
 # 允许使用 RANK_ORDER 额外排序键的表

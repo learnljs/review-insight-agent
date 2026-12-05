@@ -122,6 +122,13 @@ def main():
         con.close()
         spark.stop()
 
+    # T11：库里补 Wilson 95% 区间列（与 scripts/add_wilson_columns.py 同一函数，
+    # 保证「一次性迁移」与「以后重建」两条路径口径一致，见 src/data_layer/wilson.py）
+    from src.data_layer.wilson import migrate
+    wilson_report = migrate(db)
+    for table, st in wilson_report.items():
+        print(f"  [wilson] {table}: 新增列 {st['added'] or '（已存在）'}｜回填 {st['rows']:,} 行")
+
     print(f"\nSQLite 指标库: {db}")
     print(f"大小: {db.stat().st_size / 1024 / 1024:.1f} MB")
     return 0
