@@ -397,4 +397,122 @@ _archive/venv-check/Scripts/python.exe scripts/run_agent_cli.py "哪个品类差
 - `_archive/venv-check`（约 600MB，含 pyspark）留作复现证据，可随时删。
 - 空环境验证的是「查询/工具/Agent 链路」（读 SQLite + FTS5 + jieba），**没有**在 venv 里跑全量 Spark 流水线（要 2.6GB 数据 + 408 秒，且需重写 parquet，无必要）。Spark 可用性已由 (a) 的 local[2] 作业证明。
 
+---
+
+## T03 文档与代码同步
+
+- **日期**：2026-12-05
+- **执行者**：WorkBuddy（执行 Agent）
+- **任务卡**：`项目提升计划.md` §5 T03
+- **结论**：README 与方案说明的每条功能描述、每个体积数字都按代码与实测重核了一遍；12-04 晚上线但没写的功能（身份层 + 6 项 UI 增强）已补写。
+
+### 1. 先核对代码事实（改文档前）
+
+用 AST 与正则从源码里读契约，而不是凭印象写：
+
+```
+ROLE_CONFIG 键： [None, 'consumer', 'merchant', 'manufacturer']
+ROLE_CONFIG 字段： ['header', 'note']
+ROLE_CONTRACT 键： ['consumer', 'merchant', 'manufacturer']
+ROLE_CONTRACT 字段： ['foot', 'label', 'note', 'samples', 'scope']
+```
+
+- 后端 `src/agent/run_agent.py:70` 四类（含 `None`），只有 `header` / `note`。
+- 前端 `web/app.js:14` 三类，多 `label / scope / samples`，其 `foot` 即后端 `note` 的同一句话。
+- `/api/ask`：`scripts/app_server.py:376-378` 只收白名单内 role，非法值置 `None`；`:393` 把 `trace["role"]` 回传。trace 实测含 `role` 字段。
+- 洞察页实际结构（`scripts/build_standalone_page.py` 内联 JS）：编号卡 `01` / `01b` / `02`–`08` 共 9 块，其后 `Q1` 四象限、`Q2` 交叉 Top5、`C1`–`C6` 六张决策卡，末尾「方法与证据」证据链示例。
+- UI 能力逐项落到函数：`kpiDrill()`（KPI 下钻）、`ciText()/wilson()`（95% 区间列，第 315/350 行表头）、`enhanceTable()`（排序/搜索/分页/复制/导出 CSV）、`exportChartPNG()`、`toggleTheme()` + `ri-theme`、`.query-panel.drawer-open`、`initTips()`。
+
+### 2. 改动
+
+**README.md**
+
+- 「界面」节：`7 张编号结论卡` → **9 块编号卡 + 结论与决策区（Q1/Q2 + C1–C6）**；新增「身份切换」一条（三类身份、只改表述不改数字、非法值按未选择）；新增「交互」一条（KPI 下钻、95% 区间列、表格排序/搜索/分页/CSV、图导 PNG、深浅主题、窄屏抽屉、术语气泡）。
+- 「界面」节性能句：`首次请求 /api/insight 需 30–60 秒` → **冷算实测 3.14 秒**，并写明缓存戳的三处来源（指标库 / 评论库 / 取数脚本）。
+- 「已知局限」：新增两条——身份只是口径层（不构成个性化推荐）、数据只覆盖 2000–2014 年不外推；并把原「早期年份样本极少」并入年代表述，删掉重复条目。
+
+**方案说明.md**
+
+- §六「文字类」：明确 `evidence_index` / `aspect_evidence` 是 **parquet 中间件**（`outputs/large/metrics/`，约 740MB），查询库里对应的是 `reviews`（FTS5）与 `evidence_ref`（编号映射）——订正 T00 查出的存放位置错误。
+- §八「技术路线」：`约 1.08 MB` → **实测 1,181,679 字节（约 1.13 MB）**。
+- §八「信息架构」：7 张 → 9 块编号卡 + 决策区。
+- §八 新增两小节：「身份层（薄版，2026-12-04）」（`ROLE_CONFIG` 四类、`ROLE_CONTRACT` 字段差异、`setRole`、`/api/ask` 白名单、trace 记 `role`、边界「不碰数字」）与「12-04 晚的 UI 增强」（7 项能力逐条对应函数）。
+- §八「性能处理」：洞察缓存冷启动 `30–60 秒` → 冷算实测 3.14 秒，并补「缓存重建与旧文件逐字节相同」。
+- §十一「决策记录」：追加 `2026-12-04 晚 · 身份层与 UI 增强`，含三处文档订正说明。
+- 附录 C：追加 `身份层与 UI 增强（2026-12-04 晚）`、`文档与代码同步（2026-12-05）` 两行 AI/人工分工。
+
+**scripts/app_server.py**
+
+- 仅改 `_warm_insight()` 的 docstring：`约 1–2 分钟` → `冷算实测约 3 秒`。**没有改任何逻辑**（单行注释级改动，见 §3 回归）。
+
+### 3. 回归验证（改了 docstring 就要证明服务仍正常）
+
+```bash
+python scripts/app_server.py --port 8799   # 后台
+curl -s -o /dev/null -w '%{http_code}|%{time_total}' http://127.0.0.1:8799/api/insight
+```
+
+```
+insight -> 200|0.003204|40244
+```
+
+服务正常启动，`/api/insight` 200（命中缓存，40,244 字节）。改动仅 docstring，不涉及可执行语句；测完 `TaskStop`，`netstat` 无 LISTENING。
+
+**顺带把身份层在真实服务上验了一次**（这是文档里新写的功能，必须证明它真生效）：
+
+```bash
+curl -X POST -d '{"question":"哪个品类差评最多","role":"merchant"}' /api/ask
+curl -X POST -d '{"question":"哪个品类差评最多","role":"hacker"}'  /api/ask
+```
+
+```
+merchant -> role = merchant
+  answer 开头: 以下是相关指标数据与原文证据（供问题定位与优先级判断）：
+  answer 末行: （本数据仅反映评论，选品请结合销量与价格信息）
+hacker   -> role = None | answer 开头: 根据指标表与评论证据：
+```
+
+再用同一问题比对两组回答的实质内容：
+
+```
+merchant 数字个数 35 | 无身份 数字个数 35
+数字序列完全一致: True
+证据编号一致: True
+指标块一致: True
+工具调用一致: True
+```
+
+> 这条比对直接证明文档里「身份只改表述、不改数字」不是口号：同一个问题换身份，35 个数字序列、证据编号、指标块、工具调用完全一致，只有开头定位句与末尾免责句不同。非法 role 也确认回落为 `None` 走默认口径，不报错。
+
+### 4. 旧表述搜索
+
+```bash
+grep -rn --include=*.md --include=*.py "1.08 MB" .
+grep -rn --include=*.md --include=*.py "7 张编号结论卡" .
+grep -rn --include=*.md --include=*.py "30–60 秒" .
+```
+
+| 旧表述 | 结果 |
+| --- | --- |
+| `7 张编号结论卡` | **0 处** ✅ |
+| `30–60 秒` | README / 方案说明 **0 处** ✅（仅 `docs/execution-log.md` 记录「计划里此值作废」） |
+| `1.08 MB` | **1 处**，位于 §十一 决策记录「由『约 1.08 MB』订正为实测 1,181,679 字节」这句话本身 |
+
+> `1.08 MB` 这 1 处是**订正说明的引用**，不是仍在生效的描述；任务卡允许「已解释」。若要求字面 0 处，需把这句话改成不引用旧值，会丢掉「改了什么」的痕迹——按「报告与代码一致」优先，保留。
+
+`工作台 / 驾驶舱`：`方案说明.md:203` 为「导航由『工作台 / 驾驶舱』改为『数据看板 / 洞察报告』」的改名记录，`:287` 为 12-03 决策记录原文，均属已解释，未改。
+
+### 5. 验收对照
+
+- [x] `身份` 命中：README 4 处、方案说明 14 处（≥3），描述与 `ROLE_CONFIG` / `ROLE_CONTRACT` 实读一致（四类含 None、三类页签、字段 header/note 与 foot/label/note/samples/scope）
+- [x] `7 张编号结论卡` 0 处；`1.08 MB` 仅 1 处且为订正引用
+- [x] 抽 5 个页面功能均可在文档找到：身份切换（README 2 / 方案说明 §八.身份层）、KPI 下钻（README「点击下钻」/ 方案说明 §八.12-04 晚）、区间列（README「区间列」/ 方案说明同节）、导出（README「导出 CSV」「导出 PNG」/ 方案说明同节）、深色（README「深浅两套主题切换」/ 方案说明「深色模式」）
+- [x] 版本号：本轮**未改任何 UI 文件**（`web/` 未动），故 `web/template.html` 顶栏 `v20261204l` 保持不动——版本号标记的是 UI 内容版本，改文档不递增，避免出现「版本号说改了、页面没改」的假信号
+
+### 6. 遗留
+
+- 图片/截图类证据本轮不涉及（用户未提供，也不自己造）。
+- 页面顶部仍显示 `v20261204l`；若后续 T04（页面硬编码清理）动了 `web/`，需同步递增到 `v20261205a` 并回写本文档日期。
+
+
 

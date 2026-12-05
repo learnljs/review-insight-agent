@@ -259,7 +259,7 @@ def _build_insight(stamp):
 
 
 def _warm_insight():
-    """启动时预热洞察缓存（首次需回查评论库，约 1–2 分钟，不阻塞页面）。"""
+    """启动时预热洞察缓存（冷算实测约 3 秒，2026-12-05 复测；不阻塞页面）。"""
     stamp = _insight_stamp()
     if _load_cached_insight(stamp) is not None:
         return
