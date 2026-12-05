@@ -124,8 +124,10 @@ python scripts/run_eval.py
 python scripts/run_ablation_guardrail.py
 python scripts/run_ablation_polarity.py
 
-# 页面：构建单文件产物（内联 ECharts）→ 起服务
+# 页面：构建单文件产物（内联 ECharts）→ 自检 → 起服务
 python scripts/build_standalone_page.py
+python scripts/check_page_literals.py      # 防回归：页面源码不许写死业务数字
+node tests/render_check_insight.js         # 需 node：证明「数据变 → 页面文字变」
 python scripts/app_server.py --port 8765
 ```
 
@@ -169,7 +171,7 @@ src/agent/         手写调度、证据链护栏、可插拔模型接口、规�
 src/eval/          评测与消融规则
 scripts/           运行入口：probe / pipeline / verify / export / postcheck / rank / index / server
 web/               前端源码（template.html + style.css + app.js）与构建产物 index.html
-tests/             W1 验收、方面口径等价性验证
+tests/             W1 验收、方面口径等价性验证、页面渲染自检（node）
 outputs/           W1 指标表、报告、日志
 outputs/large/     W2/W3 指标库、评论索引、报告、trace
 ```

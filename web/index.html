@@ -799,7 +799,7 @@ footer{
       <span class="status-item" id="dataStatus"><i class="dot"></i>本地指标库已连接</span>
       <span class="status-item">数据集 yf_amazon</span>
       <span class="status-item">评分 7,202,921 条</span>
-      <span class="status-item" title="页面版本">v20261204l</span>
+      <span class="status-item" title="页面版本">v20261205a</span>
       <button class="theme-btn" id="themeBtn" type="button" onclick="toggleTheme()" title="切换深色/浅色" aria-label="切换深色模式">◐</button>
     </div>
   </header>
@@ -2110,9 +2110,9 @@ function initVerdict() {
   host.innerHTML =
     '<div class="summary">' +
       '<div class="summary-label">结论摘要</div>' +
-      '<div class="summary-main">八个评价方面中，<b>' + svc.aspect + '差评率 ' + kRate(svc.bad_rate) +
-        '</b>，为唯一超过 20% 的方面；其余七项处于 ' + lo + '–' + hi +
-        '。评论内容的不满集中在服务环节；三级类目中 <b>' + l3.cat + ' ' + kRate(l3.bad_rate) +
+      '<div class="summary-main">' + D.aspects.length + ' 个评价方面中，<b>' + svc.aspect + '差评率 ' + kRate(svc.bad_rate) +
+        '</b> 最高；其余 ' + (D.aspects.length - 1) + ' 项处于 ' + lo + '–' + hi +
+        '。评论内容的不满集中在' + svc.aspect + '环节；三级类目中 <b>' + l3.cat + ' ' + kRate(l3.bad_rate) +
         '</b> 为最高。</div>' +
       '<div class="summary-foot">' +
         '<span class="summary-scope">数据范围：主数据全量 7,202,921 条评分 · 方面指标表与三级类目指标表</span>' +
@@ -2133,27 +2133,49 @@ function initOverview() {
   if (!P) return;
   const host = document.getElementById('overviewHost');
   if (!host) return;
+
+  /* ---- T04：本节数字一律取自 P（与下方图表同一数组），前端只做格式，不做口径计算 ---- */
+  const cshare = P.category_share.slice().sort((a, b) => b.total - a.total);
+  const rd5 = P.rating_dist.filter(r => r.rating === 5)[0] || null;
+  const rd45 = P.rating_dist.filter(r => r.rating >= 4).reduce((s, r) => s + r.pct, 0);
+  const uTotal = P.frequency.reduce((s, r) => s + r.users, 0) || 1;
+  const cTotal = P.frequency.reduce((s, r) => s + r.reviews, 0) || 1;
+  const f1 = P.frequency.filter(r => r.frequency_band === '1次')[0] || null;
+  // 「11 次以上」= 11-50次 + 50次以上，两档占比相加即可（各自已是算好的比例）
+  const f11 = P.frequency.filter(r => r.frequency_band === '11-50次' || r.frequency_band === '50次以上');
+  const f11u = f11.reduce((s, r) => s + r.user_pct, 0);
+  const f11c = f11.reduce((s, r) => s + r.review_pct, 0);
+
   host.innerHTML =
     '<div class="section-head"><h2>数据概览</h2>' +
-      '<span class="section-meta">评分 7,202,921 条 · 一级类目 15 个 · 2000–2014</span></div>' +
+      // 7,202,921 是评分事务的「进表数」（数据源事实，见 README 与质量报告），
+      // 不等于 P.mapped_reviews（7,202,839，有 source_id 映射的条数），故不替换为后者
+      '<span class="section-meta">评分 7,202,921 条 · 一级类目 ' +
+        P.category_share.length + ' 个 · 2000–2014</span></div>' +
     '<p class="section-note">展示评分在类目与星级上的分布，以及评论贡献的用户结构。所有数字取自指标表，未在前端重新计算。</p>' +
     '<div class="ov-grid">' +
       '<div class="report-card"><div class="card-head"><h3>一级类目评分量分布</h3>' +
         '<span class="src-flag">category_l1_metrics</span></div>' +
-        '<p class="finding">图书音像占全部评分的 60.8%，类目结构高度集中；占比按评分条数计算。</p>' +
+        '<p class="finding">' + cshare[0].cat_l1 + '占全部评分的 ' + kRate1(cshare[0].share) +
+        '，类目结构高度集中；占比按评分条数计算。</p>' +
         '<div id="ovCat" class="ov-chart" style="height:340px"></div></div>' +
       '<div class="report-card"><div class="card-head"><h3>评分星级分布</h3>' +
         '<span class="src-flag">rating_distribution</span></div>' +
-        '<p class="finding">5 星占 58.1%，4–5 星合计 81.4%；评分高度集中于高分区间，好评率作为区分指标的空间有限。</p>' +
+        '<p class="finding">5 星占 ' + (rd5 ? kRate1(rd5.pct) : '—') + '，4–5 星合计 ' + kRate1(rd45) +
+        '；评分高度集中于高分区间，好评率作为区分指标的空间有限。</p>' +
         '<div id="ovRating" class="ov-chart" style="height:340px"></div></div>' +
     '</div>' +
     '<div class="section-head"><h2>用户结构</h2>' +
-      '<span class="section-meta">去重用户 1,424,595 人 · 人均评论 5.06 条</span></div>' +
-    '<p class="section-note">按评论次数将 142 万匿名用户分组。<b>用户占比</b>为该群体人数占比，<b>评论占比</b>为该群体贡献的评论占比，两者差值反映评论活跃程度。</p>' +
+      '<span class="section-meta">去重用户 ' + uTotal.toLocaleString() + ' 人 · 人均评论 ' +
+        ((P.mapped_reviews || cTotal) / uTotal).toFixed(2) + ' 条</span></div>' +
+    '<p class="section-note">按评论次数将 ' + uTotal.toLocaleString() +
+      ' 个匿名用户分组。<b>用户占比</b>为该群体人数占比，<b>评论占比</b>为该群体贡献的评论占比，两者差值反映评论活跃程度。</p>' +
     '<div class="ov-grid">' +
       '<div class="report-card"><div class="card-head"><h3>用户占比与评论占比</h3>' +
         '<span class="src-flag">user_frequency_metrics</span></div>' +
-        '<p class="finding">仅评论 1 条的用户占 43.2%，仅贡献 8.5% 的评论；评论 11 次以上的用户占 8.6%，贡献 54.8% 的评论。</p>' +
+        '<p class="finding">仅评论 1 条的用户占 ' + (f1 ? kRate1(f1.user_pct) : '—') + '，仅贡献 ' +
+        (f1 ? kRate1(f1.review_pct) : '—') + ' 的评论；评论 11 次以上的用户占 ' + kRate1(f11u) +
+        '，贡献 ' + kRate1(f11c) + ' 的评论。</p>' +
         '<div id="ovFreq" class="ov-chart" style="height:300px"></div></div>' +
       '<div class="report-card"><div class="card-head"><h3>评论杠杆倍数</h3>' +
         '<span class="src-flag">user_frequency_metrics</span></div>' +
@@ -2320,19 +2342,44 @@ function initInsights() {
   if (!D) return;
   const host = document.getElementById('insightHost');
   if (!host) return;
+
+  /* ---- T04：页面不写死任何业务数字，全部从 INSIGHT_DATA 按名称取 ----
+     一律按「名称」查、不按数组下标：category_pain 只覆盖 6 个品类，
+     activity / l3_best 的顺序也会随数据变化，按下标取会静默错位。 */
+  const byCat = cat => (D.category_pain || []).filter(x => x.cat === cat)[0] || null;
+  const topAspect = cat => { const r = byCat(cat); return (r && r.items && r.items[0]) || null; };
+  const byBand = band => (D.activity || []).filter(x => x.band === band)[0] || null;
+  const rate2 = row => (row && row.bad_rate != null) ? kRate(row.bad_rate) : '—';
+  const star = row => (row && row.avg_rating != null) ? Number(row.avg_rating).toFixed(3) + ' 星' : '—';
+  const aTop = (D.aspects || [])[0] || null;
+  const aRest = (D.aspects || []).slice(1).map(x => x.bad_rate).filter(v => v != null);
+  const aLo = aRest.length ? Math.min.apply(null, aRest) : null;
+  const aHi = aRest.length ? Math.max.apply(null, aRest) : null;
+  const pain3 = ['手机/数码', '电脑/办公', '美妆个护'].map(c => {
+    const r = topAspect(c);
+    return r ? c + ' ' + r.aspect + ' <b>' + kRate1(r.bad_rate) + '</b>' : '';
+  }).filter(Boolean).join('、');
+  const cloth = topAspect('服饰服装');
+  const actOne = byBand('只评1条'), actMid = byBand('11-100条');
+  const l3w = (D.l3_worst || [])[0] || null;
+  const l3b = (D.l3_best || []).filter(x => (x.cat || '').indexOf('进口巧克力') >= 0)[0] || null;
+  const l3Short = s => (s && s.cat) ? s.cat.split('/').pop() : '—';
+
   host.innerHTML =
     '<div class="section-head"><h2>洞察报告</h2>' +
-      '<span class="section-meta">6 组结论 · 全部可回溯原始评论</span></div>' +
+      '<span class="section-meta"></span></div>' +
     '<p class="section-note">以下结论均基于主数据全量指标表计算，可在对应图表下方调取来源编号核对原文。' +
       '时间趋势因早期年份样本量过少未作图，按数据分布特征说明。</p>' +
     '<div class="report-grid">' +
 
       '<div class="report-card" id="chain-aspect"><div class="card-head">' +
-        '<h3><span class="no">01</span>服务售后是主要不满来源</h3>' +
+        '<h3><span class="no">01</span>' + (aTop ? aTop.aspect : '—') + '是主要不满来源</h3>' +
         '<span class="src-flag">aspect_l1_metrics</span></div>' +
-        '<p class="finding">八个方面中，<b>服务售后差评率 ' + kRate(D.aspects[0].bad_rate) +
-        '</b>，为唯一超过 20% 的方面；其余七项处于 ' + kRate(D.aspects[7].bad_rate) + '–' +
-        kRate(D.aspects[1].bad_rate) + '。评论内容的不满主要集中在服务环节。</p>' +
+        '<p class="finding">共 ' + (D.aspects || []).length + ' 个方面中，<b>' +
+        (aTop ? aTop.aspect + '差评率 ' + kRate(aTop.bad_rate) : '—') +
+        '</b> 最高；其余 ' + Math.max((D.aspects || []).length - 1, 0) + ' 项处于 ' +
+        (aLo != null ? kRate(aLo) : '—') + '–' + (aHi != null ? kRate(aHi) : '—') +
+        '。评论内容的不满主要集中在' + (aTop ? aTop.aspect : '该') + '环节。</p>' +
         '<div id="insAspect" class="report-chart"></div>' + eviRow('service') + '</div>' +
 
       '<div class="report-card wide"><div class="card-head">' +
@@ -2346,21 +2393,24 @@ function initInsights() {
       '<div class="report-card"><div class="card-head">' +
         '<h3><span class="no">02</span>各品类痛点存在结构性差异</h3>' +
         '<span class="src-flag">aspect_l1_metrics</span></div>' +
-        '<p class="finding">手机/数码服务售后差评率 <b>36.7%</b>、电脑/办公 <b>29.0%</b>、美妆个护 <b>25.8%</b>；' +
-        '服饰服装则以物流配送为主（<b>11.1%</b>）。方面分析应按品类分别进行。</p>' +
+        '<p class="finding">' + pain3 + '；' +
+        (cloth ? '服饰服装则以' + cloth.aspect + '为主（<b>' + kRate1(cloth.bad_rate) + '</b>）' : '服饰服装的痛点相对分散') +
+        '。方面分析应按品类分别进行。</p>' +
         '<div id="insPain" class="report-chart"></div></div>' +
 
       '<div class="report-card"><div class="card-head">' +
         '<h3><span class="no">03</span>评论活跃度与评分倾向</h3>' +
         '<span class="src-flag">user_profile_metrics</span></div>' +
-        '<p class="finding">仅评论 1 条的用户平均 <b>4.096 星</b>、差评率 <b>11.97%</b>；' +
-        '评论 11–100 条的用户平均 <b>4.339 星</b>、差评率 <b>6.39%</b>。活跃用户的评分倾向相对宽松。</p>' +
+        '<p class="finding">仅评论 1 条的用户平均 <b>' + star(actOne) + '</b>、差评率 <b>' + rate2(actOne) + '</b>；' +
+        '评论 11–100 条的用户平均 <b>' + star(actMid) + '</b>、差评率 <b>' + rate2(actMid) + '</b>。活跃用户的评分倾向相对宽松。</p>' +
         '<div id="insActivity" class="report-chart"></div></div>' +
 
       '<div class="report-card" id="chain-l3"><div class="card-head">' +
         '<h3><span class="no">04</span>三级类目口碑差异</h3>' +
         '<span class="src-flag">category_l3_metrics</span></div>' +
-        '<p class="finding">投资理财差评率 <b>18.70%</b>（4.34 万条）最高，进口巧克力 <b>3.64%</b> 最低。' +
+        '<p class="finding">' + l3Short(l3w) + '差评率 <b>' + rate2(l3w) + '</b>' +
+        (l3w && l3w.total != null ? '（' + l3w.total.toLocaleString() + ' 条）' : '') + '最高，' +
+        l3Short(l3b) + ' <b>' + rate2(l3b) + '</b> 最低。' +
         '入榜门槛为每类至少 ' + D.l3_threshold.toLocaleString() + ' 条评论，共 ' + D.l3_count +
         ' 个三级类目纳入比较。</p>' +
         '<div id="insL3" class="report-chart"></div>' + eviRow('finance') + '</div>' +
@@ -2403,13 +2453,19 @@ function initInsights() {
 
       '<div class="report-card wide"><div class="card-head">' +
         '<h3><span class="no">08</span>品类 × 方面差评率热力图</h3>' +
-        '<span class="src-flag">aspect_l1_metrics · 120 组合 · [W2实测]</span></div>' +
+        '<span class="src-flag">aspect_l1_metrics · ' + (D.cat_aspect || []).length + ' 组合</span></div>' +
         '<p class="finding">一格 = 一个品类在该方面的差评率。<b>颜色越深，差评越集中</b>；' +
         '悬浮可看该格的提及数。低置信格（提及 &lt; 5）标灰，不参与比较。' +
         '这张图把「哪个品类的哪个方面最差」压缩到一眼可见。</p>' +
         '<div id="insHeatCA" class="report-chart heat"></div></div>' +
 
     '</div>';
+
+  // 标题里的小节数按实际渲染出的编号卡计算，加卡减卡不用改文案
+  const metaEl = host.querySelector('.section-meta');
+  if (metaEl) {
+    metaEl.textContent = host.querySelectorAll('.report-card .no').length + ' 组结论 · 全部可回溯原始评论';
+  }
 
   const axisLabelStyle = { fontSize: 10.5, color: KC.muted };
 
