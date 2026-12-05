@@ -22,6 +22,6 @@
 
 ## 采集信息
 
-- 源文件: H:\code\html_play\综合实习II\data\raw\online_shopping_10_cats.csv
+- 源文件: data/raw/online_shopping_10_cats.csv
 - SHA256: f6c5b724122d8547b700ac4524898eb7e28abbee63f798e95a8faa408829afdb
 - source_id 模式: `{dataset}:{row_index}`

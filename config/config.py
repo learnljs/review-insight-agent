@@ -3,16 +3,19 @@
 设计要点：
 - 数据集路径可切换（small = 62,774 条小样本，large = yf_amazon 720 万条）
 - 口径 A：以评分事务为单位，空评论不丢（标记 has_comment 供向量库双出口使用）
-- 所有路径由 PYSPARK 作业入口解析，避免硬编码到代码里
+- 数据目录可移植：默认取仓库同级的 `data/`，也可用环境变量 `REVIEW_DATA_DIR` 指定；
+  所有路径由作业入口解析，代码里不写死绝对路径
 """
 
+import os
 from pathlib import Path
 
 # 仓库根目录（本文件在 config/ 下）
 ROOT = Path(__file__).resolve().parent.parent
 
-# 工作区 data 目录（原始数据在仓库外，避免大数据进 git）
-WORKSPACE_DATA = ROOT.parent / "data"
+# 数据目录：原始数据在仓库外，避免大数据进 git。
+# 默认 <仓库>/../data；换机器或把数据放别处时，设 REVIEW_DATA_DIR 指向该目录即可。
+WORKSPACE_DATA = Path(os.environ.get("REVIEW_DATA_DIR") or (ROOT.parent / "data")).resolve()
 
 
 class DatasetConfig:

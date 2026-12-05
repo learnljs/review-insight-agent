@@ -24,6 +24,6 @@
 
 ## 采集信息
 
-- 源文件: H:\code\html_play\综合实习II\data\yf_amazon\ratings.csv
+- 源文件: data/yf_amazon/ratings.csv
 - SHA256: 9f10495a6084954c2ec3ea63bea6111010b214a1d66bda40d10e31526eef166e
 - source_id 模式: `yf_amazon:{partition}:{row_in_partition}`

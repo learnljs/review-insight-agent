@@ -11,7 +11,7 @@
   "stages": {
     "01_ingest": {
       "dataset": "online_shopping_10_cats",
-      "source_path": "H:\\code\\html_play\\综合实习II\\data\\raw\\online_shopping_10_cats.csv",
+      "source_path": "data/raw/online_shopping_10_cats.csv",
       "file_sha256": "f6c5b724122d8547b700ac4524898eb7e28abbee63f798e95a8faa408829afdb",
       "rows_in": 62774,
       "rows_out": 62774,

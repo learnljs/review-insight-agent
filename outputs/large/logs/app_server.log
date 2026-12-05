@@ -3,7 +3,7 @@
 [http] 127.0.0.1 "GET /api/categories HTTP/1.1" 200 -
 [http] 127.0.0.1 "GET /api/aspects?cat_l1=%E6%9C%8D%E9%A5%B0%E6%9C%8D%E8%A3%85 HTTP/1.1" 200 -
 Building prefix dict from the default dictionary ...
-Loading model from cache C:\Users\HUAWEI\AppData\Local\Temp\jieba.cache
+Loading model from cache <tmp>/jieba.cache
 Loading model cost 0.801 seconds.
 Prefix dict has been built successfully.
 [http] 127.0.0.1 "GET /api/negatives?cat_l1=%E6%9C%8D%E9%A5%B0%E6%9C%8D%E8%A3%85&aspect=%E6%9C%8D%E5%8A%A1%E5%94%AE%E5%90%8E&limit=3 HTTP/1.1" 200 -

@@ -10,6 +10,25 @@
 import json
 from pathlib import Path
 
+# 报告是给人看的，不写运行机器的绝对路径：能落到工作区/仓库内就显示相对路径，
+# 落不进去（数据在别处）就只显示文件名。
+_REPO = Path(__file__).resolve().parents[2]      # 仓库根（src/data_layer/quality.py → 上两级）
+_WORKSPACE = _REPO.parent                        # 数据目录默认在仓库同级
+
+
+def _display_path(raw: str) -> str:
+    p = Path(raw)
+    try:
+        resolved = p.resolve()
+    except OSError:
+        return p.name
+    for base in (_REPO, _WORKSPACE):   # 仓库内优先显示仓库相对路径
+        try:
+            return resolved.relative_to(base).as_posix()
+        except ValueError:
+            continue
+    return p.name
+
 
 def validate_and_write(
     ingest_report,
@@ -63,6 +82,8 @@ def validate_and_write(
     }
 
     out_dir.mkdir(parents=True, exist_ok=True)
+    # 报告要给外人看，源文件路径换成相对写法（JSON 与 Markdown 口径一致）
+    report["ingest"]["source_path"] = _display_path(report["ingest"].get("source_path", ""))
     jp = out_dir / "quality_report.json"
     jp.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -85,7 +106,7 @@ def validate_and_write(
     md.append("")
     md.append("## 采集信息")
     md.append("")
-    md.append(f"- 源文件: {ingest_report.source_path}")
+    md.append(f"- 源文件: {_display_path(ingest_report.source_path)}")
     md.append(f"- SHA256: {ingest_report.file_sha256}")
     md.append(f"- source_id 模式: `{ingest_report.source_id_pattern}`")
     mp = out_dir / "quality_report.md"
@@ -124,6 +145,8 @@ def write_pipeline_report(
     }
 
     out_dir.mkdir(parents=True, exist_ok=True)
+    report["stages"]["01_ingest"]["source_path"] = _display_path(
+        report["stages"]["01_ingest"].get("source_path", ""))
     jp = out_dir / "pipeline_report.json"
     jp.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 

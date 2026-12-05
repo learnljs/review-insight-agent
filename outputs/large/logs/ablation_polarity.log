@@ -31,4 +31,4 @@
   },
   "note": "两组对同一 200 条人工判读做预测；局部判断为规则版对照，未重算 720 万指标表。"
 }
-[消融D] 局部判断在本样本上未优于现状，否决改造 | 报告 H:\code\html_play\综合实习II\review-insight-agent\outputs\large\reports\eval\ablation_polarity.md
+[消融D] 局部判断在本样本上未优于现状，否决改造 | 报告 <repo>/outputs/large/reports/eval/ablation_polarity.md

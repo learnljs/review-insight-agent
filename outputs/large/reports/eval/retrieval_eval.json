@@ -1,7 +1,7 @@
 {
   "generated_at": "2026-12-05 18:46:19",
-  "metrics_db": "H:\\code\\html_play\\综合实习II\\review-insight-agent\\outputs\\large\\query\\metrics.db",
-  "index_db": "H:\\code\\html_play\\综合实习II\\review-insight-agent\\outputs\\large\\query\\review_index.db",
+  "metrics_db": "<repo>/outputs/large/query/metrics.db",
+  "index_db": "<repo>/outputs/large/query/review_index.db",
   "config": {
     "min_mentions": 500,
     "combos": 30,

@@ -1,8 +1,48 @@
-Picked up JAVA_TOOL_OPTIONS: -Djava.library.path=H:\code\html_play\综合实习II\review-insight-agent\.hadoop\bin
-Picked up JAVA_TOOL_OPTIONS: -Djava.library.path=H:\code\html_play\综合实习II\review-insight-agent\.hadoop\bin
+Picked up JAVA_TOOL_OPTIONS: -Djava.library.path=<repo>/.hadoop/bin
+Picked up JAVA_TOOL_OPTIONS: -Djava.library.path=<repo>/.hadoop/bin
 Setting default log level to "WARN".
 To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
-[Stage 10:>                                                         (0 + 3) / 3]                                                                                [Stage 29:>                                                         (0 + 3) / 3][Stage 29:===================>                                      (1 + 2) / 3][Stage 31:==============>                                           (2 + 6) / 8]                                                                                [Stage 35:===================>                                      (1 + 2) / 3]                                                                                [Stage 41:>                                                         (0 + 3) / 3][Stage 43:>                                                         (0 + 8) / 8][Stage 43:====================================>                     (5 + 3) / 8][Stage 43:==================================================>       (7 + 1) / 8]                                                                                [Stage 54:======================================>                   (2 + 1) / 3]                                                                                [Stage 60:===================>                                      (1 + 2) / 3][Stage 62:====================================>                     (5 + 3) / 8]                                                                                [Stage 73:===================>                                      (1 + 2) / 3]                                                                                [1/4] ingest ...
+
+[Stage 10:>                                                         (0 + 3) / 3]
+
+                                                                                
+
+[Stage 29:>                                                         (0 + 3) / 3]
+
+[Stage 29:===================>                                      (1 + 2) / 3]
+
+[Stage 31:==============>                                           (2 + 6) / 8]
+
+                                                                                
+
+[Stage 35:===================>                                      (1 + 2) / 3]
+
+                                                                                
+
+[Stage 41:>                                                         (0 + 3) / 3]
+
+[Stage 43:>                                                         (0 + 8) / 8]
+
+[Stage 43:====================================>                     (5 + 3) / 8]
+
+[Stage 43:==================================================>       (7 + 1) / 8]
+
+                                                                                
+
+[Stage 54:======================================>                   (2 + 1) / 3]
+
+                                                                                
+
+[Stage 60:===================>                                      (1 + 2) / 3]
+
+[Stage 62:====================================>                     (5 + 3) / 8]
+
+                                                                                
+
+[Stage 73:===================>                                      (1 + 2) / 3]
+
+                                                                                
+[1/4] ingest ...
       rows_in=62774 rows_out=62774
 [2/4] clean ...
       rows_final=62756

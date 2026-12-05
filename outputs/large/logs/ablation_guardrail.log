@@ -1,5 +1,5 @@
 Building prefix dict from the default dictionary ...
-Loading model from cache C:\Users\HUAWEI\AppData\Local\Temp\jieba.cache
+Loading model from cache <tmp>/jieba.cache
 Loading model cost 0.601 seconds.
 Prefix dict has been built successfully.
 [有护栏] 常规 12 题 + 陷阱 3 题完成
@@ -59,4 +59,4 @@ Prefix dict has been built successfully.
   },
   "note": "无护栏组是规则开关模拟，不是真实 LLM；数字一致性两组均计算但不拦截。"
 }
-[消融A] 报告 H:\code\html_play\综合实习II\review-insight-agent\outputs\large\reports\eval\ablation_guardrail.md
+[消融A] 报告 <repo>/outputs/large/reports/eval/ablation_guardrail.md

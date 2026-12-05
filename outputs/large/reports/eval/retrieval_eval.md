@@ -1,8 +1,8 @@
 # 检索命中率与纯度实验（T09）
 
 - 生成时间：2026-12-05 18:46:19
-- 指标库：`H:\code\html_play\综合实习II\review-insight-agent\outputs\large\query\metrics.db`
-- 索引库：`H:\code\html_play\综合实习II\review-insight-agent\outputs\large\query\review_index.db`
+- 指标库：`<repo>/outputs/large/query/metrics.db`
+- 索引库：`<repo>/outputs/large/query/review_index.db`
 - 组合数：30（门槛 `mentions >= 500`）｜`top_k = 10`
 
 > **命名口径（先看这段）**：本实验测的是「返回结果里有多少条真的在说这个方面、有多少条落在别的类目」，属于**命中率 / 纯度**，不是信息检索意义上的 recall（recall 需要「该方面全部相关评论」这个分母，公开数据没有该标注，算不出来）。报告里一律不写 recall 这个词，也不拿它当召回率用。

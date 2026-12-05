@@ -1,5 +1,5 @@
 Building prefix dict from the default dictionary ...
-Loading model from cache C:\Users\HUAWEI\AppData\Local\Temp\jieba.cache
+Loading model from cache <tmp>/jieba.cache
 Loading model cost 0.681 seconds.
 Prefix dict has been built successfully.
 [1/12] 哪个品类口碑最好 -> 证据10条
@@ -15,4 +15,4 @@ Prefix dict has been built successfully.
 [11/12] 筛选差评看看 -> 证据10条
 [12/12] 有哪些关于续航的评论 -> 证据10条
 
-[评测] 引用率 100% | 数字一致性 100% | 报告 H:\code\html_play\综合实习II\review-insight-agent\outputs\large\reports\eval\eval_report.md
+[评测] 引用率 100% | 数字一致性 100% | 报告 <repo>/outputs/large/reports/eval/eval_report.md

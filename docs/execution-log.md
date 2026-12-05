@@ -1571,3 +1571,75 @@ pytest 8.4.2
 2. **README 的 pytest 段没随本次提交**：工作区里 README 正被另一会话整篇重写，我的那段（`pytest` / `pytest -k "not db"` / 单文件直跑）已写进文件，但为了避免把未完成的整篇重写卷进 T12 提交，本次**只提交测试与 `pyproject.toml`**；README 会随那篇提交一起入库。
 3. **并行会话**：开工后 T11（Wilson 进 SQL）在途，已改 `src/tools/query_metrics.py`、`web/*`、`config/config.py` 并给库里加了 `wilson_lower/wilson_upper` 两列；另有一条把日志里的绝对路径换成 `<repo>` 这类占位符的改动。本次只提交自己 6 个文件，以上均未碰。
 4. `test_db_order_by_whitelisted_but_absent` 特意选 `mentions` 而不是 `negative_rate`：后者将来可能被加进品类表，断言会误伤。
+
+---
+
+## 补充：文档整理与可移植性（2026-12-05 20:40–21:20）
+
+- **触发**：用户发现 README 里写着「原始数据放在本机某盘符目录下」，而仓库是公开的——这行只对作者那台机器成立，还把本机目录结构和用户名一起贴了出去。
+- **结论**：README 整体重写；本机路径在仓库里**清零**（含跑批日志与报告）；新增一个检查脚本防回潮。
+
+### 1. README 重写
+
+按「第一次看的人 30 秒能懂」重排为 13 节：它回答什么问题 → 三条硬规则 → 数据怎么流动 → 界面上能看到什么 → 数据规模与结论 → 快速开始 → 项目结构 → 两个数据库 → 评测 → 口径 → 局限 → 文档与数据来源 → AI 参与说明。
+
+具体处理：
+
+- **开头先讲价值再讲技术**：一句话说清「720 万条评论 → 两套可查数据 + 一个每句都有出处的问答界面」，并直接点明「大模型最容易把数字编得很像真的」这个真实痛点。
+- **术语先定义后使用**：新增「先统一四个说法」——方面（8 类评价维度）、指标表、评论编号、证据。正文不再出现没解释的 `source_id`、`FTS5`、`身份证`。
+- **去掉内部行话**：「闸门一 / 闸门二」改为「两道自检（我们叫闸门）」并说明各自验什么；「身份证回查」→「编号回查」；`W1–W4` 在快速开始里一句说明「是开发阶段编号，含义是小样本 → 全量 → 问答 → 评测」。
+- **数据位置改成可移植写法**：写了目录树 + 「默认取仓库同级 `data/`，或用 `REVIEW_DATA_DIR` 指定」，不再出现任何盘符。
+- **表格不再承载叙述**：说明性内容放表外，避免一段话插进表格把表断成两半（并行会话在 T11 时正好踩过一次，已挪出）。
+
+### 2. 让数据目录真正可移植
+
+`config/config.py` 原来把数据目录写死成「仓库上一级 / data」。改为：
+
+```python
+WORKSPACE_DATA = Path(os.environ.get("REVIEW_DATA_DIR") or (ROOT.parent / "data")).resolve()
+```
+
+验证：
+
+```
+默认解析 → <workspace>/data，存在 True；large → <workspace>/data/yf_amazon
+REVIEW_DATA_DIR=D:/fake_data → large → D:/fake_data/yf_amazon
+```
+
+### 3. 启动脚本去掉硬编码解释器路径
+
+`启动评论洞察系统.bat` 第一顺位原本写死作者本机的 Anaconda 路径。改为优先用 `%CONDA_PREFIX%`（当前激活环境），再依次尝试 `%USERPROFILE%` 下的 anaconda3 / miniconda3 环境，最后 `conda env list`、`python`。别人的机器不再需要改脚本。
+
+### 4. 报告与日志里的路径
+
+- `src/data_layer/quality.py`：质量报告与流水线总账的 Markdown 和 JSON 都改成**相对路径**（仓库内显示仓库相对路径，数据目录显示工作区相对路径，落在外面只显示文件名）。冒烟：`data/yf_amazon/ratings.csv`、`outputs/x.md`、`foo.csv`。
+- 已有产物与日志（32 个文件、164 处前缀）一次性替换成 `<workspace>/`、`<repo>/`、`<tmp>/` 这类占位符。**每个文件替换前后都比对了全部数字序列，一致才写回**（脚本内断言，数字与结论一字未动）。
+
+### 5. 新增防回潮检查
+
+`scripts/check_local_paths.py`：扫 `.md/.py/.bat/.js/.html/.yml/.txt`（跳过 `outputs/`、`vendor/`、二进制），命中「盘符后接 Users / code / someSoftware 目录」或用户名即退出码 1 并打印行号。
+
+首跑抓到 8 处（7 处在本执行日志、1 处在脚本自己的说明里），全部改掉后：
+
+```
+干净：文档与代码里没有本机绝对路径。   [exit=0]
+```
+
+### 6. 回归
+
+```
+python -m pytest tests/ -q      → 101 passed
+python scripts/check_page_literals.py → 命中 0
+python scripts/run_pipeline.py --dataset small → PIPELINE DONE，五项衔接校验全 true
+```
+
+小样本行数未变（62,774 进、62,756 出），报告现在写 `data/raw/online_shopping_10_cats.csv`。
+
+### 7. 与并行会话的交叉
+
+期间另一会话推进了 T10（护栏拆纯函数 + 降级档）、T11（Wilson 区间进库）、T12（pytest 配置 + 92 条测试）。两处需要对齐，已改：
+
+- README 的「95% 区间」改为「读库里的 `wilson_lower` / `wilson_upper`，前端不再现算」，并把被插进表格中间的那段说明挪到表外。
+- 方案说明第八节「区间列…前端现算」同步改为「从指标表读取」，指向第十一节 Wilson 进库的决策。
+
+README 的 50 题评测数字引自并行会话产出的 `eval_v2.md`，照实引用、未复测。

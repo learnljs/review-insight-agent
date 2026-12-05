@@ -25,7 +25,8 @@ if not exist "outputs\large\query\review_index.db" (
 )
 
 set "PY="
-if exist "H:\someSoftware\Anaconda\anaconda\envs\review-insight\python.exe" set "PY=H:\someSoftware\Anaconda\anaconda\envs\review-insight\python.exe"
+rem 依次尝试常见位置：当前激活的解释器 → conda 环境 review-insight → PATH 里的 python
+if defined CONDA_PREFIX if exist "%CONDA_PREFIX%\python.exe" set "PY=%CONDA_PREFIX%\python.exe"
 if not defined PY if exist "%USERPROFILE%\anaconda3\envs\review-insight\python.exe" set "PY=%USERPROFILE%\anaconda3\envs\review-insight\python.exe"
 if not defined PY if exist "%USERPROFILE%\Anaconda3\envs\review-insight\python.exe" set "PY=%USERPROFILE%\Anaconda3\envs\review-insight\python.exe"
 if not defined PY if exist "%USERPROFILE%\miniconda3\envs\review-insight\python.exe" set "PY=%USERPROFILE%\miniconda3\envs\review-insight\python.exe"
