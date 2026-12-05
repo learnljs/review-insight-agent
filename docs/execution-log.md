@@ -828,3 +828,138 @@ python scripts/run_agent_cli.py "手机数码的差评都在骂什么"
    - 推送时遇到一次代理 `CONNECT tunnel failed 502`，重试第 1 次即成功；如后续再遇同类报错，先重试再看网络。
 4. 重建索引会重新生成 `text_index_stage`（约 13 分钟），已写进 README 运维节。
 5. 轮转后我又跑了 1 次 `run_agent_cli` 做删中间产物的回归，trace 因此回到 **201** 个（200 + 这一次问答）；这是正常写入，下次 `--apply` 会再裁到 200。不要把它当成轮转失效。
+
+---
+
+## T05 小 bug 修复包
+
+- **日期**：2026-12-05
+- **执行者**：WorkBuddy（执行 Agent）
+- **任务卡**：`项目提升计划.md` §5 T05
+- **结论**：6 项全修（第 6 项「可选」也做了，并顺手发现一个**预热反而更慢**的并发缺陷）。新增 14 条回归用例全绿；12 题评测与页面产物**零变化**。
+
+### 1. 六项改动
+
+| # | 问题 | 改法 | 文件 |
+| --- | --- | --- | --- |
+| 1 | `L1_ALIASES` 只有 14 个类目，库里 15 个（缺 `其他`） | 补 `其他` 键，别名只认「其他类目/其他品类/其他类/其它…」，**不放**单独「其他」；放在字典最后（前 14 个都没命中才轮到） | `src/agent/planner.py` |
+| 2 | `search_reviews` 没校验 `cat_l1`（契约要求 15 枚举） | 新增 `allowed_cat_l1()`：首次从 `metrics.db` 的 `category_l1_metrics` 读 `DISTINCT cat_l1` 并缓存（加锁，只读 URI 打开防手误建空库）；非法值抛 `SearchReviewsError`，库不存在/读失败也抛错不静默 | `src/tools/search_reviews.py` |
+| 3 | 静态路径 `startswith` 可被 `../web-evil/` 同前缀兄弟目录绕过 | 抽出 `static_file()`，用 `os.path.commonpath` 比较真实目录边界（跨盘符 `ValueError` 也拦），越界返回 `None` → 404 | `scripts/app_server.py` |
+| 4 | CORS 恒发 `*` | 默认**不发**；新增 `--cors-origin <origin>`，只有显式传入才发该来源并带 `Vary: Origin` | `scripts/app_server.py` |
+| 5 | `/api/profile` 每次请求都读 `web/profile-data.json` | `_sample_titles()` 改为 **mtime 缓存**（双检锁），文件不变即复用；`_PROFILE_TITLES` 记 `reads/hits` 便于验证 | `scripts/app_server.py` |
+| 6 | `evidence_count` 首请求慢（基线 5.13s） | 启动线程 `_warm_evidence_count()` 预热；**并补 `_EVIDENCE_COUNT_LOCK`**（见 §3 的坑） | `scripts/app_server.py` |
+
+无新增依赖、无新增运行时包；`--cors-origin` 是唯一新增命令行参数，用法已写进模块 docstring。
+
+### 2. 回归用例（新增 `tests/test_t05_bugfix_pack.py`，14 条）
+
+当前环境**没装 pytest**（`python -m pytest` 报 `No module named pytest`），所以用标准库 `unittest` 写，pytest 装上后可直接收集，T12 不用重写。
+
+```bash
+python tests/test_t05_bugfix_pack.py
+```
+
+```
+Ran 14 tests in 0.728s
+OK
+```
+
+覆盖点与关键断言：
+
+- `test_alias_keys_match_db`：`sorted(L1_ALIASES) == sorted(SELECT DISTINCT cat_l1)`，15 个一一对应（库缺失则 skip）
+- `test_all_categories_detected`：15 个类目问句逐个断言识别正确（`其他` 用「其他类目的差评集中在哪些方面」）
+- `test_generic_other_word_not_matched`：「其他方面怎么样 / 其他问题有哪些 / 还有没有其他」→ 均返回 `None`
+- `test_invalid_cat_raises` / `test_missing_db_raises_explicitly`：非法类目与库缺失都抛 `SearchReviewsError`；恢复后仍能读出 15 个
+- `test_sibling_prefix_blocked`：临时目录里造 `web/` 与 `web-evil/` 兄弟目录，`static_file("/../web-evil/secret.txt")` 返回 `None`——**这条直接复现了旧 `startswith` 的漏洞**，不是空跑
+- `test_repeated_calls_read_file_once`：连调 10 次 `_sample_titles()` → `reads=1 hits=9`
+- `test_mtime_change_invalidates`：改文件并 `os.utime` 后重新读，`reads=2`
+- `test_default_no_header` / `test_explicit_origin`：CORS 默认 `None`，显式设置才生效
+
+### 3. 一个真实的坑：预热反而更慢（已修）
+
+第一次起服务（8799）后连打 3 次 `/api/categories`：
+
+```
+categories_try1 -> 200|6.507448      ← 比基线 5.13s 还慢
+categories_try2 -> 200|0.035343
+categories_try3 -> 200|0.017898
+```
+
+原因：预热线程和首个请求**同时**进了 `evidence_count()`，没有锁 → 两个线程各对着 406 万行数了一遍。补 `_EVIDENCE_COUNT_LOCK`（双检锁）后重测：
+
+```
+categories_try1 -> 200|1.107719      ← 预热一次、请求复用
+categories_try2 -> 200|0.034426
+categories_try3 -> 200|0.024469
+```
+
+即：**5.129s（基线）→ 1.11s（首调）→ 0.03s（后续）**。这条不改任务卡口径，但不补锁等于把可选优化做成了负优化，所以一起落在本任务。
+
+> 复跑时（§4 全接口回归）`/api/categories` 首调已降到 **0.015s**——冷启动后这次 406 万行走的是已热页缓存，只说明预热生效，不能当成常态首调耗时。
+
+### 4. 接口级验证（8799，测完即停）
+
+```bash
+curl -s -D - -o /dev/null http://127.0.0.1:8799/api/aspects   # 非法 cat_l1 见下
+curl -s --path-as-is -w '%{http_code}' http://127.0.0.1:8799/../web-evil/x
+```
+
+| 检查 | 命令要点 | 结果 |
+| --- | --- | --- |
+| 正常静态页 | `GET /` | **200**，1,185,430 B（与 T04 产物一致） |
+| 同前缀兄弟目录 | `curl --path-as-is /../web-evil/x` | **404** ✅ |
+| 目录穿越 | `curl --path-as-is /../../项目现状梳理.md` | **404** ✅ |
+| 非法类目（HTTP） | `GET /api/negatives?cat_l1=不存在的类目&...` | **400**，`{"ok":false,"error":"cat_l1 '不存在的类目' 不在 15 个一级类目白名单：其他、图书音像、…"}` |
+| 合法类目 | 同上换 `手机/数码` | **200**，`found 2`，`source_id` 正常 |
+| CORS 默认 | `curl -D -` | 只有 `HTTP/1.0 200 OK` + `Content-Type`，**无** `Access-Control-*` ✅ |
+| CORS 显式 | 起服加 `--cors-origin http://127.0.0.1:3000` | `Access-Control-Allow-Origin: http://127.0.0.1:3000` + `Vary: Origin` ✅ |
+| `/api/profile` 连打 10 次 | 进程内计数 | `reads=1 hits=9` ✅（该接口 HTTP 侧 1.04–1.24s 是 DB 聚合耗时，文件读只有 0.0009s） |
+| 问答「其他类目…」 | `POST /api/ask` | `rejected=False`、10 条证据；工具参数 `aspect_l1_metrics extra_filters {'cat_l1': '其他'}` + `search_reviews {'cat_l1': '其他', 'label': 0}` ✅ |
+
+**全接口回归（7 GET + 1 POST，逐条跑完）**：
+
+| 接口 | 状态 | 内容校验 |
+| --- | --- | --- |
+| `/api/categories` | 200 | `categories` 15 条、`evidence_count` 4,069,050 |
+| `/api/aspects?cat_l1=手机/数码` | 200 | `aspects` 8 条 |
+| `/api/negatives?…&limit=5` | 200 | `found 5`，首条 `yf_amazon:0:211811` |
+| `/api/top-products?…&limit=5` | 200 | `products` 5 条，首条 `product_id=119465` |
+| `/api/evidence?source_id=yf_amazon:5:748549` | 200 | `rating=1`、`cat_l1=其他` |
+| `/api/insight` | 200 | 27 个字段 |
+| `/api/profile` | 200 | `mapped_reviews=7,202,839`，耗时 0.559s（基线 0.563s） |
+| `POST /api/ask {"哪个品类差评最多"}` | 200 | `rejected=False`、5 条证据编号 |
+
+与 T00 基线逐项一致，无字段缺失、无口径变化。
+
+> 中文查询参数必须 URL 编码。第一次用裸中文拼 URL，`http.server` 按 ISO-8859-1 解请求行，服务端收到乱码并回 `400 Bad request syntax`——这是 curl 用法问题，不是接口缺陷；改 `curl -G --data-urlencode` 后全部正常。
+
+**profile 耗时 A/B（避免把噪声当结论）**：用 `git show HEAD:scripts/app_server.py` 起临时 8801 对照，先测像是新代码慢（HEAD 0.55s vs 新 1.1s），交错复测 6 轮后两边都是 **1.06–1.37s**，且进程内 `profile_payload()` 为 **0.553–0.719s**（基线 0.563s）→ 差异是磁盘缓存冷热，**不是回归**。对照用的临时文件 `scripts/_head_probe.py` 测完已删，`git status` 无残留。
+
+### 5. 回归：评测与页面都没动
+
+```bash
+python scripts/run_eval.py
+```
+
+```
+[评测] 引用率 100% | 数字一致性 100%
+real 0m3.487s
+```
+
+12 题、拒答 0、3.5 秒，与 T00 基线逐项一致。本轮**没有改 `web/`**，`web/index.html` 仍是 1,185,430 B / `v20261205a`，页面不需要重建。
+
+### 6. 验收对照
+
+- [x] 15 个类目问句都能识别（含「其他」）——`test_all_categories_detected`，且 `L1_ALIASES` 键集合与库严格相等
+- [x] `search_reviews(cat_l1="不存在的类目")` 返回明确错误——工具层抛 `SearchReviewsError`，HTTP 层 400 带类目清单
+- [x] `GET /../web-evil/x` → 404，正常静态文件 200
+- [x] 响应头不再有 `Access-Control-Allow-Origin: *`，页面功能正常（7 个 GET + 1 个 POST 全 200，见 §4 表）
+- [x] 连续 10 次 `/api/profile` 不再重复读文件（`reads=1 hits=9`）
+- [x] 服务起在 8799，测完停掉：`netstat` 无 LISTENING，8765 全程未占用
+
+### 7. 遗留与交接
+
+1. **并行会话**：开工时工作区已有 T06 的 5 个新提交（`05b8c27`…`a0fad01`），且 T06 日志里点名本任务的 3 个在途文件。本次只 `git add` 自己这 4 个文件（3 改 + 1 新增测试），未碰 T06 内容，也未动用 `git add -A`。
+2. **`--cors-origin` 是新增参数**，默认行为与「不发 CORS」一致；文档里原无 CORS 描述，故 README / 方案说明无需改（未出现「CORS 通配」的错误表述）。
+3. `search_reviews` 的 `cat_l1` 白名单缓存**进程内**有效；若指标库被替换（类目集合变化），需重启服务才生效——当前类目集合是口径的一部分，按红线不可变，故不做热更新。
+4. T12 装好 pytest 后，本文件 14 条用例可直接被收集；`test_sibling_prefix_blocked` 依赖 `mock.patch.object(STATIC)`，不写 `outputs/`、不连网络、不占端口。

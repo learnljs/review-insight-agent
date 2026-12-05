@@ -15,11 +15,16 @@
   GET  /api/insight              -> 关键洞察指标（实时读指标库）
   POST /api/ask  {"question": "..."} -> run_agent 回答 + trace 证据
 
-运行：python scripts/app_server.py [--port 8765]
+运行：python scripts/app_server.py [--port 8765] [--cors-origin http://127.0.0.1:3000]
+
+安全：只监听 127.0.0.1；静态文件按 web/ 真实目录边界校验，越界（../ 逃逸、
+      web-evil 这类同前缀兄弟目录）一律 404；CORS 默认不发，需要跨端口调试
+      时用 --cors-origin 显式指定单个来源。
 """
 
 import argparse
 import json
+import os
 import sqlite3
 import sys
 import threading
@@ -42,8 +47,20 @@ DB = REPO / "outputs" / "large" / "query" / "metrics.db"
 INDEX = REPO / "outputs" / "large" / "query" / "review_index.db"
 INSIGHT_CACHE_FILE = REPO / "outputs" / "large" / "query" / "insight_cache.json"
 _EVIDENCE_COUNT = None
+_EVIDENCE_COUNT_LOCK = threading.Lock()
 _INSIGHT_LOCK = threading.Lock()
 _INSIGHT_CACHE = {"stamp": None, "payload": None}
+# 跨源调试时才发 CORS 头；默认关闭（页面与接口同源，不需要 *）
+_CORS_ORIGIN = None
+# 画像快照里的展示字段（sample_title）：按 mtime 缓存，别每次请求都读一遍磁盘
+_PROFILE_TITLES = {"mtime": None, "data": {}, "reads": 0, "hits": 0}
+_PROFILE_TITLES_LOCK = threading.Lock()
+
+
+def set_cors_origin(origin):
+    """--cors-origin 传入才发 Access-Control-Allow-Origin；空串/None 表示关闭。"""
+    global _CORS_ORIGIN
+    _CORS_ORIGIN = (origin or "").strip() or None
 
 
 def _rate(negative, positive):
@@ -52,14 +69,21 @@ def _rate(negative, positive):
 
 
 def evidence_count():
-    """全局 KPI 用：评论库里可回查的证据总数，只数一次后缓存。"""
+    """全局 KPI 用：评论库里可回查的证据总数，只数一次后缓存。
+
+    加锁是必需的：启动预热线程和首批请求会同时进来，没有锁就会对着 406 万行
+    各数一遍（2026-12-05 实测：无锁首调 6.5 秒，加锁后预热一次、请求复用）。
+    """
     global _EVIDENCE_COUNT
     if _EVIDENCE_COUNT is None:
-        conn = sqlite3.connect(str(INDEX))
-        try:
-            _EVIDENCE_COUNT = conn.execute("SELECT COUNT(*) FROM reviews").fetchone()[0]
-        finally:
-            conn.close()
+        with _EVIDENCE_COUNT_LOCK:
+            if _EVIDENCE_COUNT is None:
+                conn = sqlite3.connect(str(INDEX))
+                try:
+                    _EVIDENCE_COUNT = conn.execute(
+                        "SELECT COUNT(*) FROM reviews").fetchone()[0]
+                finally:
+                    conn.close()
     return _EVIDENCE_COUNT
 
 
@@ -145,15 +169,30 @@ def evidence_payload(source_id):
 
 
 def _sample_titles():
-    """评论标题是离线补到画像快照里的展示字段；指标表本身没有昵称。"""
+    """评论标题是离线补到画像快照里的展示字段；指标表本身没有昵称。
+
+    首次读盘后按 mtime 缓存：文件不变就复用，连点画像页不会反复解析同一个 JSON。
+    """
     path = STATIC / "profile-data.json"
-    if not path.exists():
+    try:
+        mtime = path.stat().st_mtime_ns
+    except OSError:
         return {}
-    data = json.loads(path.read_text(encoding="utf-8"))
-    out = {}
-    for group in data.get("typical_users", {}).values():
-        for u in group:
-            out[int(u["userId"])] = u.get("sample_title", "")
+    cache = _PROFILE_TITLES
+    if cache["mtime"] == mtime:
+        cache["hits"] += 1
+        return cache["data"]
+    with _PROFILE_TITLES_LOCK:
+        if cache["mtime"] == mtime:   # 并发下第二个线程直接复用
+            cache["hits"] += 1
+            return cache["data"]
+        data = json.loads(path.read_text(encoding="utf-8"))
+        out = {}
+        for group in data.get("typical_users", {}).values():
+            for u in group:
+                out[int(u["userId"])] = u.get("sample_title", "")
+        cache.update(mtime=mtime, data=out)
+        cache["reads"] += 1
     return out
 
 
@@ -284,6 +323,27 @@ def insight_payload():
         return _build_insight(stamp)
 
 
+def static_file(name: str) -> Path | None:
+    """把请求路径映射到 web/ 下的真实文件；越界一律返回 None（由调用方回 404）。
+
+    旧写法用 str(path).startswith(str(STATIC.resolve()))，`../web-evil/x` 这种
+    兄弟目录能通过（前缀相同）；改用 commonpath 比较真实目录边界，跨盘符也拦。
+    """
+    root = STATIC.resolve()
+    try:
+        path = (root / name.lstrip("/")).resolve()
+    except OSError:
+        return None
+    try:
+        common = os.path.commonpath([os.path.normcase(str(root)),
+                                     os.path.normcase(str(path))])
+    except ValueError:          # Windows: 不同盘符，必然越界
+        return None
+    if common != os.path.normcase(str(root)):
+        return None
+    return path if path.is_file() else None
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         print(f"[http] {self.address_string()} {fmt % args}", flush=True)
@@ -294,7 +354,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Access-Control-Allow-Origin", "*")
+            if _CORS_ORIGIN:
+                self.send_header("Access-Control-Allow-Origin", _CORS_ORIGIN)
+                self.send_header("Vary", "Origin")
             self.end_headers()
             self.wfile.write(body)
         except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
@@ -311,8 +373,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if name in ("", "/", "/index.html"):
             name = "index.html"
-        path = (STATIC / name.lstrip("/")).resolve()
-        if not str(path).startswith(str(STATIC.resolve())) or not path.is_file():
+        path = static_file(name)
+        if path is None:
             self.send_error(404)
             return
         ctype = "text/html; charset=utf-8" if path.suffix == ".html" else \
@@ -406,12 +468,24 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(500, {"ok": False, "error": f"{type(e).__name__}: {e}"})
 
 
+def _warm_evidence_count():
+    """启动时把 406 万行的 COUNT 预热掉（2026-12-05 实测首调 5.1 秒），失败不影响服务。"""
+    try:
+        evidence_count()
+    except Exception:
+        traceback.print_exc()
+
+
 def main():
     ap = argparse.ArgumentParser(description="评论洞察页面后端")
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--cors-origin", default="",
+                    help="跨端口调试时才需要，例如 http://127.0.0.1:3000；默认不发 CORS 头")
     args = ap.parse_args()
+    set_cors_origin(args.cors_origin)
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     threading.Thread(target=_warm_insight, daemon=True).start()
+    threading.Thread(target=_warm_evidence_count, daemon=True).start()
     print(f"页面服务已启动: http://127.0.0.1:{args.port}", flush=True)
     try:
         srv.serve_forever()

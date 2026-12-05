@@ -2,6 +2,8 @@
 
 护栏（方案说明.md 附录 A 第 A.5 节）：
 - query 1-200 字，top_k 1-20；aspect / label / cat_l1 / year 枚举白名单。
+  cat_l1 的 15 个取值在首次调用时从 metrics.db 的 category_l1_metrics 读出并缓存，
+  与指标表同源；库读不到直接报错，不静默跳过校验。
 - 查询先分词，与建索引时一致；态度过滤放检索层，不放入库层。
 - 返回每条带 source_id；召回 0 条明确返回「无证据」，不交给 LLM 发挥。
 - FTS5 MATCH 表达式只用分词后的词拼 AND，查询串先做转义，杜绝注入。
@@ -9,11 +11,14 @@
 
 import re
 import sqlite3
+import threading
 from pathlib import Path
 
 import jieba
 
 INDEX_DB = Path(__file__).resolve().parents[2] / "outputs" / "large" / "query" / "review_index.db"
+# cat_l1 白名单的单一来源：指标表的 category_l1_metrics（与 ASPECT_DICT、_metric_definitions 对齐）
+CATEGORY_DB = Path(__file__).resolve().parents[2] / "outputs" / "large" / "query" / "metrics.db"
 
 # 与方面词典 ASPECT_DICT / 指标表 aspect_l1_metrics 使用同一套完整名称
 ALLOWED_ASPECTS = {"价格性价比", "质量做工", "物流配送", "服务售后",
@@ -33,6 +38,41 @@ _STOPWORDS = {
 
 class SearchReviewsError(ValueError):
     """参数校验失败。"""
+
+
+_ALLOWED_CAT_L1: frozenset[str] | None = None
+_ALLOWED_CAT_L1_LOCK = threading.Lock()
+
+
+def allowed_cat_l1() -> frozenset[str]:
+    """一级类目白名单，首次调用从 metrics.db 读一次后缓存（15 个）。
+
+    读不到库时抛 SearchReviewsError 而不是静默放过：契约要求 cat_l1 是枚举，
+    静默跳过校验会让非法类目一路查到 FTS 层、返回「无证据」，把参数错误伪装成数据结论。
+    """
+    global _ALLOWED_CAT_L1
+    if _ALLOWED_CAT_L1 is not None:
+        return _ALLOWED_CAT_L1
+    with _ALLOWED_CAT_L1_LOCK:
+        if _ALLOWED_CAT_L1 is not None:
+            return _ALLOWED_CAT_L1
+        if not CATEGORY_DB.exists():
+            raise SearchReviewsError(f"类目白名单读取失败：指标库不存在 {CATEGORY_DB}")
+        try:
+            # 只读打开，避免路径写错时 sqlite 静默建一个空库
+            conn = sqlite3.connect(f"{CATEGORY_DB.as_uri()}?mode=ro", uri=True)
+            try:
+                rows = conn.execute(
+                    "SELECT DISTINCT cat_l1 FROM category_l1_metrics").fetchall()
+            finally:
+                conn.close()
+        except sqlite3.Error as e:
+            raise SearchReviewsError(f"类目白名单读取失败：{e}") from e
+        cats = frozenset(r[0] for r in rows if r[0])
+        if not cats:
+            raise SearchReviewsError("类目白名单为空：category_l1_metrics 无数据")
+        _ALLOWED_CAT_L1 = cats
+    return _ALLOWED_CAT_L1
 
 
 def _fts_expr(query: str) -> str:
@@ -76,6 +116,10 @@ def search_reviews(
         raise SearchReviewsError("label 必须是 1/0/2")
     if year is not None and (not isinstance(year, int) or not (2000 <= year <= 2014)):
         raise SearchReviewsError("year 必须是 2000-2014 的整数")
+    if cat_l1 is not None and cat_l1 not in allowed_cat_l1():
+        raise SearchReviewsError(
+            f"cat_l1 {cat_l1!r} 不在 15 个一级类目白名单："
+            f"{'、'.join(sorted(allowed_cat_l1()))}")
 
     expr = _fts_expr(query)
     if not expr:
