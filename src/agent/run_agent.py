@@ -1,13 +1,14 @@
 """W3 Agent：手写 Function Calling 调度 + 证据链护栏 + 可回放 trace。
 
 设计（方案说明.md 附录 A 第 A.6 节，第七节 Agent 与工具）：
-- 工具清单与执行函数分离：TOOL_SPECS 给模型看，TOOL_FUNCS 真正执行。
+- 工具清单与执行函数分离：清单在 `tool_specs.py`（给模型看），本文件只放 `TOOL_FUNCS`。
 - 每次调用带 call_id，请求结果与编号配对记进日志。
 - 护栏（红线，不改）：
   1. 数字只能来自 query_metrics 返回值；LLM 不心算、不外推、不改写单位。
   2. 每个结论句必须挂至少 1 个 [source_id]，挂不上就拒答。
   3. 参数校验失败在工具层直接返回错误，不塞给 LLM 让它换问法。
-- trace 六字段：question / tool_calls / params / evidence_ids / answer / elapsed。
+- trace 六字段：question / tool_calls / params / evidence_ids / answer / elapsed；
+  T07 追加 planner / planner_latency_ms / fallback_reason / llm_model（向后兼容）。
 
 数字一致性检查：回答里出现的数字，必须能在 query_metrics 的返回里找到出处；
 否则判「无证据数字」，护栏拦截，不输出。
@@ -22,38 +23,9 @@ from src.tools.query_metrics import query_metrics, QueryMetricsError
 from src.tools.search_reviews import search_reviews, SearchReviewsError
 from src.tools.get_evidence import get_evidence, GetEvidenceError
 from src.agent.planner import LocalPlanner
+from src.agent.tool_specs import TOOL_SPECS  # noqa: F401  （对外仍从这里可见）
 
 TRACE_DIR = Path(__file__).resolve().parents[2] / "outputs" / "large" / "logs" / "trace"
-
-# 工具清单（给模型看的说明书）——与执行函数分离
-TOOL_SPECS = [
-    {
-        "name": "query_metrics",
-        "description": "查指标表得到数字。数字的唯一来源。",
-        "parameters": {
-            "table": "白名单 8 张指标表",
-            "dimension": "可选过滤维度",
-            "value": "维度值",
-            "order_by": "排序数值列",
-            "desc": "是否降序",
-            "limit": "1-100",
-            "extra_filters": "附加等值过滤",
-        },
-    },
-    {
-        "name": "search_reviews",
-        "description": "按关键词召回评论片段，态度过滤在检索层。返回每条带 source_id。",
-        "parameters": {
-            "query": "1-200 字", "top_k": "1-20", "aspect": "方面词",
-            "label": "1/0/2", "cat_l1": "一级类目", "year": "年份",
-        },
-    },
-    {
-        "name": "get_evidence",
-        "description": "凭 source_id 取回原文，每条带星级、商品、类目等元数据。",
-        "parameters": {"review_ids": "编号列表，单次最多 20 个"},
-    },
-]
 
 TOOL_FUNCS = {
     "query_metrics": query_metrics,
@@ -151,7 +123,9 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
     role_cfg = ROLE_CONFIG[role]
     t0 = time.time()
     planner = planner or LocalPlanner()
+    t_plan = time.perf_counter()
     calls = planner.plan(question)
+    planner_latency_ms = int((time.perf_counter() - t_plan) * 1000)
 
     results = []
     for i, call in enumerate(calls, 1):
@@ -260,6 +234,12 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
     trace = {
         "question": question,
         "role": role,
+        # W3 的六字段（question/tool_calls/params/evidence_ids/answer/elapsed）保持不变，
+        # 下面四个是 T07 新增，供消融区分「规则版」与「LLM 版」以及定位回落原因。
+        "planner": getattr(planner, "name", type(planner).__name__),
+        "planner_latency_ms": planner_latency_ms,
+        "fallback_reason": getattr(planner, "last_fallback_reason", None),
+        "llm_model": getattr(planner, "model", None),
         "tool_calls": results,
         "params": [r["params"] for r in results],
         "evidence_ids": evidence_ids,

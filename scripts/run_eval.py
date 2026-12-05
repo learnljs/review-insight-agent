@@ -14,6 +14,7 @@
 - D 有/无方面级拆分：同一问题可分辨程度。
 """
 
+import argparse
 import json
 import sys
 import time
@@ -23,9 +24,9 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 from src.agent.run_agent import run_agent
+from src.agent.llm_planner import build_planner
 
 EVAL_DIR = REPO / "outputs" / "large" / "reports" / "eval"
-REPORT = EVAL_DIR / "eval_report.md"
 
 QUESTIONS = [
     "哪个品类口碑最好",
@@ -44,15 +45,31 @@ QUESTIONS = [
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--planner", choices=["rule", "llm"], default="rule",
+                    help="rule=规则版（默认）；llm=真实模型规划，失败回落规则版")
+    ap.add_argument("--model", default=None)
+    ap.add_argument("--timeout", type=float, default=20)
+    args = ap.parse_args()
+
     EVAL_DIR.mkdir(parents=True, exist_ok=True)
+    # 两种计划器分开落文件，避免 LLM 跑覆盖规则版基线
+    suffix = "" if args.planner == "rule" else "_llm"
+    report_path = EVAL_DIR / f"eval_report{suffix}.md"
+    results_path = EVAL_DIR / f"eval_results{suffix}.json"
+    planner = build_planner(args.planner, model=args.model, timeout=args.timeout)
+
     t0 = time.time()
     records = []
     for q in QUESTIONS:
-        out = run_agent(q, save_trace=True)
+        out = run_agent(q, planner=planner, save_trace=True)
         tr = out["trace"]
         cons = tr["guardrail"]["consistency"]
         records.append({
             "question": q,
+            "planner": tr["planner"],
+            "fallback_reason": tr.get("fallback_reason"),
+            "planner_latency_ms": tr.get("planner_latency_ms"),
             "rejected": out["rejected"],
             "tool_count": len(tr["tool_calls"]),
             "evidence_ids": len(tr["evidence_ids"]),
@@ -71,7 +88,11 @@ def main():
     consistency_rate = (total - orphan_q) / total if total else 0.0
     citation_rate = with_ev / total if total else 0.0
 
+    fallback_n = sum(1 for r in records if r["fallback_reason"])
     summary = {
+        "planner": getattr(planner, "name", args.planner),
+        "llm_model": getattr(planner, "model", None),
+        "fallback_questions": fallback_n,
         "total_questions": total,
         "rejected": rejected,
         "with_evidence": with_ev,
@@ -81,7 +102,7 @@ def main():
         "elapsed_sec": round(time.time() - t0, 1),
         "note": "orphan 含引用元数据里的星级/编号数字，需人工复核；见各题 trace。",
     }
-    (EVAL_DIR / "eval_results.json").write_text(
+    results_path.write_text(
         json.dumps({"summary": summary, "records": records}, ensure_ascii=False, indent=2),
         encoding="utf-8")
 
@@ -111,9 +132,15 @@ def main():
             f"`[W4实测]` 详见 `ablation_polarity.md`。"
         )
 
+    planner_line = (f"- 计划器：{summary['planner']}"
+                    + (f"（模型 {summary['llm_model']}）" if summary["llm_model"] else "")
+                    + (f"；{fallback_n}/{total} 题回落规则版" if fallback_n else "")
+                    + "。")
+    title = "本地规则版，可复现" if args.planner == "rule" else "LLM 规划版（失败自动回落规则版）"
     lines = [
-        "# W4 评测报告（本地规则版，可复现）",
+        f"# W4 评测报告（{title}）",
         "",
+        planner_line,
         f"- 问题数：{total}；耗时：{summary['elapsed_sec']} 秒。",
         f"- 引用强制率：{citation_rate:.0%}（{with_ev}/{total} 题回答挂了 source_id）。",
         f"- 数字一致性：{consistency_rate:.0%}（{total - orphan_q}/{total} 题无孤立数字）。",
@@ -133,8 +160,9 @@ def main():
         lines += [f"### {r['question']}",
                   f"- 工具调用 {r['tool_count']} 次 / 证据 {r['evidence_ids']} 条 / 拒答 {r['rejected']}",
                   f"- 孤立数字：{r['orphan_numbers'] or '无'}", ""]
-    REPORT.write_text("\n".join(lines), encoding="utf-8")
-    print(f"\n[评测] 引用率 {citation_rate:.0%} | 数字一致性 {consistency_rate:.0%} | 报告 {REPORT}", flush=True)
+    report_path.write_text("\n".join(lines), encoding="utf-8")
+    print(f"\n[评测] 计划器 {summary['planner']} | 引用率 {citation_rate:.0%} | "
+          f"数字一致性 {consistency_rate:.0%} | 回落 {fallback_n}/{total} | 报告 {report_path}", flush=True)
 
 
 if __name__ == "__main__":

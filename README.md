@@ -120,6 +120,12 @@ python scripts/build_text_index.py
 python scripts/run_agent_cli.py "手机数码的差评都在骂什么" --show-trace
 python scripts/run_eval.py
 
+# 真实模型规划（T07）：没有 key 或调用失败会自动回落规则版，trace 记回落原因
+#   set LLM_API_KEY=...  （只走环境变量，不写进代码）
+python scripts/run_agent_cli.py "哪个品类差评最多" --planner llm --model gpt-4o-mini
+python scripts/run_eval.py --planner llm
+python scripts/run_ablation_planner.py          # 规则 vs LLM 对比表
+
 # W4 消融
 python scripts/run_ablation_guardrail.py
 python scripts/run_ablation_polarity.py
@@ -160,6 +166,7 @@ python scripts/app_server.py --port 8765
 | 有 / 无证据链护栏 | 常规题挂编号 12/12 → 1/12；无证据陷阱题正确拒答 3/3 → 0/3 |
 | 商品榜门槛 + Wilson vs 旧榜 | Top10 重合 5 个 |
 | 星级派生 vs 局部极性 | 有效集一致率 86.1% vs 83.7%，局部规则误伤 6 条好评，按预设门槛否决改造 |
+| 规则版 vs LLM 规划器 | 无 key 时 12/12 题回落规则版、工具序列一致 12/12（回落等价性已验；真实 LLM 对比待配置密钥后重跑） |
 
 ## 目录
 

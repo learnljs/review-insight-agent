@@ -1,17 +1,23 @@
 {
   "summary": {
+    "planner": "rule",
+    "llm_model": null,
+    "fallback_questions": 0,
     "total_questions": 12,
     "rejected": 0,
     "with_evidence": 12,
     "citation_rate": 1.0,
     "orphan_number_questions": 0,
     "digit_consistency_rate": 1.0,
-    "elapsed_sec": 3.2,
+    "elapsed_sec": 4.0,
     "note": "orphan 含引用元数据里的星级/编号数字，需人工复核；见各题 trace。"
   },
   "records": [
     {
       "question": "哪个品类口碑最好",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 7,
       "rejected": false,
       "tool_count": 2,
       "evidence_ids": 10,
@@ -106,6 +112,9 @@
     },
     {
       "question": "哪个品类差评最多",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 7,
       "rejected": false,
       "tool_count": 2,
       "evidence_ids": 5,
@@ -200,6 +209,9 @@
     },
     {
       "question": "哪款商品口碑好",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
       "rejected": false,
       "tool_count": 2,
       "evidence_ids": 10,
@@ -316,6 +328,9 @@
     },
     {
       "question": "手机数码的差评都在骂什么",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
       "rejected": false,
       "tool_count": 1,
       "evidence_ids": 10,
@@ -326,6 +341,9 @@
     },
     {
       "question": "物流差评的原话",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
       "rejected": false,
       "tool_count": 1,
       "evidence_ids": 10,
@@ -336,6 +354,9 @@
     },
     {
       "question": "服务售后的问题",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
       "rejected": false,
       "tool_count": 1,
       "evidence_ids": 10,
@@ -346,6 +367,9 @@
     },
     {
       "question": "价格太贵的抱怨",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
       "rejected": false,
       "tool_count": 1,
       "evidence_ids": 10,
@@ -356,6 +380,9 @@
     },
     {
       "question": "质量不好的评论",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
       "rejected": false,
       "tool_count": 1,
       "evidence_ids": 10,
@@ -366,6 +393,9 @@
     },
     {
       "question": "yf_amazon:4:790802 的原话",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
       "rejected": false,
       "tool_count": 1,
       "evidence_ids": 1,
@@ -376,6 +406,9 @@
     },
     {
       "question": " Books 类目的好评率",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
       "rejected": false,
       "tool_count": 1,
       "evidence_ids": 10,
@@ -386,6 +419,9 @@
     },
     {
       "question": "筛选差评看看",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
       "rejected": false,
       "tool_count": 1,
       "evidence_ids": 10,
@@ -396,6 +432,9 @@
     },
     {
       "question": "有哪些关于续航的评论",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
       "rejected": false,
       "tool_count": 1,
       "evidence_ids": 10,

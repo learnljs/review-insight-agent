@@ -964,3 +964,109 @@ real 0m3.487s
 3. `search_reviews` 的 `cat_l1` 白名单缓存**进程内**有效；若指标库被替换（类目集合变化），需重启服务才生效——当前类目集合是口径的一部分，按红线不可变，故不做热更新。
 4. T12 装好 pytest 后，本文件 14 条用例可直接被收集；`test_sibling_prefix_blocked` 依赖 `mock.patch.object(STATIC)`，不写 `outputs/`、不连网络、不占端口。
 5. **已推送**（沿用当日「后面的直接可以推上去」的既有授权）：`a0fad01..4d1ff57 main -> main`，`git rev-parse HEAD` 与 `origin/main` 同为 `4d1ff57`。推送前 `git ls-remote` 报 `Empty reply from server`（与 T06 记的 502 同类网络抖动），重试第 1 次即通。
+
+---
+
+## T07 真实 LLM 规划器 + 规则回退
+
+- **日期**：2026-12-05
+- **执行者**：WorkBuddy（执行 Agent）
+- **任务卡**：`项目提升计划.md` §5 T07
+- **结论**：**代码与回落机制全部完成并验证**；**真实 LLM 那一项没做**——没有密钥，按纪律停在这里问用户，报告里不假称跑过。
+
+### 1. 改前的事实
+
+- `TOOL_SPECS` 只是注释性质的中文说明，`run_agent` 从未把它发出去；`LocalPlanner` 是关键词 if/else，模型完全没参与。
+- 也就是说「Agent」在答辩口径里只能讲编排与护栏，不能讲模型规划——这正是任务卡说的「技术新」短板。
+
+### 2. 改动
+
+| 文件 | 动作 |
+| --- | --- |
+| `src/agent/tool_specs.py` | 新建。`TOOL_SPECS`（原样搬自 run_agent，内容不变）+ `ALLOWED_TOOLS` + `OPENAI_TOOLS`（JSON Schema，枚举/上下限与工具层一致） |
+| `src/agent/llm_planner.py` | 新建。`LLMPlanner`：标准库 `urllib.request` 调 `/chat/completions`，`temperature=0`，system 放工具清单与「只输出工具调用」，user 只放问题；`plan()` 捕获五类异常全部回落 `LocalPlanner` 并记 `last_fallback_reason`；`build_planner(kind)` 工厂 |
+| `src/agent/run_agent.py` | `TOOL_SPECS` 改为从 `tool_specs` 导入（对外仍可见）；plan 计时；trace 追加 `planner` / `planner_latency_ms` / `fallback_reason` / `llm_model`，原六字段不动 |
+| `src/agent/planner.py` | 给 `LocalPlanner` 加 `name = "rule"`（trace 里能区分两种规划器） |
+| `scripts/run_agent_cli.py` | 加 `--planner rule\|llm`、`--model`、`--timeout`；打印计划器与回落原因 |
+| `scripts/run_eval.py` | 同样加 `--planner/--model`；**按计划器分文件**（`eval_report.md` / `eval_report_llm.md`），LLM 跑不会覆盖规则版基线；汇总增加 `planner` / `llm_model` / `fallback_questions` |
+| `scripts/run_ablation_planner.py` | 新建。同一套 12 题分别用两种规划器跑，输出 `ablation_planner.json` + `.md`（工具选择、引用率、数字一致性、规划延迟）；无 key 时如实写「仅回落等价」 |
+| `tests/test_llm_planner.py` | 新建。10 条用例，全程不联网 |
+
+**红线落实（任务卡最后一条）**：规划阶段请求体只有 `system` + `user` 两条消息，user 就是原问题；用例 `test_payload_carries_only_question` 直接断言请求 JSON 里不含「评论原话」，并断言 Authorization 头是 Bearer 形式的临时 key（测试用假 key，不是真密钥）。
+
+### 3. 验证
+
+**(a) 单元测试（10 条全过，0.854 秒）**
+
+```
+test_normal_tool_calls_parsed ... ok
+test_http_500_falls_back ... ok
+test_garbled_json_falls_back ... ok
+test_illegal_tool_name_falls_back ... ok
+test_no_tool_calls_falls_back ... ok
+test_timeout_falls_back ... ok
+test_no_api_key_never_calls_network ... ok
+test_payload_carries_only_question ... ok
+test_build_planner_rule_and_llm ... ok
+test_trace_has_planner_fields_and_guardrail_intact ... ok
+Ran 10 tests in 0.854s — OK
+```
+
+覆盖验收要求的「正常 / 超时 / 乱码 / 非法工具名」四类，另加三条例外：没返回 tool_calls、没 key 时**根本不发请求**（用 `urlopen` 抛 AssertionError 证明没被调用）、trace 字段齐全且护栏结论不变。
+
+**(b) 无 key 时 `--planner llm` 自动回落（验收第 1 条）**
+
+```
+问题： 哪个品类差评最多
+计划器：llm（8 ms） | 回落原因：未配置 LLM_API_KEY
+...
+[exit=0]
+```
+
+退出码 0，回答仍是完整带编号的答案，trace 里 `fallback_reason` 写明原因。
+
+**(c) 两种计划器的 12 题评测（互不覆盖）**
+
+```
+[评测] 计划器 rule | 引用率 100% | 数字一致性 100% | 回落 0/12  → eval_report.md
+[评测] 计划器 llm  | 引用率 100% | 数字一致性 100% | 回落 12/12 → eval_report_llm.md
+```
+
+**(d) 规划器消融**
+
+```
+[消融] 规则 vs LLM：工具序列一致 12/12，回落 12/12，真实 LLM 参与 否
+```
+
+`ablation_planner.md` 顶部已写明：「本次没有真实 LLM 参与，两组数字必然相同，只能证明回落等价，不能证明 LLM 选得更准」。
+
+### 4. 验收对照
+
+- [x] 无 `LLM_API_KEY` 时 `--planner llm` 自动回落，退出码 0，trace 有 `fallback_reason`
+- [x] mock 测试通过，覆盖正常 / 超时 / 乱码 / 非法工具名（另加三条边界）
+- [ ] **有 key 时 3 个问题产生真实 tool_calls** —— **未做，等用户提供密钥**
+- [x] `ablation_planner.md` 有工具选择 / 引用率 / 延迟对比；无 key 已如实写「仅回落等价」
+- [x] 只在规划阶段发送用户问题，不发送评论原文（用例断言）
+
+### 5. 环境变动
+
+- 主环境装了 `pytest 8.4.2`（`requirements-dev.txt` 早已声明；只加测试工具，未动 numpy/pandas/pyspark）。装了之后 `python -m pytest tests/` 可直接收集全部用例（含 T05 的 unittest 用例）。
+
+### 6. 需要用户
+
+真实 LLM 对比缺一步：给出 `LLM_API_KEY`（建议用带额度限制的临时 key，或你自己的中转站 key + `LLM_BASE_URL`）。拿到后要跑三条命令（各 3 题）：
+
+```bash
+set LLM_API_KEY=...
+set LLM_BASE_URL=...            # 用中转站时必填，OpenAI 官方可省
+python scripts/run_agent_cli.py "哪个品类差评最多" --planner llm --model <model> --show-trace
+python scripts/run_eval.py --planner llm --model <model>
+python scripts/run_ablation_planner.py --model <model>
+```
+
+跑完把 `ablation_planner.md` 里的「仅回落等价」换成真实对比数字。密钥不写进任何文件，只在环境变量里。
+
+### 7. 遗留
+
+- 真实 LLM 未验证（见上）。
+- `outputs/large/reports/eval/` 新增 `eval_report_llm.md`、`eval_results_llm.json`、`ablation_planner.md`、`ablation_planner.json`；`eval_report.md` / `eval_results.json` 被规则版重跑覆盖（内容与 T00 基线一致：100%/100%）。

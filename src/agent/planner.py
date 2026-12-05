@@ -76,6 +76,8 @@ class LocalPlanner(Planner):
     - 「原文/证据/编号」-> get_evidence 或 search_reviews
     """
 
+    name = "rule"
+
     NEG_WORDS = ["差评", "投诉", "不好", "骂", "问题", "踩坑", "避坑", "抱怨", "不满意", "最差"]
     POS_WORDS = ["好评", "口碑好", "推荐", "最好"]
 
