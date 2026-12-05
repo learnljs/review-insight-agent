@@ -1,3 +1,9 @@
+# 运行依赖（Python 3.11）
+# 版本全部精确锁定：pyspark 3.5 与 pandas 3.x / numpy 2.x 不兼容，放宽会导致 Spark 起不来
 pyspark==3.5.3
-pandas>=2.0
-pyarrow>=14.0
+pandas==2.2.3
+numpy==1.26.4
+jieba==0.42.1
+# pyarrow 默认不装：当前代码不依赖 pyarrow（全仓无 import），
+# 且 pyarrow>=16 要求 numpy>=2.0，与 numpy 1.26.4 冲突。
+# 如需 DataFrame 级 parquet 读写请自行安装与 numpy 1.26 兼容的版本（pyarrow<=15）。

@@ -1,0 +1,15 @@
+# 空环境复现：conda env create -f environment.yml
+# 也可不用 conda：python 3.11 + pip install -r requirements.txt 效果等价
+name: review-insight
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - openjdk=11        # Windows 无系统 JDK 时由 conda 提供；已有 JDK 11 可删
+  - pip
+  - pip:
+      # 与 requirements.txt 保持同一组版本，改一处必须同步另一处
+      - pyspark==3.5.3
+      - pandas==2.2.3
+      - numpy==1.26.4
+      - jieba==0.42.1

@@ -302,3 +302,99 @@ git push -u origin main
 - `outputs/metrics/`（14MB 小样本 parquet）未进库，需要时用 `scripts/run_w1.py` 重生。
 - `outputs/large/logs/trace/`（206 个 JSON）未进库，T06 轮转。
 
+---
+
+## T02 依赖与空环境复现
+
+- **日期**：2026-12-05
+- **执行者**：WorkBuddy（执行 Agent）
+- **任务卡**：`项目提升计划.md` §5 T02
+- **结论**：**空环境可装可跑**。新建 venv 74 秒装完 4 个依赖，在里面跑通真实问答链路（2 次工具调用、5 条证据、0.648 秒）。
+
+### 1. 先复现问题（改之前）
+
+```bash
+python -c "import pyarrow; print(pyarrow.__version__)"
+```
+
+```
+ImportError: pyarrow requires NumPy 2.0 or newer, found 1.26.4
+```
+
+```bash
+grep -rn "pyarrow" --include=*.py .
+```
+
+```
+./src/data_layer/ingest_large.py:81:  不再碰原始引号；不引入 pyarrow/pandas，避免破坏 pyspark 3.5 锁定的 numpy 版本。
+```
+
+> 全仓只有这一行**注释**提到 pyarrow，没有任何 `import pyarrow`。确认「代码不依赖它」是事实，不是推断。
+
+`import jieba` 出现在 `scripts/build_text_index.py:50`、`src/tools/search_reviews.py:14`——旧 `requirements.txt` 三行里没有 jieba。`import pytest` 报 `ModuleNotFoundError`。
+
+### 2. 改动
+
+| 文件 | 动作 | 内容 |
+| --- | --- | --- |
+| `requirements.txt` | 改写 | 4 行精确锁版本：`pyspark==3.5.3`、`pandas==2.2.3`、`numpy==1.26.4`、`jieba==0.42.1`；**移除 pyarrow**，并写 3 行注释说明为何不装、要装该装什么版本 |
+| `requirements-dev.txt` | 新建 | `-r requirements.txt` + `pytest>=8,<9` |
+| `environment.yml` | 新建 | `python=3.11` + `openjdk=11` + pip 安装同一组 4 个包（版本与 requirements.txt 逐字一致） |
+| `README.md` | 改「快速开始」 | 改为 `conda env create -f environment.yml` 为首选；写明 JDK 11 要求、`.hadoop/bin` 随仓库提供、三个环境变量由脚本自设无需手 export；补 `requirements-dev.txt` 与 `scripts/build_standalone_page.py` 命令 |
+
+> `environment.yml` 里 pip 段没有写 `-r requirements.txt`：conda 创建环境时 pip 的工作目录不确定，写相对路径会踩空。改为把 4 个包的版本**内联重抄一遍**，代价是「改一处要同步两处」，已在文件头注明。
+
+### 3. 验证
+
+**(a) 现有环境依赖导入 + Spark 真跑**（不装 pyarrow 也能读 parquet）：
+
+```
+pandas 2.2.3 | numpy 1.26.4 | jieba 0.42.1 | pyspark 3.5.3
+parquet 读取正常，行数 = 2480899 | 列数 = 9
+SPARK_OK
+```
+
+读的是 `outputs/large/metrics/aspect_evidence`，行数与文档记录的 2,480,899 一致——顺带证明 Spark 的 parquet 读取走自带实现，不需要 pyarrow。
+
+**(b) 空环境 venv（`.venv-check` 放在 `_archive/venv-check`，不污染仓库、不碰主环境）**：
+
+```
+venv created: Python 3.11.18
+Successfully installed jieba-0.42.1 numpy-1.26.4 pandas-2.2.3 py4j-0.10.9.7 pyspark-3.5.3 python-dateutil-4.0.0 pytz-2026.6 tzdata-2026.6
+```
+
+装完恰好 4 个目标包 + 4 个传递依赖，**无 pyarrow**，耗时 74 秒。venv 内核对：
+
+```
+python 3.11.18
+pandas 2.2.3 numpy 1.26.4 jieba 0.42.1 pyspark 3.5.3
+pyarrow 未安装（预期）
+```
+
+**(c) 纯 venv 跑真实链路**（不是只 import）：
+
+```bash
+_archive/venv-check/Scripts/python.exe scripts/run_agent_cli.py "哪个品类差评最多"
+```
+
+```
+工具调用 2 次 | 证据编号 5 条 | 耗时 0.648s | 护栏拒答 否
+```
+
+**(d) `requirements-dev.txt` 可解析**：`pip install -r requirements-dev.txt` → `pytest 8.4.2`。
+
+**(e) `environment.yml` 可解析且依赖可解**：`yaml.safe_load` 通过；`conda env create -n ri-check -f environment.yml --dry-run` **exit=0**，解出 `python==3.11.18` + `openjdk==11.0.33.1` + 依赖树（未真建环境，避免与现有 `review-insight` 重名）。
+
+### 4. 验收对照
+
+- [x] `requirements.txt` 含 jieba、四个版本全精确锁定、无 pyarrow 依赖行
+- [x] `environment.yml` 存在且能解析（另做 dry-run 解依赖，exit=0）
+- [x] 现有环境 import 通过（pandas / numpy / pyspark / jieba），且 Spark 读 parquet 不依赖 pyarrow
+- [x] README 命令与实际文件一致（`conda env create -f environment.yml`、`pip install -r requirements.txt`、`pip install -r requirements-dev.txt`、`scripts/build_standalone_page.py` 四处均对应真实文件）
+
+### 5. 遗留
+
+- `_archive/venv-check`（约 600MB，含 pyspark）留作复现证据，可随时删。
+- 空环境验证的是「查询/工具/Agent 链路」（读 SQLite + FTS5 + jieba），**没有**在 venv 里跑全量 Spark 流水线（要 2.6GB 数据 + 408 秒，且需重写 parquet，无必要）。Spark 可用性已由 (a) 的 local[2] 作业证明。
+
+

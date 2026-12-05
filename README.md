@@ -78,11 +78,24 @@ python scripts/app_server.py --port 8765     # 或双击仓库根目录的 启�
 
 ## 快速开始
 
+**环境要求**：Python 3.11、JDK 11（Windows 下 Spark 还需 `winutils.exe`/`hadoop.dll`，已随仓库放在 `.hadoop/bin/`）。
+
 ```bash
-conda create -n review-insight python=3.11 -y
+# 推荐：一条命令建好环境（python 3.11 + jdk 11 + 四个依赖）
+conda env create -f environment.yml
 conda activate review-insight
-pip install -r requirements.txt          # pandas 2.2.3 / numpy 1.26.4 与 PySpark 3.5 配套
+
+# 或：已有 Python 3.11 环境时只装依赖
+pip install -r requirements.txt
+
+# 需要跑测试时
+pip install -r requirements-dev.txt
 ```
+
+依赖只有四项且版本锁定：`pyspark==3.5.3`、`pandas==2.2.3`、`numpy==1.26.4`、`jieba==0.42.1`。
+`pyarrow` 不在依赖里——当前代码全仓没有 `import pyarrow`，且 `pyarrow>=16` 要求 `numpy>=2.0`，装上会直接让本项目的 `numpy 1.26.4` 无法工作；如需 DataFrame 级 parquet 读写请自行安装 `pyarrow<=15`。
+
+`HADOOP_HOME`、`JAVA_TOOL_OPTIONS`、`PYSPARK_PYTHON` 三个变量由各 Spark 入口脚本在运行时自动设置并指向 `.hadoop/bin` 与当前解释器，**无需手动 export**；只需保证 `java -version` 是 11。
 
 原始数据放在 `H:\code\html_play\综合实习II\data\`（不进版本库）：`yf_amazon/` 官方四文件、`raw/online_shopping_10_cats.csv` 6.2 万条小样本。
 
@@ -109,7 +122,8 @@ python scripts/run_eval.py
 python scripts/run_ablation_guardrail.py
 python scripts/run_ablation_polarity.py
 
-# 页面
+# 页面：构建单文件产物（内联 ECharts）→ 起服务
+python scripts/build_standalone_page.py
 python scripts/app_server.py --port 8765
 ```
 
