@@ -45,21 +45,63 @@ ROLE_CONFIG = {
     None: {
         "header": "根据指标表与评论证据：",
         "note": "",
+        "order": "metrics_first",
     },
     "consumer": {
         "header": "以下是与问题相关的评论数据与原文证据（供避坑参考）：",
         "note": "（仅基于公开评论数据，不构成购买建议）",
+        # 消费者先看原话、再看整体比例：比例说明「面上多大」，原话说明「具体踩了什么坑」
+        "order": "evidence_first",
     },
     "merchant": {
         "header": "以下是相关指标数据与原文证据（供问题定位与优先级判断）：",
         "note": "（本数据仅反映评论，选品请结合销量与价格信息）",
+        # 商家先看指标与分母/区间，再看原话定位环节
+        "order": "metrics_first",
     },
     "manufacturer": {
         "header": "以下是相关指标数据与原文证据（供缺陷线索梳理）：",
         "note": "（以下为评论描述性线索，非因果归因）",
+        # 厂家先按方面指标定位环节，再逐条读原话
+        "order": "metrics_first",
     },
 }
 VALID_ROLES = tuple(r for r in ROLE_CONFIG if r is not None)
+
+# 身份专属的问题边界：只拦「越界问法」，不改工具、不改数字。
+# 消费者要的是「买哪款」的推荐，商家要的是「进什么货」的选品判断，厂家要的是因果结论——
+# 这三类都不是评论数据能回答的，硬答会越过「描述性数据」的边界。
+ROLE_SCOPE = {
+    "consumer": (
+        re.compile(r"(我该买|买哪|选哪|推荐.{0,6}(买|款|商品)|哪款.{0,4}(值得买|适合我)|帮我选)"),
+        "拒答：这是购买推荐，不是评论数据能回答的问题。"
+        "本系统只能给出该品类的差评方面、比例与可回查原话，买不买、买哪款需要你自己判断。",
+    ),
+    "merchant": (
+        re.compile(r"(进什么货|进货|备货|选品|该卖什么|铺货|上什么货)"),
+        "拒答：本数据只有评论，没有销量、价格、库存与利润，不能判断进什么货。"
+        "可以看品类与方面的差评结构，作为选品前的风险参考。",
+    ),
+    "manufacturer": (
+        re.compile(r"(是不是.{0,8}(导致|造成)|导致.{0,6}(差评|退货)|因为.{0,6}(差评|退货)|因果|是因为)"),
+        "拒答：评论只能提供描述性线索，不能证明因果关系。"
+        "可以按方面看差评集中在哪里，再逐条对照原话判断可能的缺陷。",
+    ),
+}
+
+
+def detect_role_scope(role: str | None, question: str) -> str | None:
+    """身份专属的越界问法；命中返回拒答文案，否则 None。
+
+    只认明确的推荐 / 选品 / 因果问法，不碰「值得买吗」「为什么差评多」这类
+    仍可由评论数据描述的问题；role=None（评测与默认路径）永不命中。
+    """
+    item = ROLE_SCOPE.get(role)
+    if not item:
+        return None
+    pattern, reply = item
+    return reply if pattern.search(question) else None
+
 
 # T20 数据边界：数据集覆盖 2000–2014 年。问题里出现范围外的年份，或泛指「现在」，
 # 一律先拒答，不让规划器派单、不拿全量数字硬答。
@@ -109,8 +151,9 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
     guardrail_enabled 默认 True，与 W3 行为完全一致；False 仅供 W4 护栏消融对照组，
     不执行「无证据拒答 / 强制补引用」，但数字一致性仍照常计算用于评测。
 
-    role 仅决定回答模板的开头定位与末尾免责（见 ROLE_CONFIG）；不参与工具规划、
-    不改变检索权重、不放松护栏。非法 role 视为 None，与 W3 默认行为一致。
+    role 仅决定回答模板的开头定位、末尾免责、段落顺序与越界问法边界
+    （见 ROLE_CONFIG / ROLE_SCOPE）；不参与工具规划、不改变检索权重、不放松护栏。
+    非法 role 视为 None，与 W3 默认行为一致。
     """
     if role not in ROLE_CONFIG:
         role = None
@@ -142,6 +185,32 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
         if save_trace:
             _write_trace(trace, question)
         return {"answer": boundary_reject, "trace": trace, "rejected": True}
+
+    # ---- 身份边界预检：推荐 / 选品 / 因果不在评论数据能回答的范围 ----
+    # 只对显式 role 生效；评测与默认路径 role=None，行为与改造前完全一致。
+    role_reject = detect_role_scope(role, question)
+    if role_reject is not None:
+        consistency = check_boundary_refusal(role_reject)
+        trace = {
+            "question": question,
+            "role": role,
+            "planner": None,
+            "planner_latency_ms": 0,
+            "fallback_reason": None,
+            "llm_model": None,
+            "tool_calls": [],
+            "params": [],
+            "evidence_ids": [],
+            "answer": role_reject,
+            "elapsed": round(time.time() - t0, 3),
+            "guardrail": {"enabled": guardrail_enabled, "rejected": True,
+                          "degraded": False, "reason": "role_scope",
+                          "consistency": consistency},
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        if save_trace:
+            _write_trace(trace, question)
+        return {"answer": role_reject, "trace": trace, "rejected": True}
 
     planner = planner or LocalPlanner()
     t_plan = time.perf_counter()

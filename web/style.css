@@ -66,6 +66,8 @@ body{
 }
 button,input{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .app{max-width:1440px;margin:0 auto;padding:0 24px 32px}
 .num,.kpi-value,.data-table td.num{font-variant-numeric:tabular-nums}
 /* 顶栏 sticky（约 68px）：所有 scrollIntoView 的锚点留出头顶空间，
@@ -402,6 +404,11 @@ button{cursor:pointer}
   font-size:10px;color:var(--muted);line-height:1.5;
 }
 .role-foot{margin-top:8px;font-size:10px;color:var(--muted);line-height:1.5}
+.ans-next{
+  margin-top:8px;border:1px solid var(--line);background:var(--surface-2);
+  border-radius:4px;padding:5px 9px;font-size:10.5px;color:var(--navy-2);
+}
+.ans-next:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 [data-theme="dark"] .role-tab.active{box-shadow:none;border:1px solid var(--line)}
 .context-bar{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;
@@ -497,6 +504,11 @@ button{cursor:pointer}
 .ans-quote .qhead{display:flex;align-items:center;gap:8px;margin-bottom:3px}
 .ans-quote .qtext{color:var(--ink-2)}
 .ans-note{font-size:10.5px;color:var(--muted);line-height:1.7;margin-top:5px}
+.ans-read{
+  font-size:10.5px;color:var(--ink-2);background:var(--accent-soft);
+  border-left:2px solid var(--navy-2);border-radius:0 3px 3px 0;
+  padding:6px 9px;line-height:1.7;margin-bottom:9px;
+}
 .ans-reject{
   font-size:11.5px;color:var(--red);background:var(--red-soft);
   border:1px solid #e7cdc9;border-radius:3px;padding:8px 10px;line-height:1.7;
@@ -534,6 +546,7 @@ button{cursor:pointer}
   border-radius:3px;padding:2px 7px;cursor:pointer;
 }
 .chip:hover{border-color:#c6d3de;background:#fff}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .chips-more{align-self:center;font-size:10px;color:var(--muted);padding:0 2px}
 
 .guard{display:flex;align-items:center;gap:5px;margin-top:9px;font-size:10.5px;color:var(--green)}
@@ -735,6 +748,19 @@ footer{
   .module-head{padding:14px 16px 8px}
   .step-nav{gap:12px;flex-wrap:wrap}
   .step-btn{font-size:11.5px}
+  /* 窄屏只留主列：方面/差评率/提及次数、类目/差评率/差评数；其余列在表格工具栏里可导出 CSV 看全量 */
+  #aspectTable th:nth-child(3),#aspectTable td:nth-child(3),
+  #aspectTable th:nth-child(4),#aspectTable td:nth-child(4),
+  #aspectTable th:nth-child(6),#aspectTable td:nth-child(6),
+  #aspectTable th:nth-child(7),#aspectTable td:nth-child(7),
+  #catTable th:nth-child(3),#catTable td:nth-child(3),
+  #catTable th:nth-child(5),#catTable td:nth-child(5),
+  #catTable th:nth-child(6),#catTable td:nth-child(6),
+  #catTable th:nth-child(7),#catTable td:nth-child(7){display:none}
+  /* 洞察页内导航窄屏改成单行横滑，少占一行高度 */
+  .insight-nav{flex-wrap:nowrap;overflow-x:auto;gap:4px;scrollbar-width:none}
+  .insight-nav::-webkit-scrollbar{display:none}
+  .insight-nav button{flex:none}
   .stage{padding:14px 16px 16px}
   .chart{height:330px}
   .summary{padding:13px 16px}

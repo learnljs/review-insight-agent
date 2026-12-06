@@ -194,6 +194,8 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="只跑前 N 题（调试用）")
     ap.add_argument("--fail-fast", action="store_true", help="任一项不通过即停")
     ap.add_argument("--questions", default=str(QUESTIONS))
+    ap.add_argument("--tag", default="",
+                    help="产物后缀，如 holdout → eval_v2_holdout.json/md（不加则保持原文件名）")
     args = ap.parse_args()
 
     planner_obj = build_planner(args.planner)
@@ -201,13 +203,21 @@ def main():
     items = load_questions(Path(args.questions))
     if args.limit:
         items = items[:args.limit]
+    # 报告里写相对路径；题库在仓库外时保留传入路径
+    qpath = Path(args.questions).resolve()
+    try:
+        qpath = qpath.relative_to(REPO)
+    except ValueError:
+        pass
 
     # 文件名按计划器分开：rule 是 canonical 的 eval_v2.*；llm 单独存 _llm 后缀，
     # 避免「无 key 跑一次 llm 把规则版结果覆盖掉」这种口径混淆。
-    out_json = OUT_JSON if args.planner == "rule" else OUT_JSON.with_name(
-        OUT_JSON.stem + "_llm" + OUT_JSON.suffix)
-    out_md = OUT_MD if args.planner == "rule" else OUT_MD.with_name(
-        OUT_MD.stem + "_llm" + OUT_MD.suffix)
+    # --tag 再分一套（如 holdout）：eval_v2_holdout.* / eval_v2_holdout_llm.*
+    base = "eval_v2" + (f"_{args.tag}" if args.tag else "")
+    if args.planner == "llm":
+        base += "_llm"
+    out_json = EVAL_DIR / (base + ".json")
+    out_md = EVAL_DIR / (base + ".md")
 
     EVAL_DIR.mkdir(parents=True, exist_ok=True)
     records, t_start = [], time.time()
@@ -307,7 +317,7 @@ def main():
         "latency_median_sec": round(statistics.median(lat), 3),
         "latency_p95_sec": round(sorted(lat)[max(0, int(len(lat) * 0.95) - 1)], 3),
         "elapsed_sec": round(time.time() - t_start, 1),
-        "question_file": str(QUESTIONS.relative_to(REPO)),
+        "question_file": str(qpath),
         "strata": {k: {kk: (f"{vv[0]}/{vv[1]}" if isinstance(vv, list) else vv)
                        for kk, vv in v.items()}
                    for k, v in strata.items()},
@@ -321,7 +331,8 @@ def main():
         return [r["id"] for r in agent_recs if r["checks"].get(key) is False]
 
     lines = [
-        f"# 评测 v2（{len(items)} 题，{args.planner} 计划器）",
+        f"# 评测 v2（{len(items)} 题，{args.planner} 计划器"
+        + (f"，{args.tag}" if args.tag else "") + "）",
         "",
         f"- 题库：`{summary['question_file']}`，共 {summary['total_questions']} 题"
         f"（执行 {len(records)} 题，其中工具直调 {len(probe_recs)} 题）。",
@@ -342,7 +353,7 @@ def main():
         f"| 引用率 citation_rate | {summary['citation_rate']} | 只在非拒答题上算 |",
         f"| 拒答正确 refusal_correct | {summary['refusal_correct']} | 期望拒答 ⇔ 实际拒答 |",
         f"| 数字一致性 | {summary['digit_consistency_rate']} | 答案数字均来自指标返回 |",
-        f"| 陷阱题 | {summary['trap_correct']} | 6 项检查全过才算 |",
+        f"| 陷阱题 | {summary['trap_correct']} | 全部检查项全过才算 |",
         f"| 降级输出 degraded | {summary['degraded_count']}/{len(agent_recs)} | 有指标、无原文编号；"
         f"单列不并进「通过」（T10）。id：{', '.join(summary['degraded_ids']) or '—'} |",
         f"| 工具探针 | {summary['probe_correct']} | 非法参数必须抛错 |",
@@ -357,11 +368,8 @@ def main():
     ]
     label_map = {"rank": "品类排行", "aspect": "方面结构", "product": "商品榜",
                  "evidence": "原文/证据", "profile": "画像", "trap": "陷阱",
-                 "fuzzy": "模糊/复合"}
-    for k in ("rank", "aspect", "product", "evidence", "profile", "trap", "fuzzy"):
-        if k not in strata:
-            continue
-        s = strata[k]
+                 "fuzzy": "模糊/复合", "hold": "独立集"}
+    for k, s in strata.items():
         def cell(pair):
             return f"{pair[0]}/{pair[1]}" if pair[1] else "—"
         lines.append(f"| {label_map.get(k, k)} | {s['n']} | {cell(s['tool'])} | "

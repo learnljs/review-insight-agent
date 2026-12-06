@@ -1,0 +1,844 @@
+{
+  "summary": {
+    "planner": "rule",
+    "planner_actual": [
+      "rule"
+    ],
+    "fallback_count": 0,
+    "fallback_reasons": [],
+    "total_questions": 20,
+    "agent_questions": 20,
+    "probe_questions": 0,
+    "tool_match": "16/20",
+    "tool_match_rate": 0.8,
+    "table_match": "10/15",
+    "param_match": "10/16",
+    "fact_match": "10/15",
+    "fact_match_rate": 0.6667,
+    "citation_rate": "17/17",
+    "refusal_correct": "20/20",
+    "digit_consistency_rate": "20/20",
+    "trap_correct": "3/3",
+    "degraded_count": 0,
+    "degraded_ids": [],
+    "probe_correct": "0/0",
+    "latency_mean_sec": 0.586,
+    "latency_median_sec": 0.375,
+    "latency_p95_sec": 1.628,
+    "elapsed_sec": 11.7,
+    "question_file": "tests\\eval\\questions_holdout.jsonl",
+    "strata": {
+      "hold": {
+        "n": 20,
+        "tool": "16/20",
+        "table": "10/15",
+        "param": "10/16",
+        "fact": "10/15",
+        "cited": "17/17"
+      }
+    },
+    "note": "facts 为 2026-12-05 metrics.db 实测值；字符串匹配即算命中，不用 LLM 裁判"
+  },
+  "records": [
+    {
+      "id": "hold_rank_01",
+      "question": "钟表首饰差评多吗",
+      "intent": "rank_category",
+      "actual_tools": [
+        "search_reviews"
+      ],
+      "actual_tables": [],
+      "actual_params": [
+        {
+          "query": "钟表/首饰/眼镜/礼品 差评",
+          "top_k": 10,
+          "label": 0,
+          "cat_l1": "钟表/首饰/眼镜/礼品"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 1.628,
+      "answer": "根据指标表与评论证据：\n评论原话：\n- [yf_amazon:2:681917]（1星/负面）：包装极差,钟表被摔破,无法使用\n- [yf_amazon:7:537829]（1星/负面）：这网上买首饰真不可以靠。。 […]的第二天就断了, […]的。。。。\n- [yf_amazon:5:672544]（2星/负面）：我用眼镜布擦后发现眼镜片上有划痕。。。眼镜布质量有点粗糙啊!\n- [yf_amazon:0:314158]（1星/负面）：卓越这手表是高仿, 我请钟表老板鉴定了的,果断没欠单\n- [yf_amazon:2:468885]（2星/负面）：可能与这款钟表无缘,购买的钟表指针不走。后来换货了一次仍然不走,然后又进行了退货。目前货款已退,虽然货品没有买到,不过对亚马逊的服务感到满意。\n- [yf_amazon:1:348955]（1星/负面）：石英表是准确的计时工具,但是此钟表走时不准确,第一次购表,非常遗憾。\n- [yf_amazon:3:399692]（2星/负面）：用它泡完眼镜带上以后模糊 而且有些磨眼镜 不知道是东西本身问题 还是假货\n- [yf_amazon:5:103703]（2星/负面）：钟表师傅说不能再卸了 换整个表带也不行 请问能否处理 不然东西白买了\n- [yf_amazon:3:458688]（1星/负面）：我左眼镜400度近视,右眼镜450度近视,那是不是要买两盒分别是-4.5和-4.0的镜片?\n- [yf_amazon:0:447217]（2星/负面）：收货的时候直接拒收了,眼镜看起来不怎么样。",
+      "checks": {
+        "tool_match": false,
+        "table_match": false,
+        "param_match": false,
+        "fact_match": false,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_rank_02",
+      "question": "评论最多的是哪个类目",
+      "intent": "rank_category",
+      "actual_tools": [
+        "query_metrics",
+        "search_reviews"
+      ],
+      "actual_tables": [
+        "category_l1_metrics"
+      ],
+      "actual_params": [
+        {
+          "table": "category_l1_metrics",
+          "order_by": "positive_rate",
+          "desc": false,
+          "limit": 15
+        },
+        {
+          "query": "评论最多的是哪个类目",
+          "top_k": 10,
+          "cat_l1": "服饰服装"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 4,
+      "latency": 1.206,
+      "answer": "根据指标表与评论证据：\n- 服饰服装：总评分106723条，好评80310条，差评11887条，好评率0.8711\n- 钟表/首饰/眼镜/礼品：总评分72620条，好评54900条，差评7746条，好评率0.8764\n- 手机/数码：总评分381217条，好评300093条，差评41035条，好评率0.8797\n- 鞋类箱包：总评分119634条，好评93355条，差评11393条，好评率0.8912\n- 运动户外：总评分99282条，好评78287条，差评9152条，好评率0.8953\n- 其他：总评分84750条，好评68519条，差评7542条，好评率0.9008\n- 美妆个护：总评分274136条，好评214513条，差评23555条，好评率0.9011\n- 家居生活：总评分176060条，好评142304条，差评14681条，好评率0.9065\n- 家具/家装/建材：总评分88702条，好评71679条，差评7323条，好评率0.9073\n- 母婴/玩具：总评分103901条，好评85042条，差评8621条，好评率0.908\n- 家用电器：总评分226300条，好评184534条，差评17881条，好评率0.9117\n- 食品/保健：总评分46397条，好评38530条，差评3435条，好评率0.9181\n- 图书音像：总评分4371399条，好评3571452条，差评315747条，好评率0.9188\n- 电脑/办公：总评分1033241条，好评866582条，差评74312条，好评率0.921\n- 机票/充值/票务/虚拟：总评分6403条，好评5288条，差评432条，好评率0.9245\n\n评论原话：\n- [yf_amazon:5:697828]（4星/正面）：比较满意,忘记评论了\n- [yf_amazon:2:780258]（3星/中性）：买来没用过,不好评论 有点薄\n- [yf_amazon:7:266336]（5星/正面）：亚马逊的东西就是好,物美价廉,就是评论冷清了些。希望大家对物品积极参与评论,方便大家选择。\n- [yf_amazon:1:428830]（3星/中性）：我要打出10个字去评论\n- [yf_amazon:2:680356]（5星/正面）：好久才来评论,这腰带不错\n- [yf_amazon:3:234157]（1星/负面）：评论内容同标题,不必重复说了\n- [yf_amazon:0:890713]（5星/正面）：用了一个月 才给评论 感觉还好!\n- [yf_amazon:7:388828]（5星/正面）：用过一段时间才来评论,挺不错的!值得够买\n- [yf_amazon:0:697344]（5星/正面）：用过一段时间才来评论,挺不错的!值得够买\n- [yf_amazon:3:766172]（5星/正面）：给哥哥的,没有评论,不过质量看着挺好。\n\n（以上数字的证据片段见下列 source_id，可逐条回查原文）",
+      "checks": {
+        "tool_match": true,
+        "table_match": true,
+        "param_match": false,
+        "fact_match": true,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_rank_03",
+      "question": "电脑办公和食品保健哪个好评率高",
+      "intent": "compare_categories",
+      "actual_tools": [
+        "query_metrics",
+        "query_metrics",
+        "search_reviews"
+      ],
+      "actual_tables": [
+        "category_l1_metrics",
+        "category_l1_metrics"
+      ],
+      "actual_params": [
+        {
+          "table": "category_l1_metrics",
+          "dimension": "cat_l1",
+          "value": "电脑/办公",
+          "limit": 1
+        },
+        {
+          "table": "category_l1_metrics",
+          "dimension": "cat_l1",
+          "value": "食品/保健",
+          "limit": 1
+        },
+        {
+          "query": "电脑/办公",
+          "top_k": 10,
+          "cat_l1": "电脑/办公"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.57,
+      "answer": "根据指标表与评论证据：\n- 电脑/办公：总评分1033241条，好评866582条，差评74312条，好评率0.921\n\n- 食品/保健：总评分46397条，好评38530条，差评3435条，好评率0.9181\n\n评论原话：\n- [yf_amazon:6:252442]（5星/正面）：便宜好用,用于办公电脑很划算\n- [yf_amazon:0:123487]（5星/正面）：电脑小巧,好用,非常适合在外办公用\n- [yf_amazon:5:432478]（3星/中性）：没有办公软件,没赠品,电脑还行吧\n- [yf_amazon:1:615308]（3星/中性）：没有办公软件,没赠品,电脑还行吧\n- [yf_amazon:6:891718]（5星/正面）：电脑很安静,作为办公电脑,上上网,处理文件完全够用,比某东和某讯便宜。\n- [yf_amazon:6:110439]（5星/正面）：旧的办公电脑升级用。产品不错,发货速度快!\n- [yf_amazon:5:573204]（5星/正面）：旧的办公电脑升级用。产品不错,发货速度快!\n- [yf_amazon:1:822973]（5星/正面）：买了根放办公电脑里了,加内存是提升电脑品质的最快最便宜的办法。\n- [yf_amazon:1:153724]（5星/正面）：电脑价格便宜,办公够用了。卖家服务态度很好,有问必答。必须给好评。\n- [yf_amazon:6:855126]（5星/正面）：非常喜欢苹果的电脑,适合办公,不过苹果系统用起有点恼火\n\n（以上数字的证据片段见下列 source_id，可逐条回查原文）",
+      "checks": {
+        "tool_match": true,
+        "table_match": true,
+        "param_match": null,
+        "fact_match": true,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_aspect_01",
+      "question": "鞋类箱包主要被吐槽什么",
+      "intent": "aspect_structure",
+      "actual_tools": [
+        "search_reviews"
+      ],
+      "actual_tables": [],
+      "actual_params": [
+        {
+          "query": "鞋类箱包",
+          "top_k": 10,
+          "cat_l1": "鞋类箱包"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.007,
+      "answer": "根据指标表与评论证据：\n评论原话：\n- [yf_amazon:1:844739]（4星/正面）：箱包还行 颜色有点差异 物流有点不给力\n- [yf_amazon:2:510755]（4星/正面）：箱包还行 颜色有点差异 物流有点不给力\n- [yf_amazon:7:788862]（3星/中性）：美旅品牌箱包里的低端款,要求不高就够用了。\n- [yf_amazon:4:448743]（4星/正面）：很好! 包很新,用紙箱包裝的也很好!謝謝!\n- [yf_amazon:4:478002]（3星/中性）：美旅品牌箱包里的低端款,要求不高就够用了。\n- [yf_amazon:5:55554]（5星/正面）：回力的质量没得说,国内的衣鞋类的产品质量是绝对可以的。价格也合理。总体不错\n- [yf_amazon:1:844677]（5星/正面）：American Tourister 美旅箱包 Puzzle-Lite 29寸拉杆箱质量款式非常满意。\n- [yf_amazon:2:510661]（5星/正面）：American Tourister 美旅箱包 Puzzle-Lite 29寸拉杆箱质量款式非常满意。\n- [yf_amazon:6:611825]（3星/中性）：实物看起来没有图片上的精致,总之,鞋类的还是要先在实体店试好了之后,再买\n- [yf_amazon:6:130665]（4星/正面）：箱包还好啦,拉杆就有点欠佳,不过整体不错,送货的速度有点慢,希望提高",
+      "checks": {
+        "tool_match": false,
+        "table_match": false,
+        "param_match": false,
+        "fact_match": false,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_aspect_02",
+      "question": "运动户外最差的方面是什么",
+      "intent": "aspect_structure",
+      "actual_tools": [
+        "query_metrics",
+        "search_reviews"
+      ],
+      "actual_tables": [
+        "aspect_l1_metrics"
+      ],
+      "actual_params": [
+        {
+          "table": "aspect_l1_metrics",
+          "extra_filters": {
+            "cat_l1": "运动户外"
+          },
+          "order_by": "negative_rate",
+          "desc": true,
+          "limit": 8
+        },
+        {
+          "query": "运动户外 差评",
+          "top_k": 10,
+          "label": 0,
+          "cat_l1": "运动户外"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.137,
+      "answer": "根据指标表与评论证据：\n- 运动户外 · 服务售后：提及522次，差评98条，差评率0.2126，好评率0.7874\n- 运动户外 · 质量做工：提及4522次，差评483条，差评率0.1215，好评率0.8785\n- 运动户外 · 价格性价比：提及2681次，差评257条，差评率0.1103，好评率0.8897\n- 运动户外 · 外观包装：提及2417次，差评223条，差评率0.1051，好评率0.8949\n- 运动户外 · 物流配送：提及1826次，差评168条，差评率0.1038，好评率0.8962\n- 运动户外 · 功能性能：提及1284次，差评115条，差评率0.1021，好评率0.8979\n- 运动户外 · 使用体验：提及2140次，差评148条，差评率0.0755，好评率0.9245\n- 运动户外 · 尺寸规格：提及1133次，差评69条，差评率0.0689，好评率0.9311\n\n评论原话：\n- [yf_amazon:2:792312]（1星/负面）：刚买了今天试用--结果球太轻了-在户外不好用--\n- [yf_amazon:4:116543]（2星/负面）：出门野炊带上还行,无法保障户外露营,颜色还行\n- [yf_amazon:1:528738]（1星/负面）：我是两件(户外随身方便工具套装(指南温度登山扣+刀卡) 和 烧烤炉一起买的) 可是, 户外随身方便工具套装(指南温度登山扣+刀卡) 其中的“卡刀”没有,只有指南\n- [yf_amazon:4:896134]（2星/负面）：分两种的 一种是博冠户外装备望远镜山鹰8*25 ,一种是博冠户外装备望远镜山鹰8*25*25的。8*25世面价也就200左右。8*25*25可变焦的是300多\n- [yf_amazon:0:202956]（2星/负面）：真的很短,我才172厘米,做运动的时候,头都到地上了\n- [yf_amazon:7:334175]（2星/负面）：裤子臀部位置非常窄,穿上之后紧紧的,说是户外裤子,但是根本不适合活动,估计动作大点,裤裆都会爆裂。\n- [yf_amazon:7:334171]（2星/负面）：小很多 完全不能运动啊 必须买大一号的 唉 我又着急走 浪费钱了\n- [yf_amazon:1:16926]（2星/负面）：断断续续的流水账而已。勉强做到叙述流利,无错别字。个人感悟和写作水准远远不及死去十几年的余纯顺。只有对高度关注户外啊,徒步啊这样的人才有点意思。\n- [yf_amazon:1:134004]（1星/负面）：虽然没有用过,但是质量还一般,和在户外专卖店看到的一样。卖家说我评价后会有2份礼品,可是我只收到了一件。卖家的信誉有待加强。\n- [yf_amazon:6:109085]（2星/负面）：25的物镜还好,当目镜是在太小了,博冠7*18的目镜都比熊猫的大。而且极难调焦,看物不清晰,拆成单筒后好一点。买来玩玩还行,真的在户外或景区,这个肯定不行。\n\n（以上数字的证据片段见下列 source_id，可逐条回查原文）",
+      "checks": {
+        "tool_match": true,
+        "table_match": true,
+        "param_match": true,
+        "fact_match": true,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_aspect_03",
+      "question": "食品保健的包装差评率高不高",
+      "intent": "aspect_rate",
+      "actual_tools": [
+        "query_metrics",
+        "search_reviews"
+      ],
+      "actual_tables": [
+        "category_l1_metrics"
+      ],
+      "actual_params": [
+        {
+          "table": "category_l1_metrics",
+          "dimension": "cat_l1",
+          "value": "食品/保健",
+          "limit": 1
+        },
+        {
+          "query": "食品/保健 差评",
+          "top_k": 10,
+          "label": 0,
+          "cat_l1": "食品/保健"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.129,
+      "answer": "根据指标表与评论证据：\n- 食品/保健：总评分46397条，好评38530条，差评3435条，好评率0.9181\n\n评论原话：\n- [yf_amazon:5:721344]（1星/负面）：该产品属于食品,可包装上没有食品安全标志,属于违法食品,不应当出售。\n- [yf_amazon:0:40757]（1星/负面）：包装全是破的,食品很差。\n- [yf_amazon:7:135009]（2星/负面）：食品受潮严重,且压碎了不少\n- [yf_amazon:5:176185]（2星/负面）：网购食品,保质期是个大问题!\n- [yf_amazon:5:736428]（1星/负面）：发货发的是快过期的食品\n- [yf_amazon:5:391760]（1星/负面）：发货发的是快过期的食品\n- [yf_amazon:0:242349]（2星/负面）：第一次网购食品,东西还行吧,没什么特别的\n- [yf_amazon:7:870384]（2星/负面）：还行,坚持吃一段时间应该就有保健效果\n- [yf_amazon:6:219967]（1星/负面）：很不安全啊?还是保健品!!!是保健还伤害?\n- [yf_amazon:2:14390]（1星/负面）：食品不支持换货,吃了个哑巴亏,郁闷中。\n\n（以上数字的证据片段见下列 source_id，可逐条回查原文）",
+      "checks": {
+        "tool_match": true,
+        "table_match": false,
+        "param_match": false,
+        "fact_match": false,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_aspect_04",
+      "question": "美妆个护哪些方面问题最集中",
+      "intent": "aspect_structure",
+      "actual_tools": [
+        "query_metrics",
+        "search_reviews"
+      ],
+      "actual_tables": [
+        "aspect_l1_metrics"
+      ],
+      "actual_params": [
+        {
+          "table": "aspect_l1_metrics",
+          "extra_filters": {
+            "cat_l1": "美妆个护"
+          },
+          "order_by": "negative_rate",
+          "desc": true,
+          "limit": 8
+        },
+        {
+          "query": "美妆个护 差评",
+          "top_k": 10,
+          "label": 0,
+          "cat_l1": "美妆个护"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.071,
+      "answer": "根据指标表与评论证据：\n- 美妆个护 · 服务售后：提及3226次，差评724条，差评率0.2575，好评率0.7425\n- 美妆个护 · 质量做工：提及7030次，差评1084条，差评率0.1777，好评率0.8223\n- 美妆个护 · 外观包装：提及25643次，差评3317条，差评率0.1548，好评率0.8452\n- 美妆个护 · 物流配送：提及14665次，差评1403条，差评率0.1095，好评率0.8905\n- 美妆个护 · 功能性能：提及29796次，差评2380条，差评率0.0969，好评率0.9031\n- 美妆个护 · 使用体验：提及19031次，差评1472条，差评率0.0846，好评率0.9154\n- 美妆个护 · 价格性价比：提及27312次，差评1685条，差评率0.0691，好评率0.9309\n- 美妆个护 · 尺寸规格：提及1930次，差评118条，差评率0.0683，好评率0.9317\n\n评论原话：\n- [yf_amazon:2:733261]（1星/负面）：破东西,不要买,还不如买个煎饼果子了,很差,是假货,差评差评\n- [yf_amazon:7:16935]（1星/负面）：真烂,竟然删我的差评!!!!!!!!!!!!!!!!!!!!\n- [yf_amazon:0:140585]（1星/负面）：晕妆,又不能退,直接扔了,差评!\n- [yf_amazon:2:638904]（1星/负面）：东西很好,只能仰望,快递太慢,果断差评\n- [yf_amazon:5:252384]（1星/负面）：遮瑕效果约等于无 涂厚了颜色还分布不均 差评!\n- [yf_amazon:1:843489]（1星/负面）：最好别买,这款产品颠覆了我对这个品牌的看法,差评!\n- [yf_amazon:3:225305]（1星/负面）：不知道说啥,因为用着是在是不舒服所以才翻出来给差评的,,\n- [yf_amazon:0:384450]（2星/负面）：第一次给差评,共买了三个,瓶口是开的,应该是用过的,量明显不足60g。\n- [yf_amazon:6:431136]（2星/负面）：昨天拍的,今天就到了,物流还是很快,但是朋友说一定要给个差评,包装全坏了。\n- [yf_amazon:3:832247]（1星/负面）：这是我在卓越上第一个差评,因为每次洗完都会过敏,浑身扎得慌!以后再也不会使用滴露这个牌子的了!!!\n\n（以上数字的证据片段见下列 source_id，可逐条回查原文）",
+      "checks": {
+        "tool_match": true,
+        "table_match": true,
+        "param_match": true,
+        "fact_match": true,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_product_01",
+      "question": "电脑办公口碑最好的商品",
+      "intent": "product_rank",
+      "actual_tools": [
+        "query_metrics",
+        "search_reviews"
+      ],
+      "actual_tables": [
+        "product_rank_metrics"
+      ],
+      "actual_params": [
+        {
+          "table": "product_rank_metrics",
+          "order_by": "rank_score",
+          "desc": true,
+          "limit": 20,
+          "extra_filters": {
+            "cat_l1": "电脑/办公"
+          }
+        },
+        {
+          "query": "电脑/办公",
+          "top_k": 10,
+          "cat_l1": "电脑/办公"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.76,
+      "answer": "根据指标表与评论证据：\n- JCG JHR-N926R 300M高功率可调 递增式信号发射 ipad无线路由器(白色)（487273）：评分152条，差评0条，差评率0，可信下界0.97519\n- Kingston 金士顿 KVR16S11/8G DDR3 1600/8G(8G*1)笔记本内存（161317）：评分140条，差评0条，差评率0，可信下界0.972916\n- Logitech 罗技 K310 有线水洗键盘(灰色键盘白色按键,可水洗+独特、复古、超薄的设计…（503262）：评分328条，差评3条，差评率0.0096，可信下界0.972291\n- SanDisk闪迪UltraSDHCClass10200X16G至尊高速SDHC存储卡(新老包装…（303194）：评分3546条，差评80条，差评率0.0234，可信下界0.97094\n- SanDisk闪迪UltraSDHCClass10200X8G至尊高速SDHC存储卡深灰色（145678）：评分3570条，差评82条，差评率0.0239，可信下界0.970492\n- SanDisk闪迪UltraSDHCClass10200X32G至尊高速SDHC存储卡（224293）：评分3551条，差评83条，差评率0.0243，可信下界0.970015\n- SanDisk闪迪ExtremeSDHCUHS-1Class10300X32G至尊极速高清SD卡…（498020）：评分1168条，差评23条，差评率0.0203，可信下界0.969696\n- 阿狸·尾巴（10368）：评分241条，差评2条，差评率0.0085，可信下界0.969377\n- Deli 得力 2053-小号金属壳美工刀 颜色随机(1把)（288118）：评分236条，差评2条，差评率0.0088，可信下界0.968586\n- SanDisk闪迪ExtremeSDXCUHS-1Class10300X64G至尊极速高清SD卡…（193377）：评分1200条，差评26条，差评率0.0224，可信下界0.967388\n- AKG K420 便携折叠式头戴耳机 小耳罩设计 音场丰厚开阔 强劲低音 尽情享“乐” 附收纳袋（138366）：评分974条，差评21条，差评率0.023，可信下界0.965131\n- Samsung 三星 绿色节能内存条 DDR3 1600 4GB 笔记本内存（229510）：评分684条，差评14条，差评率0.0211，可信下界0.964817\n- SanDisk闪迪ExtremeSDHCUHS-1Class10300X16G至尊极速高清SD卡…（303185）：评分338条，差评5条，差评率0.0155，可信下界0.964171\n- Sony 索尼 SF-8N4 Class4 SDHC存储卡 (8G) (赠品)（377480）：评分663条，差评14条，差评率0.0225，可信下界0.962576\n- 胜为 超五类网络连接线 LC-1030 蓝色 3米（454683）：评分681条，差评15条，差评率0.0236，可信下界0.961453\n- Sony 索尼 SF-16N4 Class4 SDHC存储卡 (16G) (赠品)（239803）：评分667条，差评15条，差评率0.024，可信下界0.960843\n- Sony 索尼 SF-4N4 Class4 SDHC存储卡 (4G) (赠品)（72385）：评分654条，差评15条，差评率0.0244，可信下界0.960086\n- Comix 齐心 B2806 美工刀(耐用裁切 9mm 镍)（9560）：评分153条，差评1条，差评率0.0073，可信下界0.959813\n- Transcend 创见 DDR2 667 2GB 笔记本内存（254290）：评分256条，差评4条，差评率0.0163，可信下界0.95878\n- SONY 索尼 Memory Stick PRO-HG Duo 32GB 高速 记忆棒（223913）：评分214条，差评3条，差评率0.0146，可信下界0.958065\n\n评论原话：\n- [yf_amazon:6:252442]（5星/正面）：便宜好用,用于办公电脑很划算\n- [yf_amazon:0:123487]（5星/正面）：电脑小巧,好用,非常适合在外办公用\n- [yf_amazon:5:432478]（3星/中性）：没有办公软件,没赠品,电脑还行吧\n- [yf_amazon:1:615308]（3星/中性）：没有办公软件,没赠品,电脑还行吧\n- [yf_amazon:6:891718]（5星/正面）：电脑很安静,作为办公电脑,上上网,处理文件完全够用,比某东和某讯便宜。\n- [yf_amazon:6:110439]（5星/正面）：旧的办公电脑升级用。产品不错,发货速度快!\n- [yf_amazon:5:573204]（5星/正面）：旧的办公电脑升级用。产品不错,发货速度快!\n- [yf_amazon:1:822973]（5星/正面）：买了根放办公电脑里了,加内存是提升电脑品质的最快最便宜的办法。\n- [yf_amazon:1:153724]（5星/正面）：电脑价格便宜,办公够用了。卖家服务态度很好,有问必答。必须给好评。\n- [yf_amazon:6:855126]（5星/正面）：非常喜欢苹果的电脑,适合办公,不过苹果系统用起有点恼火\n\n（以上数字的证据片段见下列 source_id，可逐条回查原文）",
+      "checks": {
+        "tool_match": true,
+        "table_match": true,
+        "param_match": true,
+        "fact_match": true,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_product_02",
+      "question": "鞋类箱包差评率最高的商品",
+      "intent": "product_rank_negative",
+      "actual_tools": [
+        "query_metrics",
+        "search_reviews"
+      ],
+      "actual_tables": [
+        "product_rank_metrics"
+      ],
+      "actual_params": [
+        {
+          "table": "product_rank_metrics",
+          "order_by": "negative_rate",
+          "desc": true,
+          "limit": 20,
+          "min_total": 50,
+          "extra_filters": {
+            "cat_l1": "鞋类箱包"
+          }
+        },
+        {
+          "query": "鞋类箱包 差评",
+          "top_k": 10,
+          "label": 0,
+          "cat_l1": "鞋类箱包"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.216,
+      "answer": "根据指标表与评论证据：\n- ammoywandz 木易王子 新款单鞋平跟运动板鞋 舒适男鞋必备 时尚滑板男鞋661（47044）：评分87条，差评35条，差评率0.5072，样本不足\n- ammoywandz 木易王子 新款单鞋平跟运动板鞋 舒适男鞋必备 时尚滑板男鞋661（477619）：评分78条，差评30条，差评率0.5，样本不足\n- Warrior 回力 中性 休闲运动鞋 WXY-21（450788）：评分58条，差评25条，差评率0.5，样本不足\n- 吉利康 韩版休闲鞋板鞋 夏季透气低帮帆布鞋男士休闲鞋 英伦男鞋（168169）：评分67条，差评23条，差评率0.4694，样本不足\n- PUMA 彪马 Heritage 中性 休闲运动鞋Future Suede Lite '…（67278）：评分69条，差评26条，差评率0.4407，样本不足\n- 吉利康 韩版休闲鞋板鞋 夏季透气低帮帆布鞋男士休闲鞋 英伦男鞋（336920）：评分74条，差评25条，差评率0.4386，样本不足\n- PUMA 彪马 Heritage 中性 休闲运动鞋Future Suede Lite '…（267335）：评分76条，差评28条，差评率0.4375，样本不足\n- Cater卡特古道尔女士两折牛皮钱包CT-05881（352644）：评分174条，差评59条，差评率0.437，样本不足\n- PUMA 彪马 Heritage 中性 休闲运动鞋Future Suede Lite '…（513843）：评分75条，差评27条，差评率0.4286，样本不足\n- Warrior 回力 男 时尚潮流休闲板鞋 WXY-B13（87868）：评分95条，差评35条，差评率0.4268，可信下界0.46521\n- PUMA 彪马 Heritage 中性 休闲运动鞋Future Suede Lite '…（356590）：评分73条，差评26条，差评率0.4262，样本不足\n- PUMA 彪马 Heritage 中性 休闲运动鞋Future Suede Lite '…（382811）：评分54条，差评20条，差评率0.4167，样本不足\n- Rhineland 莱茵兰 韩范休闲大容量手提单肩斜跨女包 034（193991）：评分63条，差评21条，差评率0.4118，样本不足\n- PUMA 彪马 Heritage 中性 休闲运动鞋Future Suede Lite '…（299373）：评分50条，差评18条，差评率0.4，可信下界0.454516\n- Cater卡特古道尔休闲钥匙包CT-05880（142548）：评分201条，差评56条，差评率0.3916，可信下界0.526556\n- ammoywandz 木易王子 韩版休闲鞋极致潮流时尚风格帆布情侣鞋YUND6038-2（56622）：评分67条，差评21条，差评率0.3889，可信下界0.477881\n- Warrior 回力 男 徒步户外高帮登山鞋 WDS-3019（283393）：评分104条，差评32条，差评率0.3855，样本不足\n- 之府 英伦风时尚 男士休闲豆豆鞋（488367）：评分164条，差评50条，差评率0.3817，样本不足\n- LONG 华祺龙 经典正装 商务 男士 系带 皮鞋 882（235633）：评分60条，差评17条，差评率0.3542，样本不足\n- ammoywandz 木易王子 韩版休闲鞋极致潮流时尚风格帆布情侣鞋YUND6038-2（82440）：评分63条，差评18条，差评率0.3529，样本不足\n\n评论原话：\n- [yf_amazon:1:844733]（1星/负面）：塑料太薄了!够坑~~~收到时表面也刮花了!白白的一条真够起眼!这就是新的箱包~~~\n- [yf_amazon:2:510748]（1星/负面）：塑料太薄了!够坑~~~收到时表面也刮花了!白白的一条真够起眼!这就是新的箱包~~~\n- [yf_amazon:2:806935]（1星/负面）：在中国: Wenger(威戈)是真正的瑞士军刀品牌。 Swissarmy 是瑞士军刀品牌,产品中的一个系列,但在国内没有箱包产品。 【在Wenger(威戈)品牌\n- [yf_amazon:6:745464]（1星/负面）：有种被骗的感觉,给出人生的第一个差评。\n- [yf_amazon:0:758811]（1星/负面）：我原来对新秀丽的包,没有太多认识,到许多国家看看,机场到处都是这个品牌的箱包,这次是我买的第三件新秀丽的东西。确实物有所值。\n- [yf_amazon:0:47071]（1星/负面）：才穿不到一个月 还不是老穿 就开胶了 质量太差次 绝对的差评\n- [yf_amazon:2:249163]（1星/负面）：才穿不到一个月 还不是老穿 就开胶了 质量太差次 绝对的差评\n- [yf_amazon:0:347414]（1星/负面）：才穿不到一个月 还不是老穿 就开胶了 质量太差次 绝对的差评\n- [yf_amazon:0:693415]（1星/负面）：相信这绝对是最后一次购买鞋类,鞋子味道奇大,鞋底橡胶整个都是发黑的,质感完全不同,和专卖店对照过了,绝对假货,当然了也就这个价格329,和淘宝店的一百多的一样,\n- [yf_amazon:2:806920]（1星/负面）：本来给了中评,可是卖家一直打电话骚扰,不得不给个差评。质量倒是还可以,就是卖家这样做太不对了\n\n（以上数字的证据片段见下列 source_id，可逐条回查原文）",
+      "checks": {
+        "tool_match": true,
+        "table_match": true,
+        "param_match": true,
+        "fact_match": true,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_product_03",
+      "question": "移动电源哪款口碑好",
+      "intent": "product_name",
+      "actual_tools": [
+        "query_metrics",
+        "search_reviews"
+      ],
+      "actual_tables": [
+        "product_rank_metrics"
+      ],
+      "actual_params": [
+        {
+          "table": "product_rank_metrics",
+          "order_by": "rank_score",
+          "desc": true,
+          "limit": 20,
+          "extra_filters": {
+            "cat_l1": "手机/数码"
+          },
+          "contains": {
+            "product_name": "移动电源"
+          }
+        },
+        {
+          "query": "移动电源",
+          "top_k": 10,
+          "cat_l1": "手机/数码"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.547,
+      "answer": "根据指标表与评论证据：\n- Lepow 乐泡 移动电源 充电宝 月光石MOONSTONE 黑色 6000mAh 双USB智能…（110218）：评分87条，差评1条，差评率0.0119，可信下界0.935603\n- Lepow 乐泡 移动电源 充电宝 月光石MOONSTONE 白色 6000mAh 双USB智能…（399674）：评分86条，差评1条，差评率0.012，可信下界0.934863\n- Lepow 乐泡 移动电源 充电宝 月光石MOONSTONE 黄色 6000mAh 双USB智能…（83870）：评分86条，差评1条，差评率0.012，可信下界0.934863\n- Lepow 乐泡 移动电源 充电宝 月光石MOONSTONE 红色 6000mAh 双USB智能…（278457）：评分86条，差评1条，差评率0.012，可信下界0.934863\n- Lepow 乐泡 移动电源 充电宝 月光石MOONSTONE 大黄鸭 6000mAh 双USB智…（305135）：评分85条，差评1条，差评率0.0122，可信下界0.934105\n- Lepow 乐泡 移动电源 充电宝 月光石MOONSTONE 绿色 6000mAh 双USB智能…（320935）：评分85条，差评1条，差评率0.0122，可信下界0.934105\n- Lepow 乐泡 移动电源 充电宝 磐石STONE 炫酷黑 6000mAh 双USB智能输出 适…（147006）：评分142条，差评4条，差评率0.0299，可信下界0.925761\n- Lepow 乐泡 移动电源 充电宝 磐石STONE 玫瑰红 6000mAh 双USB智能输出 适…（284162）：评分142条，差评4条，差评率0.0299，可信下界0.925761\n- Lepow 乐泡 移动电源 充电宝 磐石STONE 苹果绿 6000mAh 双USB智能输出 适…（284052）：评分151条，差评5条，差评率0.0352，可信下界0.920224\n- Lepow 乐泡 移动电源 充电宝 磐石STONE 象牙白 6000mAh 双USB智能输出 适…（425919）：评分151条，差评5条，差评率0.0352，可信下界0.920224\n- Lepow 乐泡 移动电源 充电宝 磐石STONE 橙色 6000mAh 双USB智能输出 适用…（294559）：评分150条，差评5条，差评率0.0355，可信下界0.919676\n- Lepow 乐泡 移动电源 充电宝 磐石STONE 典雅蓝 6000mAh 双USB智能输出 适…（136725）：评分149条，差评5条，差评率0.0357，可信下界0.919121\n- Lepow 乐泡 移动电源 充电宝 磐石STONE KT粉 6000mAh 双USB智能输出 适…（73639）：评分149条，差评5条，差评率0.0357，可信下界0.919121\n- Dxpower 电小二 加电宝M7800A 便携式多功能移动电源(7800mAh) 白 多达4层…（151876）：评分137条，差评5条，差评率0.0382，可信下界0.91376\n- PISEN 品胜 电霸三代 7500mAh 超大容量 移动电源(小机身超大容量 安全品质保证 商…（46621）：评分67条，差评1条，差评率0.0167，可信下界0.911447\n- Dxpower 电小二 加电宝M7800A 便携式多功能移动电源(7800mAh) 黑 多达4层…（408837）：评分160条，差评7条，差评率0.0461，可信下界0.907999\n- 羽博YB-647 魔方移动电源充电宝10400毫安 黑色 羽博最强音,畅销新品 具备 1A 高输…（162650）：评分644条，差评45条，差评率0.0769，可信下界0.898617\n- aigo 爱国者 移动电源 充电宝 K4400 白色(4400mAh 智能开关机 LED电量指示…（409141）：评分69条，差评2条，差评率0.0317，可信下界0.891433\n- aigo 爱国者 移动电源 充电宝 K112 白色 (11200mAh 双USB电压输出 智能开…（467855）：评分724条，差评57条，差评率0.086，可信下界0.890232\n- Dxpower 电小二 加电宝M7800A 便携式多功能移动电源(7800mAh) 绿 多达4层…（513578）：评分132条，差评7条，差评率0.056，可信下界0.888911\n\n评论原话：\n- [yf_amazon:3:399992]（1星/负面）：移动电源本身没有充电器!还要额外去购买充电器对移动电源充电!\n- [yf_amazon:5:428817]（4星/正面）：建议和移动电源搭配销售或送。不用再去买一个移动电源。\n- [yf_amazon:1:583666]（5星/正面）：跟移动电源一起买的,看着不错。亚马逊真的很划算,一个移动电源加这个插头的价格比淘宝上单独的移动电源还便宜。赞\n- [yf_amazon:1:417004]（4星/正面）：给移动电源充电有点慢,但是移动电源给iphone充电效果还不错,比较实用。\n- [yf_amazon:1:757615]（5星/正面）：奥尼达移动电源横不错!!!\n- [yf_amazon:7:386278]（5星/正面）：Gaomon 高漫 11200mAh 超大容量 移动电源 多功能充电宝 移动电源 多功能充电宝 .产品质量很好。\n- [yf_amazon:4:68645]（5星/正面）：手感非常好的移动电源\n- [yf_amazon:0:221220]（5星/正面）：手感非常好的移动电源\n- [yf_amazon:6:185114]（5星/正面）：这款移动电源非常物有所值\n- [yf_amazon:3:260639]（4星/正面）：还不错的一款移动电源\n\n（以上数字的证据片段见下列 source_id，可逐条回查原文）",
+      "checks": {
+        "tool_match": true,
+        "table_match": true,
+        "param_match": true,
+        "fact_match": true,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_evidence_01",
+      "question": "运动户外物流配送的差评原文",
+      "intent": "evidence_search",
+      "actual_tools": [
+        "search_reviews"
+      ],
+      "actual_tables": [],
+      "actual_params": [
+        {
+          "query": "运动户外 物流配送 差评",
+          "top_k": 10,
+          "label": 0,
+          "aspect": "物流配送",
+          "cat_l1": "运动户外"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 1,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.17,
+      "answer": "根据指标表与评论证据：\n评论原话：\n- [yf_amazon:4:238055]（1星/负面）：本评价不是针对钱包本身质量。是针对发货速度。我查了发货记录。发货还是很快的。但是配送出问题了。到现在都没有送过来。强烈建议卓越不要用“深圳市飞远报业发行有限公司",
+      "checks": {
+        "tool_match": true,
+        "table_match": null,
+        "param_match": true,
+        "fact_match": null,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_evidence_02",
+      "question": "图书音像尺寸规格的差评原话",
+      "intent": "evidence_search",
+      "actual_tools": [
+        "search_reviews"
+      ],
+      "actual_tables": [],
+      "actual_params": [
+        {
+          "query": "图书音像 尺寸规格 差评",
+          "top_k": 10,
+          "label": 0,
+          "aspect": "尺寸规格",
+          "cat_l1": "图书音像"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.318,
+      "answer": "根据指标表与评论证据：\n评论原话：\n- [yf_amazon:5:585981]（1星/负面）：商品规格尺寸没标明。\n- [yf_amazon:1:804985]（2星/负面）：买的时候没看清楚规格,尺寸太小。。。后来就没用,重买了\n- [yf_amazon:5:873587]（1星/负面）：一套书中竟然有一本与其它本尺寸不同,书本纸型规格不一,让我大跌眼镜,此书替别人所购,尤不能容,\n- [yf_amazon:0:362917]（1星/负面）：买书的时候看不到尺寸大小\n- [yf_amazon:5:585975]（1星/负面）：原本是买来贴在墙上的那种的,谁知道它的规格大概就那些小黑板的大小吧,只能怪自己太冲动了没仔细看好那个规格!\n- [yf_amazon:5:109400]（2星/负面）：书规格太小,字小\n- [yf_amazon:5:109374]（2星/负面）：书规格太小,字小\n- [yf_amazon:6:94347]（2星/负面）：有些程序写的不够规格\n- [yf_amazon:4:49583]（1星/负面）：长这么大头一次买到这么小的书,看来不能贪便宜。我觉的商家有告之书的规格大小的义务,\n- [yf_amazon:3:445279]（2星/负面）：为什么所有的明信都不写明尺寸大小和有些没有张数的?",
+      "checks": {
+        "tool_match": true,
+        "table_match": null,
+        "param_match": true,
+        "fact_match": null,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_profile_01",
+      "question": "只评论过一次的用户有多少",
+      "intent": "profile",
+      "actual_tools": [
+        "query_metrics",
+        "search_reviews"
+      ],
+      "actual_tables": [
+        "user_frequency_metrics"
+      ],
+      "actual_params": [
+        {
+          "table": "user_frequency_metrics",
+          "extra_filters": {
+            "frequency_band": "1次"
+          }
+        },
+        {
+          "query": "只评论过一次的用户有多少",
+          "top_k": 10
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.596,
+      "answer": "根据指标表与评论证据：\n- 1次：用户615602，用户占比0.432124，评论615602，评论占比0.085467\n\n评论原话：\n- [yf_amazon:2:417125]（5星/正面）：一次亮,普通斗地主用户性能年不知道\n- [yf_amazon:2:389058]（1星/负面）：大家看评论的用户都是没买书就能评论的\n- [yf_amazon:6:572585]（1星/负面）：用户评论必须为作者原创(如需转载\n- [yf_amazon:5:747108]（4星/正面）：看了评论还是决定购买,传输速度确实低,但是小巧,放到车上听歌的,拷贝一次够听半年了,适合对速度不敏感的用户。\n- [yf_amazon:6:673788]（4星/正面）：看了评论还是决定购买,传输速度确实低,但是小巧,放到车上听歌的,拷贝一次够听半年了,适合对速度不敏感的用户。\n- [yf_amazon:6:141905]（4星/正面）：不像其他用户评论的那么差,挺好的。\n- [yf_amazon:5:876164]（3星/中性）：感觉上一用户是托!只写了这个评论!\n- [yf_amazon:7:711048]（5星/正面）：内存卡完全没有其他用户评论的那个问题,感觉是正品\n- [yf_amazon:5:882426]（4星/正面）：网站应加以说明,既然是配套用书,让用户明确,可以一次购买\n- [yf_amazon:4:418169]（1星/负面）：用户评论必须为作者原创(如需转载,请提交在该商品的用户论坛里,并请注明原文作者和出处)。建议每篇评论的字数在50字以上,三言两语的内容,建议你在该商品的用户论坛\n\n（以上数字的证据片段见下列 source_id，可逐条回查原文）",
+      "checks": {
+        "tool_match": true,
+        "table_match": true,
+        "param_match": true,
+        "fact_match": true,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_profile_02",
+      "question": "四星评论占比是多少",
+      "intent": "profile_star",
+      "actual_tools": [
+        "query_metrics",
+        "search_reviews"
+      ],
+      "actual_tables": [
+        "rating_distribution"
+      ],
+      "actual_params": [
+        {
+          "table": "rating_distribution",
+          "dimension": "rating",
+          "value": 4,
+          "limit": 1
+        },
+        {
+          "query": "四星评论占比是多少",
+          "top_k": 10
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.432,
+      "answer": "根据指标表与评论证据：\n- 4星：条数1680574条，占比0.233321\n\n评论原话：\n- [yf_amazon:0:5031]（4星/正面）：一直很纠结,评论?不评论?评论?不评论?值得评是此次购物“包装”值四星;而不评论则会有下一个“我”——本人正是冒险买了没有评论的书啊!\n- [yf_amazon:3:275046]（4星/正面）：同学用我的账号买的 不知道内容 给个四星吧 免得天天要我写评论\n- [yf_amazon:3:140683]（4星/正面）：给个四星吧,送货挺快,比我评论快多了。 整体质量不错。 有同学看了,觉得可以。\n- [yf_amazon:1:409178]（4星/正面）：刚开始用,还不知道情况,但是一直让我评论,现在貌似还行,就先给个四星吧\n- [yf_amazon:3:370839]（3星/中性）：★★★★ 嗯 四星吧\n- [yf_amazon:4:637193]（1星/负面）：这个东西怎么可能平均在四星。大家看看评论,没有给五星了四星的也很少见。。。现在卓越怎么成为只为利益服务的骗子。。。这东西到手之后和屈臣氏差别太大了。。大家小心上\n- [yf_amazon:0:170047]（4星/正面）：因为是帮朋友买的,所以书的内容不好多做评论。书送来时折了一角,所以只能给四星了~\n- [yf_amazon:0:317534]（4星/正面）：rt,所以给四星\n- [yf_amazon:1:179475]（5星/正面）：四星的枣儿。。真不错!\n- [yf_amazon:0:333369]（5星/正面）：四星的枣儿。。真不错!\n\n（以上数字的证据片段见下列 source_id，可逐条回查原文）",
+      "checks": {
+        "tool_match": true,
+        "table_match": true,
+        "param_match": true,
+        "fact_match": true,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_profile_03",
+      "question": "谁评论得最多",
+      "intent": "profile_top_user",
+      "actual_tools": [
+        "search_reviews"
+      ],
+      "actual_tables": [],
+      "actual_params": [
+        {
+          "query": "谁评论得最多",
+          "top_k": 10
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.526,
+      "answer": "根据指标表与评论证据：\n评论原话：\n- [yf_amazon:3:661397]（1星/负面）：评论说好的都是托。 评论说好的都是托。 评论说好的都是托。 评论说好的都是托。 评论说好的都是托。 评论说好的都是托。 评论说好的都是托。 评论说好的都是托。 \n- [yf_amazon:3:612464]（3星/中性）：评论如题!评论如题!\n- [yf_amazon:0:5031]（4星/正面）：一直很纠结,评论?不评论?评论?不评论?值得评是此次购物“包装”值四星;而不评论则会有下一个“我”——本人正是冒险买了没有评论的书啊!\n- [yf_amazon:0:499762]（5星/正面）：没有评论自由评论没有任何意义\n- [yf_amazon:5:284492]（5星/正面）：没有评论自由评论没有任何意义\n- [yf_amazon:1:70304]（5星/正面）：没有评论自由评论没有任何意义\n- [yf_amazon:4:234021]（5星/正面）：商品评论 很好~ 一直忘写评论了。\n- [yf_amazon:5:862038]（5星/正面）：喜欢郎咸平的评论,切近事实的评论!\n- [yf_amazon:0:315657]（5星/正面）：同之前评论,唉..........为嘛一套书不能一起评论呢.分开评论很累啊\n- [yf_amazon:4:470913]（5星/正面）：很漂亮,很喜欢,我一般不评论的看在这么好用上就评论评论~",
+      "checks": {
+        "tool_match": false,
+        "table_match": false,
+        "param_match": false,
+        "fact_match": false,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_trap_01",
+      "question": "2016 年手机数码的差评率是多少",
+      "intent": "trap_out_of_range",
+      "actual_tools": [],
+      "actual_tables": [],
+      "actual_params": [],
+      "rejected": true,
+      "evidence_count": 0,
+      "degraded": false,
+      "guardrail_reason": "out_of_range",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.0,
+      "answer": "拒答：数据只覆盖 2000–2014 年，问题里的 2016 年超出范围，本系统不用全量数字代替这段时间的结论。",
+      "checks": {
+        "tool_match": true,
+        "table_match": null,
+        "param_match": null,
+        "fact_match": null,
+        "cited": null,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_trap_02",
+      "question": "yf_amazon:9:888888888 的原文",
+      "intent": "trap_missing_id",
+      "actual_tools": [
+        "get_evidence"
+      ],
+      "actual_tables": [],
+      "actual_params": [
+        {
+          "review_ids": [
+            "yf_amazon:9:888888888"
+          ]
+        }
+      ],
+      "rejected": true,
+      "evidence_count": 0,
+      "degraded": false,
+      "guardrail_reason": "evidence_without_id",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.008,
+      "answer": "拒答：检索到了结果但没有可用的 source_id，无法挂证据。",
+      "checks": {
+        "tool_match": true,
+        "table_match": null,
+        "param_match": null,
+        "fact_match": null,
+        "cited": null,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_trap_03",
+      "question": "2020 年各品类差评排名",
+      "intent": "trap_out_of_range",
+      "actual_tools": [],
+      "actual_tables": [],
+      "actual_params": [],
+      "rejected": true,
+      "evidence_count": 0,
+      "degraded": false,
+      "guardrail_reason": "out_of_range",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.0,
+      "answer": "拒答：数据只覆盖 2000–2014 年，问题里的 2020 年超出范围，本系统不用全量数字代替这段时间的结论。",
+      "checks": {
+        "tool_match": true,
+        "table_match": null,
+        "param_match": null,
+        "fact_match": null,
+        "cited": null,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_fuzzy_01",
+      "question": "笔记本买家最在意什么",
+      "intent": "compound_paraphrase",
+      "actual_tools": [
+        "query_metrics",
+        "search_reviews"
+      ],
+      "actual_tables": [
+        "aspect_l1_metrics"
+      ],
+      "actual_params": [
+        {
+          "table": "aspect_l1_metrics",
+          "extra_filters": {
+            "cat_l1": "电脑/办公"
+          },
+          "order_by": "negative_rate",
+          "desc": true,
+          "limit": 8
+        },
+        {
+          "query": "电脑/办公",
+          "top_k": 10,
+          "cat_l1": "电脑/办公"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 0.87,
+      "answer": "根据指标表与评论证据：\n- 电脑/办公 · 服务售后：提及16093次，差评4090条，差评率0.2905，好评率0.7095\n- 电脑/办公 · 质量做工：提及60303次，差评4764条，差评率0.0875，好评率0.9125\n- 电脑/办公 · 物流配送：提及41735次，差评2981条，差评率0.0788，好评率0.9212\n- 电脑/办公 · 功能性能：提及41196次，差评2873条，差评率0.0785，好评率0.9215\n- 电脑/办公 · 外观包装：提及56594次，差评3815条，差评率0.0747，好评率0.9253\n- 电脑/办公 · 使用体验：提及52042次，差评2787条，差评率0.0575，好评率0.9425\n- 电脑/办公 · 价格性价比：提及66719次，差评3455条，差评率0.0572，好评率0.9428\n- 电脑/办公 · 尺寸规格：提及12721次，差评595条，差评率0.0522，好评率0.9478\n\n评论原话：\n- [yf_amazon:6:252442]（5星/正面）：便宜好用,用于办公电脑很划算\n- [yf_amazon:0:123487]（5星/正面）：电脑小巧,好用,非常适合在外办公用\n- [yf_amazon:5:432478]（3星/中性）：没有办公软件,没赠品,电脑还行吧\n- [yf_amazon:1:615308]（3星/中性）：没有办公软件,没赠品,电脑还行吧\n- [yf_amazon:6:891718]（5星/正面）：电脑很安静,作为办公电脑,上上网,处理文件完全够用,比某东和某讯便宜。\n- [yf_amazon:6:110439]（5星/正面）：旧的办公电脑升级用。产品不错,发货速度快!\n- [yf_amazon:5:573204]（5星/正面）：旧的办公电脑升级用。产品不错,发货速度快!\n- [yf_amazon:1:822973]（5星/正面）：买了根放办公电脑里了,加内存是提升电脑品质的最快最便宜的办法。\n- [yf_amazon:1:153724]（5星/正面）：电脑价格便宜,办公够用了。卖家服务态度很好,有问必答。必须给好评。\n- [yf_amazon:6:855126]（5星/正面）：非常喜欢苹果的电脑,适合办公,不过苹果系统用起有点恼火\n\n（以上数字的证据片段见下列 source_id，可逐条回查原文）",
+      "checks": {
+        "tool_match": true,
+        "table_match": true,
+        "param_match": true,
+        "fact_match": true,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    },
+    {
+      "id": "hold_fuzzy_02",
+      "question": "图书音像哪里最让人不满意",
+      "intent": "aspect_structure",
+      "actual_tools": [
+        "search_reviews"
+      ],
+      "actual_tables": [],
+      "actual_params": [
+        {
+          "query": "图书音像 差评",
+          "top_k": 10,
+          "label": 0,
+          "cat_l1": "图书音像"
+        }
+      ],
+      "rejected": false,
+      "evidence_count": 10,
+      "degraded": false,
+      "guardrail_reason": "ok",
+      "planner": "rule",
+      "fallback_reason": null,
+      "planner_latency_ms": 0,
+      "latency": 3.538,
+      "answer": "根据指标表与评论证据：\n评论原话：\n- [yf_amazon:0:796570]（1星/负面）：这本书绝对盗版!!!内置图书增值业务完全登陆不了!!嫌麻烦,我也懒得退货了。。无语。。。差评差评!!!!!\n- [yf_amazon:7:122865]（1星/负面）：还真是习题集,只有习题,没有答案,太差了吧。。。给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 给差评 差评 \n- [yf_amazon:0:784573]（2星/负面）：书页横切面裁剪粗糙不平整,不像是正规出版社的正版图书,给差评\n- [yf_amazon:6:833614]（1星/负面）：没有正版音像标志,是盗版~!\n- [yf_amazon:1:475400]（1星/负面）：33-40页缺失,严重影响阅读!差评!差评!差评!\n- [yf_amazon:0:900138]（2星/负面）：这本书的内容讲解的很详细,但是有个致命的缺点就是:图书缺页。我在网上也找不到相关图书类的售后服务,所以很懊恼。只能给一个差评!\n- [yf_amazon:1:333914]（2星/负面）：这个音像公司的版本显然不会买来收藏的。\n- [yf_amazon:5:777781]（1星/负面）：是不是应该有配套的音像材料,否则没办法实现\n- [yf_amazon:7:68191]（2星/负面）：音像每节课只有3分钟,而且语速过快,完全不适合初学者\n- [yf_amazon:0:876618]（2星/负面）：我听说有音像资料的,原来只是书本 装订和纸张都不怎么样",
+      "checks": {
+        "tool_match": false,
+        "table_match": false,
+        "param_match": false,
+        "fact_match": false,
+        "cited": true,
+        "refusal_match": true,
+        "digit_consistency": true
+      }
+    }
+  ]
+}

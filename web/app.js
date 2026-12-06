@@ -22,6 +22,8 @@ const ROLE_CONTRACT = {
     lead: '挑商品：先找差评少的款，再点开原话确认大家踩的是什么坑。',
     hint: '建议路径：04 商品排名 → 03 评论原文。先看哪款口碑稳，再看差评具体骂什么。',
     steps: ['product', 'evidence'],
+    answerOrder: 'evidence_first',
+    read: '先看原话，再看整体比例：比例说明面上有多大，原话说明具体踩了什么坑。',
     samples: ['手机/数码的差评集中在哪些方面', '服务售后的差评原文', '各一级类目的差评率排名'],
   },
   merchant: {
@@ -32,6 +34,8 @@ const ROLE_CONTRACT = {
     lead: '看经营：先定位哪个类目口碑偏弱，再看买家最在意哪几个方面。',
     hint: '建议路径：01 品类概览 → 02 方面结构。先找问题集中的类目，再定位该改哪个环节。',
     steps: ['cat', 'aspect'],
+    answerOrder: 'metrics_first',
+    read: '先看指标与分母：提及次数是该方面的样本量，95% 区间是估计的波动范围；再看原话定位具体环节。',
     samples: ['手机/数码的差评集中在哪些方面', '各一级类目的差评率排名', '各一级类目的差评集中在哪些方面'],
   },
   manufacturer: {
@@ -42,6 +46,8 @@ const ROLE_CONTRACT = {
     lead: '改产品：先按方面看被吐槽最多的点，再逐条对照差评原话。',
     hint: '建议路径：02 方面结构 → 03 评论原文。先看哪方面失分，再回到原话找具体问题描述。',
     steps: ['aspect', 'evidence'],
+    answerOrder: 'metrics_first',
+    read: '先按方面指标定位环节，再逐条读原话；评论是线索，不能直接证明因果。',
     samples: ['服务售后的差评原文', '手机/数码的差评集中在哪些方面', '尺寸规格的差评原文'],
   },
 };
@@ -526,7 +532,7 @@ async function showEvidence(sid) {
   $('drawerMeta').textContent = sid;
   $('drawerInfo').innerHTML = '';
   $('drawerBody').textContent = '正在调取…';
-  $('overlay').style.display = '';
+  openDrawer();
   try {
     const d = await api('/api/evidence?source_id=' + encodeURIComponent(sid));
     const e = d.evidence;
@@ -545,7 +551,35 @@ async function showEvidence(sid) {
     $('drawerBody').textContent = '原文调取失败：' + err.message;
   }
 }
-function closeDrawer() { $('overlay').style.display = 'none'; }
+let drawerLastFocus = null;
+function openDrawer() {
+  const ov = $('overlay');
+  if (!ov) return;
+  if (!drawerLastFocus) drawerLastFocus = document.activeElement;
+  ov.style.display = '';
+  const close = ov.querySelector('.drawer-close');
+  if (close) close.focus({ preventScroll: true });
+}
+function closeDrawer() {
+  const ov = $('overlay');
+  if (!ov) return;
+  ov.style.display = 'none';
+  if (drawerLastFocus && drawerLastFocus.focus) drawerLastFocus.focus({ preventScroll: true });
+  drawerLastFocus = null;
+}
+/* 抽屉打开时 Tab 在抽屉内循环，Esc 由全局键盘监听关闭 */
+function trapDrawerTab(e) {
+  const ov = $('overlay');
+  if (!ov || ov.style.display === 'none') return;
+  if (e.key === 'Escape') { e.preventDefault(); closeDrawer(); return; }
+  if (e.key !== 'Tab') return;
+  const items = Array.from(ov.querySelectorAll('button, [href], [tabindex]:not([tabindex="-1"])'))
+    .filter(el => !el.disabled && el.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0], last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
 
 /* ---------- ④ 商品排名 ---------- */
 async function getProducts(cat) {
@@ -583,6 +617,14 @@ async function selectProductStage(cat) {
 const _tables = new WeakMap(); // table -> {rows:[{html,cells,sortVals}], page, size, q, sortIdx, sortDir}
 function enhanceTable(table, opt) {
   if (!table || !table.tHead) return;
+  // 无障碍：屏幕阅读器需要表格标题与列范围；标题视觉隐藏，不影响版式
+  if (!table.caption) {
+    const cap = document.createElement('caption');
+    cap.className = 'sr-only';
+    cap.textContent = (opt && opt.name) || table.dataset.csvName || '数据表';
+    table.insertBefore(cap, table.firstChild);
+  }
+  Array.from(table.tHead.rows[0].cells).forEach(th => { th.scope = 'col'; });
   const size = (opt && opt.pageSize) || 10;
   const headerRow = table.tHead.rows[0];
   const heads = Array.from(headerRow.cells);
@@ -817,19 +859,27 @@ function rateText(v, digits = 1) {
 }
 
 /* 指标表按表结构渲染列，避免把整段中文再贴一遍 */
-function metricTable(block) {
+function metricTable(block, role) {
   const rows = (block.rows || []).slice(0, 6);
   const table = block.table;
+  // 商家视角多给一列 95% 区间：同一份数据，不新增数字，只是把库里已有的 Wilson 字段露出来
+  const showCi = role === 'merchant';
   let head, body;
   if (table === 'aspect_l1_metrics') {
-    head = '<th>评价方面</th><th class="num">差评率</th><th class="num">提及次数</th><th class="num">好评率</th>';
+    head = '<th>评价方面</th><th class="num">差评率</th>' +
+      (showCi ? '<th class="num">95% 区间</th>' : '') +
+      '<th class="num">提及次数</th><th class="num">好评率</th>';
     body = rows.map((r, i) => `<tr><td>${esc(r.aspect)}</td><td class="num${i === 0 ? ' hot' : ''}">${rateText(r.negative_rate)}</td>` +
+      (showCi ? `<td class="num ci">${ciText(r.wilson_lower, r.wilson_upper)}</td>` : '') +
       `<td class="num">${num(r.mentions)}</td><td class="num">${rateText(r.positive_rate)}</td></tr>`).join('');
   } else if (table === 'category_l1_metrics') {
-    head = '<th>一级类目</th><th class="num">差评率</th><th class="num">评分条数</th><th class="num">差评数</th>';
+    head = '<th>一级类目</th><th class="num">差评率</th>' +
+      (showCi ? '<th class="num">95% 区间</th>' : '') +
+      '<th class="num">评分条数</th><th class="num">差评数</th>';
     body = rows.map((r, i) => {
       const neg = r.positive_rate == null ? null : 1 - Number(r.positive_rate);
       return `<tr><td>${esc(r.cat_l1 || '—')}</td><td class="num${i === 0 ? ' hot' : ''}">${rateText(neg)}</td>` +
+        (showCi ? `<td class="num ci">${ciText(r.wilson_lower, r.wilson_upper)}</td>` : '') +
         `<td class="num">${num(r.total)}</td><td class="num">${num(r.negative)}</td></tr>`;
     }).join('');
   } else if (table === 'product_rank_metrics') {
@@ -845,36 +895,43 @@ function metricTable(block) {
   }
   const note = table === 'category_l1_metrics'
     ? '<div class="ans-note">差评率按好评率互补口径换算，口径与指标表一致。</div>' : '';
-  return `<table class="ans-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>` + note;
+  head = head.replace(/<th/g, '<th scope="col"');
+  return `<table class="ans-table"><caption class="sr-only">${esc(TABLE_NAME[table] || table)}</caption>` +
+    `<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>` + note;
 }
 
-/* 回答拆成「指标数据 / 评论证据」两段：指标来自接口结构化字段，原话逐条挂编号 */
+/* 回答拆成「指标数据 / 评论证据」两段：指标来自接口结构化字段，原话逐条挂编号。
+   身份只调顺序与读法：消费者先原话后指标，商家/厂家先指标后原话；数字与编号不变。 */
 function renderAnswer(d) {
   const text = d.answer || '';
   const metrics = d.metrics || [];
   if (text.startsWith('拒答')) {
     return '<div class="ans-reject">' + esc(text.replace(/^拒答：/, '')) + '</div>';
   }
+  const roleKey = ROLE_CONTRACT[d.role] ? d.role : state.role;
+  const cfg = ROLE_CONTRACT[roleKey];
   const cut = text.indexOf('评论原话：');
   const metricText = (cut >= 0 ? text.slice(0, cut) : text).trim();
   const quoteText = cut >= 0 ? text.slice(cut + '评论原话：'.length).trim() : '';
 
-  let h = '';
-
+  let degradeHtml = '';
   // 降级回答必须显式标出来，不能看起来和「有原文证据」的回答一样
   if (d.degraded) {
-    h += '<div class="ans-degrade"><b>降级输出：仅有指标，没有可回查的原文编号。</b>' +
+    degradeHtml = '<div class="ans-degrade"><b>降级输出：仅有指标，没有可回查的原文编号。</b>' +
       '下面的数字来自指标表，但本轮没有检索到可挂 source_id 的评论原文，' +
       '请按「指标口径」引用，不要当作带证据的结论。</div>';
   }
 
+  let metricHtml = '';
   if (metrics.length) {
     metrics.forEach(b => {
-      h += '<section class="ans-section"><div class="ans-title">' +
+      metricHtml += '<section class="ans-section"><div class="ans-title">' +
         `<span><b>指标数据 · ${esc(TABLE_NAME[b.table] || b.table)}</b></span>` +
-        `<span>共 ${(b.rows || []).length} 项</span></div>` + metricTable(b) + '</section>';
+        `<span>共 ${(b.rows || []).length} 项</span></div>` + metricTable(b, roleKey) + '</section>';
     });
-  } else {
+  }
+  let textHtml = '';
+  if (!metrics.length) {
     const roleHeaders = ['根据指标表与评论证据：',
       '以下是与问题相关的评论数据与原文证据（供避坑参考）：',
       '以下是相关指标数据与原文证据（供问题定位与优先级判断）：',
@@ -886,32 +943,68 @@ function renderAnswer(d) {
                    !s.startsWith('（本回答仅含指标') &&
                    !s.startsWith('（本数据') && !s.startsWith('（以下为'));
     if (lines.length) {
-      h += '<section class="ans-section"><div class="ans-title"><span><b>回答</b></span>' +
+      textHtml = '<section class="ans-section"><div class="ans-title"><span><b>回答</b></span>' +
         '<span>未关联指标表</span></div><div class="ans-text">' +
         lines.map(s => '<p>' + fmtText(s) + '</p>').join('') + '</div></section>';
     }
   }
 
+  let evidenceHtml = '';
   if (cut >= 0) {
     const ids = [];
     quoteText.split('\n').map(s => s.trim()).filter(Boolean).forEach(line => {
       const m = line.match(/^[-•]?\s*\[(yf_amazon:\d+:\d+)\]/);
       if (m) ids.push(m[1]);
     });
-    h += '<section class="ans-section"><div class="ans-title">' +
+    evidenceHtml = '<section class="ans-section"><div class="ans-title">' +
       '<span><b>评论证据</b></span><span>' +
       (ids.length ? '共 ' + ids.length + ' 条 · 可回查' : '未检索到原文') +
       '</span></div>';
-    h += ids.length
+    evidenceHtml += ids.length
       ? '<div class="chips">' + ids.slice(0, 6).map(id =>
-          `<span class="chip" onclick="showEvidence('${esc(id)}')">${esc(id)}</span>`).join('') +
+          `<span class="chip" role="button" tabindex="0" onclick="showEvidence('${esc(id)}')"` +
+          ` onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">${esc(id)}</span>`).join('') +
         (ids.length > 6 ? `<span class="chips-more">另 ${ids.length - 6} 条</span>` : '') + '</div>'
       : '<div class="ans-text"><p>未检索到评论原文。</p></div>';
-    h += '</section>';
+    evidenceHtml += '</section>';
   }
 
-  if (!h) h = '<section class="ans-section"><div class="ans-text"><p>' + fmtText(text) + '</p></div></section>';
+  const readHtml = cfg.read ? '<div class="ans-read">' + esc(cfg.read) + '</div>' : '';
+  const main = cfg.answerOrder === 'evidence_first'
+    ? evidenceHtml + metricHtml + textHtml
+    : metricHtml + textHtml + evidenceHtml;
+  const h = degradeHtml + readHtml + main;
+  if (!h) return '<section class="ans-section"><div class="ans-text"><p>' + fmtText(text) + '</p></div></section>';
   return h;
+}
+
+function roleNextStep(role, d) {
+  const tables = (d.metrics || []).map(b => b.table);
+  if (role === 'consumer') {
+    if (state.cat) {
+      return { stage: 'product',
+               label: tables.includes('product_rank_metrics')
+                 ? '去 04 商品排名，点开榜上商品的差评原文 →'
+                 : '去 04 商品排名，先看该品类哪款口碑稳 →' };
+    }
+    return { stage: 'cat', label: '先选一个品类，再看该品类的商品排名 →' };
+  }
+  if (role === 'merchant') {
+    if (state.cat) {
+      return { stage: 'aspect',
+               label: tables.includes('aspect_l1_metrics')
+                 ? '看该品类的方面结构与分母，定位该改哪个环节 →'
+                 : '看该品类的方面结构，定位该改哪个环节 →' };
+    }
+    return { stage: 'cat', label: '先看一级类目差评率排名，找问题集中的类目 →' };
+  }
+  if (state.cat && state.aspect) {
+    return { stage: 'evidence', label: '逐条看该方面的差评原话，核对具体问题 →' };
+  }
+  if (state.cat) {
+    return { stage: 'aspect', label: '先选一个方面，再看该方面的差评原话 →' };
+  }
+  return { stage: 'cat', label: '先选品类与方面，再看原话 →' };
 }
 
 function pushAgent(d) {
@@ -925,6 +1018,13 @@ function pushAgent(d) {
   let h = '<div class="msg-head"><span>指标问答 · ' + esc(roleLabel) + '视角</span><span>' +
     (d.elapsed != null ? d.elapsed + ' 秒' : '') + '</span></div><div class="msg-body">';
   h += renderAnswer(d);
+
+  // 回答后的下一步：只跳现有阶段、沿用当前筛选，不新增取数；放在执行轨迹之前，先给行动再看细节
+  const next = d.rejected ? null : roleNextStep(roleKey, d);
+  if (next) {
+    h += '<button class="ans-next" type="button" onclick="goStage(\'' + next.stage + '\')">' +
+      esc(next.label) + '</button>';
+  }
 
   const calls = d.tool_calls || [];
   if (calls.length) {
@@ -1107,6 +1207,7 @@ window.addEventListener('load', () => {
   }
 
   window.addEventListener('resize', () => { if (catChart) catChart.resize(); });
+  document.addEventListener('keydown', trapDrawerTab);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       closeDrawer();

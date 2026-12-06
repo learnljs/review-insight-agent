@@ -113,7 +113,7 @@ function showEvidenceGroup(group) {
       '</article>'
     ).join('');
   }
-  document.getElementById('overlay').style.display = '';
+  openDrawer();
 }
 
 const KC = {

@@ -194,10 +194,10 @@
 </div>
 
 <div class="overlay" id="overlay" style="display:none" onclick="if(event.target===this)closeDrawer()">
-  <aside class="drawer" role="dialog" aria-label="评论原文">
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" tabindex="-1">
     <div class="drawer-head">
       <div>
-        <h3>评论原文</h3>
+        <h3 id="drawerTitle">评论原文</h3>
         <p id="drawerMeta"></p>
       </div>
       <button class="drawer-close" onclick="closeDrawer()">关闭</button>

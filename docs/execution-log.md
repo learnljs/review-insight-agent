@@ -2190,3 +2190,72 @@ check_local_paths.py              → 0 命中
 - 没有重跑 50 题评测、12 题协议、消融：本轮只改前端、身份模板与测试，不经过规划器/工具；`eval_v2.*` 仍是 12:58 的落盘结果。
 - 没有改「三套 Agent」：那会让同一问题按身份走不同工具/过滤，数字随身份变，违反「数字只有一个来源」。要加深只能做「身份专属的下一步动作 / 问题边界」，不碰取数。
 - 身份层仍无真实 LLM 版本：没有 key，「按身份改语气」只验证了模板层，未验证模型效果。
+
+---
+
+## T22 收尾二 · 身份行为层、独立评测集与无障碍（2026-12-06 15:00 起）
+
+用户指令：接受「身份三个钩子 + 20 题独立集 + 真实 LLM + 检索重建 + 无障碍 + 手机端」六条建议，要求「一次性给我修改了吧」，并把身份定位写成「同一套 Agent 的身份视角层」。
+
+**做了什么**
+
+1. **身份行为层（不碰指标）**
+   - `src/agent/run_agent.py`：`ROLE_CONFIG` 增加 `order`（消费者 `evidence_first`，商家/厂家 `metrics_first`）；新增 `ROLE_SCOPE` / `detect_role_scope()`，在规划器之前拦截「推荐我买 / 该进什么货 / 是不是因果」三类越界问法，trace 记 `guardrail_reason=role_scope`，不调用任何工具。`role=None` 永不命中，评测与默认路径不变。
+   - `src/agent/guardrail.py`：`build_answer()` 按 `order` 只重排段落，不改任何数字/编号；默认 `None` 仍是 `metrics_first`。
+   - `web/app.js`：`ROLE_CONTRACT` 增加 `answerOrder / read`；`renderAnswer()` 按身份排「证据/指标」并显示读法条；`metricTable(block, role)` 给商家多一列已入库的 95% 区间；`roleNextStep()` 在回答后给一个只用现有筛选的下一步按钮（消费者商品排名、商家方面结构、厂家原文），放在执行轨迹之前，不新增取数。
+   - `tests/test_role_contract.py` 扩到 10 条：开头不同、正文/数字相同、消费者原话在前、越界拒答、正常数据问题不误拦、默认 role 不命中、模板无数字。
+
+2. **20 题独立集**
+   - 新增 `tests/eval/questions_holdout.jsonl`（品类 3、方面 4、商品 3、原文 2、画像 3、陷阱 3、模糊 2），6 题故意改口语写法。
+   - `scripts/run_eval_v2.py` 增加 `--tag`（产物 `eval_v2_holdout.*`），题库路径写进 summary 时改为实际传入文件。
+   - `tests/eval/README.md` 写明冻结纪律：跑完不拿它调规划器、不改题、不删失败题，修完另写第三套题验收。
+   - 结果：全项通过 14/20；工具 16/20、表 10/15、参数 10/16、事实 10/15、引用 17/17、拒答 20/20、一致性 20/20、陷阱 3/3、降级 0。失败题：`hold_rank_01`（差评多吗）、`hold_rank_02`（评论最多）、`hold_aspect_01`（被吐槽什么）、`hold_aspect_03`（包装）、`hold_profile_03`（谁评论得最多）、`hold_fuzzy_02`（哪里最让人不满意）——全是口语改写，不是数字层错。
+   - **没有拿这 6 题去改规划器**，否则独立集又变成回归集；留给后续任务。
+
+3. **无障碍与手机端**
+   - 身份浮层：Esc / 遮罩关闭、焦点进对话框、Tab 在浮层内循环、关闭回焦；`aria-labelledby/aria-describedby`。
+   - 评论抽屉：`openDrawer()/closeDrawer()` 统一入口、焦点陷阱、Esc、关闭回焦；证据编号 chips 改成可 Tab 聚焦的 `role=button` + Enter/Space；`enhanceTable()` 统一补 `caption` 与 `th scope=col`。
+   - 手机 390×844：02 方面表只留主列（方面/差评率/提及次数），表格不再横向溢出（实测 table 328 = wrap 328）；04 洞察页内导航单行横滑（高 42px），顶栏 64px、导航 top 66px 不重叠。
+   - 截图脚本 `scripts/capture_screenshots.py` 重拍 6 张；05 换成消费者视角（原话在前 + 读法条 + 下一步按钮）。
+
+4. **真实 LLM：未验证**
+   - 环境没有 `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`，`--planner llm` 只能验证无 key 回落。报告继续写「未验证模型效果」，不把回落等价当模型效果。
+
+5. **检索重建：评估后不做**
+   - 原计划把方面词典加进 jieba 用户词典并重建 2.2GB 索引。实读 `retrieval_eval.md` 第 109 行确认：90.5% 的剩余缺口是方面名里不在词典中的词（使用/规格）不被 `aspect_hit_rate` 计数，不是索引切词；实测 `jieba.cut`/`cut_for_search` 都把「不好用」切成「不好/用」，也切不出「好用」。重建成本高、收益不成立，继续如实披露 90.5%。
+
+**跑过的命令与输出**
+
+```
+pytest --tb=no -q                                  → 224 passed（72×3 + 8）
+py scripts/run_eval_v2.py --planner rule           → 50 题：48/48、33/33、32/32、32/32、
+                                                      45/45、47/47、48/48、6/6，降级 0，
+                                                      23.5–102 s（负载不同），平均 0.49–2.13 s，不作结论
+py scripts/run_eval_v2.py --planner rule \
+  --questions tests/eval/questions_holdout.jsonl --tag holdout
+                                                   → 20 题：全项通过 14/20；16/20、10/15、10/16、10/15、
+                                                      17/17、20/20、20/20、3/3，约 5–12 s（随负载浮动）
+py scripts/check_page_literals.py                  → 0 命中（扫描 3 个源码文件）
+py scripts/check_local_paths.py                    → 0 命中
+py scripts/build_standalone_page.py                → web/index.html 1153 KB，node --check 通过
+py scripts/capture_screenshots.py                  → 6 张，1440×1000，浏览器无 pageerror
+```
+
+浏览器实测：
+
+```
+身份浮层 Esc 关闭：True；焦点 role-gate-card → 关闭回 roleChip
+Tab 循环：role-gate-item ×3 → gate-skip → role-gate-item（不出浮层）
+抽屉：焦点 drawer-close；Tab 3 次仍在 overlay 内；Esc 关闭后回 chip
+吸顶：headerBottom 68.19 / navTop 70（不重叠）
+手机：header 64 / navTop 66 / navH 42；02 表 328 = 容器 328
+身份行为：consumer 证据在前、merchant 指标在前且表头含「95% 区间」、
+          consumer「推荐我买一款手机」拒答且无下一步按钮
+```
+
+**没做 / 注意**
+
+- 50 题回归集仍 48/48，但**不能拿它当泛化准确率**；20 题独立集全项通过 14/20（工具 16/20）才是更接近真实的读数，两组必须一起写。
+- `role_scope` 只拦明确的推荐/选品/因果问法；「酸奶机值得买吗」「为什么差评多」仍照常给数据，避免把正常数据问题误拒。
+- 身份下一步按钮只跳现有阶段（`goStage`），不按单品拉原文；真正的「这款商品的差评原文」需要给 `search_reviews` 加 `product_id` 过滤，留给后续。
+- 检索全量重建未做；无障碍只覆盖身份浮层、评论抽屉与表格，键盘可达性还没有做全站审查。

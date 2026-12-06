@@ -85,6 +85,9 @@ async def capture(base_url: str, out_dir: Path) -> list[str]:
         await page.wait_for_selector(".msg.agent", timeout=90000)
         await page.wait_for_timeout(800)
         await page.evaluate("window.scrollTo(0, 0)")
+        # 回答区自己有滚动条：回到顶部，标题、读法条和下一步按钮才能同屏
+        await page.evaluate("document.getElementById('chat').scrollTop = 0")
+        await page.wait_for_timeout(300)
         await page.screenshot(path=str(out_dir / "05-ask.png"))
         written.append("05-ask.png")
 

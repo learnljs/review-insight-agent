@@ -8,9 +8,10 @@ import re
 import unittest
 
 from src.agent.guardrail import build_answer
-from src.agent.run_agent import ROLE_CONFIG, VALID_ROLES
+from src.agent.run_agent import ROLE_CONFIG, VALID_ROLES, detect_role_scope
 
-PARTS = ["- 手机/数码：差评率 12.0%（共 123,456 条评分）"]
+PARTS = ["- 手机/数码：差评率 12.0%（共 123,456 条评分）",
+         "评论原话：\n- [yf_amazon:4:1]（5星/正面）：不错"]
 METRIC_RESULTS = [{"table": "aspect_l1_metrics",
                    "rows": [{"aspect": "服务售后", "negative_rate": 0.367}]}]
 EVIDENCE_IDS = ["yf_amazon:4:1"]
@@ -42,12 +43,20 @@ class TestRoleContract(unittest.TestCase):
 
     def test_header_differs_body_and_numbers_do_not(self):
         headers = {ROLE_CONFIG[r]["header"] for r in VALID_ROLES}
-        bodies = {_body(r) for r in VALID_ROLES}
         self.assertEqual(len(headers), 3, "三种身份的开头定位必须不同")
-        self.assertEqual(len(bodies), 1, "正文（数字与证据）必须逐字相同")
-        body = bodies.pop()
+        # 身份可以调段落顺序（消费者原话在前），但段落集合、数字与证据必须相同
+        paragraphs = {tuple(sorted(p for p in _body(r).split("\n\n") if p.strip()))
+                      for r in VALID_ROLES}
+        self.assertEqual(len(paragraphs), 1, "段落内容（数字与证据）必须相同")
+        body = "\n\n".join(paragraphs.pop())
         self.assertIn("123,456", body)
         self.assertIn("source_id", body)
+
+    def test_consumer_puts_evidence_first_merchant_metrics_first(self):
+        consumer = _body("consumer").split("\n\n")
+        merchant = _body("merchant").split("\n\n")
+        self.assertTrue(consumer[0].startswith("评论原话："))
+        self.assertFalse(merchant[0].startswith("评论原话："))
 
     def test_note_differs_and_carries_the_disclaimer(self):
         for role in VALID_ROLES:
@@ -65,6 +74,37 @@ class TestRoleContract(unittest.TestCase):
         default = _build(None)
         self.assertTrue(default.startswith("根据指标表与评论证据："))
         self.assertNotIn("不构成购买建议", default)
+
+    def test_role_scope_hits_recommendation_stocking_and_causality(self):
+        cases = {
+            "consumer": ["推荐我买一款手机", "帮我选个吹风机", "手机买哪款好"],
+            "merchant": ["我该进什么货", "下季度选品怎么做", "备货选什么"],
+            "manufacturer": ["是不是质量差导致退货", "差评是因为价格吗", "这算因果吗"],
+        }
+        for role, questions in cases.items():
+            for q in questions:
+                with self.subTest(role=role, question=q):
+                    reply = detect_role_scope(role, q)
+                    self.assertIsNotNone(reply)
+                    self.assertTrue(reply.startswith("拒答："))
+
+    def test_role_scope_does_not_block_data_questions(self):
+        for role in VALID_ROLES:
+            for q in ("酸奶机值得买吗", "手机/数码的差评集中在哪些方面",
+                      "为什么差评多", "哪个品类差评最多", "服务售后的差评原文"):
+                with self.subTest(role=role, question=q):
+                    self.assertIsNone(detect_role_scope(role, q))
+
+    def test_role_scope_never_applies_without_role(self):
+        for q in ("推荐我买一款手机", "我该进什么货", "是不是质量差导致退货"):
+            self.assertIsNone(detect_role_scope(None, q))
+
+    def test_role_scope_reply_has_no_digits(self):
+        for role in VALID_ROLES:
+            reply = detect_role_scope(role, {
+                "consumer": "推荐我买一款手机", "merchant": "我该进什么货",
+                "manufacturer": "是不是质量差导致退货"}[role])
+            self.assertIsNone(re.search(r"\d", reply))
 
 
 if __name__ == "__main__":

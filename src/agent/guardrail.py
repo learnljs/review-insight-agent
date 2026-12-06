@@ -143,9 +143,18 @@ def check_boundary_refusal(answer: str) -> dict:
 
 
 def build_answer(parts, role_cfg, metric_results, evidence_ids, guardrail_enabled) -> str:
-    """按固定模板拼答案（与改造前逐字一致）。"""
+    """按固定模板拼答案（与改造前逐字一致）。
+
+    role_cfg 可带 order：evidence_first 时把「评论原话」段挪到指标段之前。
+    只改段落顺序，不改任何一条数字或编号；role=None 时保持原顺序。
+    """
+    ordered = list(parts)
+    if role_cfg.get("order") == "evidence_first" and len(ordered) > 1:
+        evidence = [p for p in ordered if p.startswith("评论原话：")]
+        metrics = [p for p in ordered if not p.startswith("评论原话：")]
+        ordered = evidence + metrics
     header = role_cfg["header"] + "\n"
-    answer = header + "\n\n".join(parts)
+    answer = header + "\n\n".join(ordered)
     if guardrail_enabled and metric_results and evidence_ids:
         answer += "\n\n" + CITATION_LINE
     if role_cfg["note"]:
