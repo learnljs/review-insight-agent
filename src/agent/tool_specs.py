@@ -23,6 +23,7 @@ TOOL_SPECS = [
             "desc": "是否降序",
             "limit": "1-100",
             "extra_filters": "附加等值过滤",
+            "min_total": "可选，total 下限（1-1000000 的整数）。只用于商品差评榜，挡小样本刷榜",
         },
     },
     {
@@ -88,6 +89,10 @@ OPENAI_TOOLS = [
                         "description": "附加等值过滤，如 {\"cat_l1\": \"手机/数码\"}",
                         "additionalProperties": {"type": "string"},
                     },
+                    "min_total": {"type": "integer", "minimum": 1, "maximum": 1000000,
+                                  "description": "可选：只要 total 不低于该值的行。只用于商品差评榜"
+                                                 "（negative_rate 排序）的样本门槛，避免「1 条评分、"
+                                                 "差评率 1.0」的小样本刷榜；口碑榜（rank_score）不要传"},
                 },
                 "required": ["table"],
             },

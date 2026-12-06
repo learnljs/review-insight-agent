@@ -4,6 +4,7 @@
 - 表名、维度、排序字段全部白名单；非法值拒答，不拼 SQL。
 - 所有参数用 ? 占位，杜绝字符串拼接进 SQL。
 - 三级类目名不全局唯一，必须带一级类目。
+- `min_total`（评分条数下限）只用于差评榜，挡掉「1 条评分、差评率 1.0」的刷榜商品。
 - 返回数值原样 + 口径说明，不改写数字。
 """
 
@@ -42,6 +43,8 @@ DERIVED_TABLES = {
     "user_profile_metrics", "user_category_metrics", "rating_distribution",
 }
 
+MAX_MIN_TOTAL = 1_000_000
+
 _IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
@@ -62,6 +65,7 @@ def query_metrics(
     desc: bool = True,
     limit: int = 20,
     extra_filters: dict | None = None,
+    min_total: int | None = None,
 ) -> dict:
     """查指标表。
 
@@ -74,6 +78,9 @@ def query_metrics(
         limit: 1-100
         extra_filters: 附加等值过滤，如 {"cat_l1": "图书音像", "aspect": "物流配送"}。
                        键必须合法标识符；值由 sqlite 占位符绑定，不拼进 SQL。
+        min_total: 可选，只要 total >= min_total 的行（差评榜样本门槛，避免
+                   「1 条评分 1 条差评」的商品以 1.0 刷榜）。1-1,000,000 的整数；
+                   表没有 total 列则拒。**只用于差评榜**，口碑榜不加。
     """
     if table not in ALLOWED_TABLES:
         raise QueryMetricsError(f"表 {table!r} 不在白名单")
@@ -81,6 +88,10 @@ def query_metrics(
         raise QueryMetricsError("limit 必须是 1-100 的整数")
     if dimension and dimension not in ALLOWED_DIMENSIONS:
         raise QueryMetricsError(f"维度 {dimension!r} 不在白名单")
+    if min_total is not None and (
+            not isinstance(min_total, int) or isinstance(min_total, bool)
+            or not (1 <= min_total <= MAX_MIN_TOTAL)):
+        raise QueryMetricsError(f"min_total 必须是 1-{MAX_MIN_TOTAL} 的整数")
 
     conn = sqlite3.connect(str(METRICS_DB))
     try:
@@ -104,6 +115,13 @@ def query_metrics(
                 raise QueryMetricsError(f"过滤字段 {k!r} 不在表 {table} 中")
             where.append(f"{k} = ?")
             params.append(v)
+
+        # 样本门槛：只保留 total 达标的行。用占位符，不拼数值进 SQL
+        if min_total is not None:
+            if "total" not in cols:
+                raise QueryMetricsError(f"表 {table} 没有 total 列，不支持 min_total")
+            where.append("total >= ?")
+            params.append(min_total)
 
         # 三级类目必须带一级：按契约，只给 cat_l3 的请求直接拒
         filters = set((extra_filters or {}).keys()) | ({dimension} if dimension else set())
@@ -142,6 +160,7 @@ def query_metrics(
         return {
             "ok": True, "table": table, "row_count": len(result), "rows": result,
             "definitions": defs, "order_by": order_by, "limit": limit,
+            "min_total": min_total,
         }
     finally:
         conn.close()
