@@ -37,7 +37,7 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
 from src.tools.query_metrics import query_metrics, QueryMetricsError
-from src.tools.search_reviews import search_reviews, SearchReviewsError
+from src.tools.search_reviews import search_reviews, SearchReviewsError, ALLOWED_ASPECTS
 from src.tools.get_evidence import get_evidence, GetEvidenceError
 from src.agent.run_agent import run_agent, VALID_ROLES
 from scripts.build_insight_data import build_payload as build_insight_payload
@@ -142,9 +142,11 @@ def aspects_payload(cat_l1):
 
 
 def negatives_payload(cat_l1, aspect, limit):
-    if not aspect or aspect not in {"价格性价比", "质量做工", "物流配送", "服务售后",
-                                    "外观包装", "功能性能", "尺寸规格", "使用体验"}:
-        raise QueryMetricsError("aspect 不在词典白名单")
+    # 方面白名单只在工具层维护一份（与指标表 aspect_l1_metrics 同一套名称），
+    # 服务层不再手抄：手抄的那份漏改时，非法方面会一路查到检索层。
+    if not aspect or aspect not in ALLOWED_ASPECTS:
+        raise QueryMetricsError(
+            f"aspect 不在词典白名单：{'、'.join(sorted(ALLOWED_ASPECTS))}")
     # 态度过滤放检索层（契约第三节）：索引里全量入库，这里按 label=0 取差评
     res = search_reviews(query=aspect, top_k=min(max(limit, 1), 20),
                          aspect=aspect, label=0, cat_l1=cat_l1)

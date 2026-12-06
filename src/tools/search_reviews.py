@@ -5,6 +5,8 @@
   cat_l1 的 15 个取值在首次调用时从 metrics.db 的 category_l1_metrics 读出并缓存，
   与指标表同源；库读不到直接报错，不静默跳过校验。
 - 查询先分词，与建索引时一致；态度过滤放检索层，不放入库层。
+- aspect 收窄条件 = 方面词典的词 ∪ 方面名切出来的词（见 _aspect_expr），
+  与指标表统计方面时用的是同一本词典。
 - 返回每条带 source_id；召回 0 条明确返回「无证据」，不交给 LLM 发挥。
 - FTS5 MATCH 表达式只用分词后的词拼 AND，查询串先做转义，杜绝注入。
 """
@@ -16,13 +18,15 @@ from pathlib import Path
 
 import jieba
 
+from src.data_layer.aspect_dict import ASPECT_DICT
+
 INDEX_DB = Path(__file__).resolve().parents[2] / "outputs" / "large" / "query" / "review_index.db"
-# cat_l1 白名单的单一来源：指标表的 category_l1_metrics（与 ASPECT_DICT、_metric_definitions 对齐）
+# cat_l1 白名单的单一来源：指标表的 category_l1_metrics
 CATEGORY_DB = Path(__file__).resolve().parents[2] / "outputs" / "large" / "query" / "metrics.db"
 
-# 与方面词典 ASPECT_DICT / 指标表 aspect_l1_metrics 使用同一套完整名称
-ALLOWED_ASPECTS = {"价格性价比", "质量做工", "物流配送", "服务售后",
-                   "外观包装", "功能性能", "尺寸规格", "使用体验"}
+# 方面白名单的单一来源：方面词典 ASPECT_DICT 的键（与指标表 aspect_l1_metrics 同一套名称）。
+# 不在这里手抄：手抄的那份漏改时，词典新增的方面会被当成非法值拒掉。
+ALLOWED_ASPECTS = frozenset(ASPECT_DICT)
 ALLOWED_LABELS = {1, 0, 2}
 
 # FTS5 查询串只保留这些字符，其余剔除，避免 MATCH 语法被注入
@@ -95,6 +99,31 @@ def _fts_expr(query: str) -> str:
     return " OR ".join(uniq)
 
 
+def _aspect_expr(aspect: str) -> str:
+    """方面收窄条件：方面词典的词 ∪ 方面名切出来的词，OR 连接。
+
+    为什么不只拿方面名分词（T18 修的 bug）：索引建库时评论正文被切成
+    「物流」「配送」这类常用词，几乎不会出现「物流配送」这个整词，而指标表
+    统计方面用的是词典里的词（物流 / 快递 / 发货…）。只拿方面名去查，就会出现
+    「指标表记了 170 次差评提及，原文一条都查不到」。实测「其他 / 功能性能」：
+    只用方面名只能查到 70 条，换成词典词后 379 条（指标表 388 条）。
+
+    为什么还并上方面名词（如「使用」「规格」）：它们不在词典里，但沿用旧条件
+    才能保证新条件是旧条件的超集——任何以前查得到的评论现在仍然查得到，不让
+    别处的已通过用例因为「条件变严」掉回去。代价是少数只含「使用」的评论也会
+    被放行，这一点在 T09 检索实验的命中率里能看到。
+
+    与词典词的两个已知空隙（建库切词造成，查询侧修不了，如实列出）：
+    1. 复合成词：「不好用」「太贵了」在库里是一个整词，检索「好用」「贵」碰不上；
+    2. 单字词：「贵」只在它单独成词时才命中，复合成词（太贵 / 很贵）不算。
+    """
+    words = [w for w in ASPECT_DICT[aspect]
+             if w not in _STOPWORDS and _SAFE_TOKEN.match(w)]
+    # 方面名词沿用 _fts_expr 的规则（长度 > 1、安全字符、去重保序）
+    name = [t for t in _fts_expr(aspect).split(" OR ") if t]
+    return " OR ".join(dict.fromkeys(words + name))
+
+
 def search_reviews(
     query: str,
     top_k: int = 10,
@@ -121,18 +150,23 @@ def search_reviews(
             f"cat_l1 {cat_l1!r} 不在 15 个一级类目白名单："
             f"{'、'.join(sorted(allowed_cat_l1()))}")
 
-    expr = _fts_expr(query)
+    # 查询词恰好是一个方面名时（页面「查看原文」与检索实验 A 臂的现网用法），
+    # 主条件同样按词典展开。只展开「整条查询就是一个方面名」这一种，
+    # 整句里的其它词不动，避免把用户自由输入的句子改写成别的意思。
+    q = query.strip()
+    exact_aspect = q in ALLOWED_ASPECTS
+    expr = _aspect_expr(q) if exact_aspect else _fts_expr(query)
     if not expr:
         return {"ok": True, "found": 0, "no_evidence": True,
                 "reason": "查询没有有效检索词", "reviews": []}
 
     conn = sqlite3.connect(str(INDEX_DB))
     try:
-        # aspect 收窄：aspect 词必须命中（AND 到主表达式），查询词用 OR 放宽召回。
-        # 例：query="质量差" aspect="物流配送" -> (质量 OR 差) AND 物流配送
+        # aspect 收窄：必须命中该方面的词典词或方面名词（AND 到主表达式），查询词用 OR 放宽召回。
+        # 例：query="质量差" aspect="物流配送" -> (质量 OR 差) AND (物流 OR 快递 OR … OR 物流配送)
         match_expr = expr
         if aspect is not None:
-            aspect_tokens = _fts_expr(aspect)
+            aspect_tokens = _aspect_expr(aspect)
             if aspect_tokens:
                 match_expr = f"({expr}) AND ({aspect_tokens})"
 
@@ -145,10 +179,20 @@ def search_reviews(
         if year is not None:
             where.append("year = ?"); params.append(year)
 
-        # bm25 按相关度排序（分数越小越相关），最相关的评论排前面
+        # 排序分两种：
+        # - 自由文本：按相关度 bm25 排序（分数越小越相关）。
+        # - 整条查询就是一个方面名（页面「查看原文」）：没有可排的相关度，按入库顺序取前几条。
+        #   bm25 要给全部命中评论打完分才能排序，条件按词典展开后热门组合要 3–4 秒；
+        #   按入库顺序则是「取够即停」，实测几十毫秒。返回里带 order 字段说明用的是哪种。
+        if exact_aspect:
+            order_sql, order_by = "ORDER BY rowid", "rowid"
+            score_sql = "NULL"
+        else:
+            order_sql, order_by = "ORDER BY bm25(reviews) ASC", "bm25"
+            score_sql = "bm25(reviews)"
         sql = ("SELECT source_id, product_id, product_name, cat_l1, cat_l2, cat_l3, "
-               "rating, label, year, text, bm25(reviews) AS score FROM reviews WHERE " +
-               " AND ".join(where) + " ORDER BY score ASC LIMIT ?")
+               f"rating, label, year, text, {score_sql} AS score FROM reviews WHERE " +
+               " AND ".join(where) + f" {order_sql} LIMIT ?")
         params.append(top_k)
         rows = conn.execute(sql, params).fetchall()
         names = ["source_id", "product_id", "product_name", "cat_l1", "cat_l2", "cat_l3",
@@ -159,6 +203,6 @@ def search_reviews(
             return {"ok": True, "found": 0, "no_evidence": True,
                     "reason": "未召回到相关评论，不得据此编造结论", "reviews": []}
         return {"ok": True, "found": len(reviews), "no_evidence": False,
-                "match_expr": match_expr, "reviews": reviews}
+                "match_expr": match_expr, "order": order_by, "reviews": reviews}
     finally:
         conn.close()

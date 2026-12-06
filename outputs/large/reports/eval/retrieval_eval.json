@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05 18:46:19",
+  "generated_at": "2026-12-06 12:45:47",
   "metrics_db": "<repo>/outputs/large/query/metrics.db",
   "index_db": "<repo>/outputs/large/query/review_index.db",
   "config": {
@@ -49,19 +49,19 @@
   "summary": {
     "A": {
       "returned": 300,
-      "aspect_hit_rate": 0.97,
+      "aspect_hit_rate": 0.9733,
       "cat_purity": 1.0,
       "label_purity": 1.0,
-      "avg_latency_ms": 184.7,
+      "avg_latency_ms": 13.7,
       "empty_combos": 0,
       "name": "query=方面名 + aspect 过滤（现网用法）"
     },
     "B": {
       "returned": 300,
-      "aspect_hit_rate": 0.97,
+      "aspect_hit_rate": 0.99,
       "cat_purity": 1.0,
       "label_purity": 1.0,
-      "avg_latency_ms": 180.7,
+      "avg_latency_ms": 283.6,
       "empty_combos": 0,
       "name": "query=「方面名 差评」+ aspect 过滤"
     },
@@ -70,7 +70,7 @@
       "aspect_hit_rate": 0.52,
       "cat_purity": 1.0,
       "label_purity": 1.0,
-      "avg_latency_ms": 178.1,
+      "avg_latency_ms": 259.3,
       "empty_combos": 0,
       "name": "query=「方面名 差评」，去掉 aspect 过滤"
     },
@@ -79,7 +79,7 @@
       "aspect_hit_rate": 0.77,
       "cat_purity": 0.08,
       "label_purity": 0.56,
-      "avg_latency_ms": 59.2,
+      "avg_latency_ms": 84.6,
       "empty_combos": 0,
       "name": "query=「方面名 差评」，不带任何结构化过滤（纯文本搜）"
     }
@@ -378,36 +378,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 351.4,
+          "avg_latency_ms": 76.8,
           "empty": false,
-          "elapsed_ms": 3513.9
+          "elapsed_ms": 767.9
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 274.9,
+          "avg_latency_ms": 501.8,
           "empty": false,
-          "elapsed_ms": 2748.9
+          "elapsed_ms": 5018.4
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.3,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 268.6,
+          "avg_latency_ms": 445.2,
           "empty": false,
-          "elapsed_ms": 2685.7
+          "elapsed_ms": 4451.6
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 0.1,
           "label_purity": 0.7,
-          "avg_latency_ms": 81.4,
+          "avg_latency_ms": 144.2,
           "empty": false,
-          "elapsed_ms": 814.4
+          "elapsed_ms": 1442.1
         }
       }
     },
@@ -422,36 +422,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 165.7,
+          "avg_latency_ms": 1.3,
           "empty": false,
-          "elapsed_ms": 1657.1
+          "elapsed_ms": 12.8
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 172.1,
+          "avg_latency_ms": 291.3,
           "empty": false,
-          "elapsed_ms": 1720.5
+          "elapsed_ms": 2913.2
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.2,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 158.8,
+          "avg_latency_ms": 274.1,
           "empty": false,
-          "elapsed_ms": 1587.5
+          "elapsed_ms": 2740.7
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.3,
           "label_purity": 0.8,
-          "avg_latency_ms": 49.7,
+          "avg_latency_ms": 80.8,
           "empty": false,
-          "elapsed_ms": 497.0
+          "elapsed_ms": 808.0
         }
       }
     },
@@ -466,36 +466,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 147.2,
+          "avg_latency_ms": 1.5,
           "empty": false,
-          "elapsed_ms": 1472.4
+          "elapsed_ms": 15.0
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 138.2,
+          "avg_latency_ms": 244.8,
           "empty": false,
-          "elapsed_ms": 1382.1
+          "elapsed_ms": 2448.4
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.3,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 151.4,
+          "avg_latency_ms": 242.7,
           "empty": false,
-          "elapsed_ms": 1514.2
+          "elapsed_ms": 2426.6
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.2,
           "label_purity": 0.3,
-          "avg_latency_ms": 51.6,
+          "avg_latency_ms": 73.3,
           "empty": false,
-          "elapsed_ms": 516.0
+          "elapsed_ms": 732.6
         }
       }
     },
@@ -510,36 +510,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 84.3,
+          "avg_latency_ms": 1.5,
           "empty": false,
-          "elapsed_ms": 843.0
+          "elapsed_ms": 15.3
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 83.3,
+          "avg_latency_ms": 157.0,
           "empty": false,
-          "elapsed_ms": 833.2
+          "elapsed_ms": 1570.1
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 82.0,
+          "avg_latency_ms": 144.1,
           "empty": false,
-          "elapsed_ms": 820.2
+          "elapsed_ms": 1441.2
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.6,
           "cat_purity": 0.1,
           "label_purity": 0.4,
-          "avg_latency_ms": 32.6,
+          "avg_latency_ms": 51.3,
           "empty": false,
-          "elapsed_ms": 325.5
+          "elapsed_ms": 513.5
         }
       }
     },
@@ -554,36 +554,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 145.1,
+          "avg_latency_ms": 3.9,
           "empty": false,
-          "elapsed_ms": 1451.2
+          "elapsed_ms": 38.6
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 145.5,
+          "avg_latency_ms": 246.8,
           "empty": false,
-          "elapsed_ms": 1454.7
+          "elapsed_ms": 2467.7
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.1,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 139.0,
+          "avg_latency_ms": 247.6,
           "empty": false,
-          "elapsed_ms": 1389.6
+          "elapsed_ms": 2476.3
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.1,
           "label_purity": 0.3,
-          "avg_latency_ms": 45.1,
+          "avg_latency_ms": 70.4,
           "empty": false,
-          "elapsed_ms": 450.7
+          "elapsed_ms": 704.3
         }
       }
     },
@@ -598,36 +598,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 276.3,
+          "avg_latency_ms": 3.9,
           "empty": false,
-          "elapsed_ms": 2763.1
+          "elapsed_ms": 39.3
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 291.5,
+          "avg_latency_ms": 480.7,
           "empty": false,
-          "elapsed_ms": 2914.6
+          "elapsed_ms": 4807.0
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 274.1,
+          "avg_latency_ms": 433.5,
           "empty": false,
-          "elapsed_ms": 2740.6
+          "elapsed_ms": 4334.9
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 0.4,
           "label_purity": 0.7,
-          "avg_latency_ms": 84.8,
+          "avg_latency_ms": 124.3,
           "empty": false,
-          "elapsed_ms": 847.6
+          "elapsed_ms": 1243.4
         }
       }
     },
@@ -642,36 +642,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 37.1,
+          "avg_latency_ms": 2.5,
           "empty": false,
-          "elapsed_ms": 370.7
+          "elapsed_ms": 25.0
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 37.7,
+          "avg_latency_ms": 67.6,
           "empty": false,
-          "elapsed_ms": 376.9
+          "elapsed_ms": 676.3
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.5,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 37.6,
+          "avg_latency_ms": 62.6,
           "empty": false,
-          "elapsed_ms": 375.7
+          "elapsed_ms": 625.5
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 0.1,
           "label_purity": 0.3,
-          "avg_latency_ms": 18.6,
+          "avg_latency_ms": 32.7,
           "empty": false,
-          "elapsed_ms": 185.7
+          "elapsed_ms": 327.3
         }
       }
     },
@@ -686,36 +686,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 155.2,
+          "avg_latency_ms": 4.7,
           "empty": false,
-          "elapsed_ms": 1551.8
+          "elapsed_ms": 47.2
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 146.1,
+          "avg_latency_ms": 248.9,
           "empty": false,
-          "elapsed_ms": 1461.0
+          "elapsed_ms": 2489.0
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.5,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 144.6,
+          "avg_latency_ms": 236.3,
           "empty": false,
-          "elapsed_ms": 1446.5
+          "elapsed_ms": 2362.5
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.3,
           "label_purity": 0.3,
-          "avg_latency_ms": 45.7,
+          "avg_latency_ms": 71.6,
           "empty": false,
-          "elapsed_ms": 456.6
+          "elapsed_ms": 715.6
         }
       }
     },
@@ -727,39 +727,39 @@
       "arms": {
         "A": {
           "returned": 10,
-          "aspect_hit_rate": 0.7,
+          "aspect_hit_rate": 0.5,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 88.8,
+          "avg_latency_ms": 3.3,
           "empty": false,
-          "elapsed_ms": 888.3
+          "elapsed_ms": 32.9
         },
         "B": {
           "returned": 10,
-          "aspect_hit_rate": 0.7,
+          "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 84.3,
+          "avg_latency_ms": 157.3,
           "empty": false,
-          "elapsed_ms": 842.6
+          "elapsed_ms": 1573.4
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.3,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 85.6,
+          "avg_latency_ms": 144.8,
           "empty": false,
-          "elapsed_ms": 855.8
+          "elapsed_ms": 1448.2
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.6,
           "cat_purity": 0.1,
           "label_purity": 0.4,
-          "avg_latency_ms": 33.0,
+          "avg_latency_ms": 51.4,
           "empty": false,
-          "elapsed_ms": 330.4
+          "elapsed_ms": 513.5
         }
       }
     },
@@ -774,36 +774,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 35.7,
+          "avg_latency_ms": 2.4,
           "empty": false,
-          "elapsed_ms": 357.2
+          "elapsed_ms": 24.3
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 36.1,
+          "avg_latency_ms": 66.0,
           "empty": false,
-          "elapsed_ms": 360.8
+          "elapsed_ms": 659.7
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.1,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 36.3,
+          "avg_latency_ms": 61.9,
           "empty": false,
-          "elapsed_ms": 363.0
+          "elapsed_ms": 618.7
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 0.0,
           "label_purity": 0.3,
-          "avg_latency_ms": 19.0,
+          "avg_latency_ms": 31.9,
           "empty": false,
-          "elapsed_ms": 190.5
+          "elapsed_ms": 318.5
         }
       }
     },
@@ -818,36 +818,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 149.6,
+          "avg_latency_ms": 4.8,
           "empty": false,
-          "elapsed_ms": 1496.4
+          "elapsed_ms": 47.5
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 149.0,
+          "avg_latency_ms": 259.8,
           "empty": false,
-          "elapsed_ms": 1489.9
+          "elapsed_ms": 2597.7
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.1,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 166.2,
+          "avg_latency_ms": 232.1,
           "empty": false,
-          "elapsed_ms": 1661.8
+          "elapsed_ms": 2321.0
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.0,
           "label_purity": 0.3,
-          "avg_latency_ms": 58.1,
+          "avg_latency_ms": 71.3,
           "empty": false,
-          "elapsed_ms": 581.3
+          "elapsed_ms": 712.5
         }
       }
     },
@@ -862,36 +862,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 178.3,
+          "avg_latency_ms": 4.7,
           "empty": false,
-          "elapsed_ms": 1782.8
+          "elapsed_ms": 47.0
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 154.7,
+          "avg_latency_ms": 248.7,
           "empty": false,
-          "elapsed_ms": 1547.3
+          "elapsed_ms": 2487.0
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.1,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 156.2,
+          "avg_latency_ms": 235.8,
           "empty": false,
-          "elapsed_ms": 1562.2
+          "elapsed_ms": 2358.2
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.0,
           "label_purity": 0.3,
-          "avg_latency_ms": 50.2,
+          "avg_latency_ms": 71.1,
           "empty": false,
-          "elapsed_ms": 502.1
+          "elapsed_ms": 711.2
         }
       }
     },
@@ -906,36 +906,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 334.7,
+          "avg_latency_ms": 3.4,
           "empty": false,
-          "elapsed_ms": 3347.5
+          "elapsed_ms": 34.3
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 282.5,
+          "avg_latency_ms": 460.9,
           "empty": false,
-          "elapsed_ms": 2825.2
+          "elapsed_ms": 4609.3
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 260.8,
+          "avg_latency_ms": 429.8,
           "empty": false,
-          "elapsed_ms": 2608.5
+          "elapsed_ms": 4297.7
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 0.0,
           "label_purity": 0.7,
-          "avg_latency_ms": 102.5,
+          "avg_latency_ms": 117.2,
           "empty": false,
-          "elapsed_ms": 1025.3
+          "elapsed_ms": 1171.9
         }
       }
     },
@@ -950,36 +950,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 194.7,
+          "avg_latency_ms": 3.3,
           "empty": false,
-          "elapsed_ms": 1946.6
+          "elapsed_ms": 33.0
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 163.2,
+          "avg_latency_ms": 292.9,
           "empty": false,
-          "elapsed_ms": 1632.1
+          "elapsed_ms": 2928.8
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.4,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 197.6,
+          "avg_latency_ms": 268.5,
           "empty": false,
-          "elapsed_ms": 1976.1
+          "elapsed_ms": 2685.2
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.2,
           "label_purity": 0.8,
-          "avg_latency_ms": 54.7,
+          "avg_latency_ms": 76.3,
           "empty": false,
-          "elapsed_ms": 547.4
+          "elapsed_ms": 762.6
         }
       }
     },
@@ -994,36 +994,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 285.2,
+          "avg_latency_ms": 4.6,
           "empty": false,
-          "elapsed_ms": 2852.1
+          "elapsed_ms": 45.8
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 298.5,
+          "avg_latency_ms": 408.7,
           "empty": false,
-          "elapsed_ms": 2984.8
+          "elapsed_ms": 4087.2
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.8,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 262.6,
+          "avg_latency_ms": 347.0,
           "empty": false,
-          "elapsed_ms": 2626.2
+          "elapsed_ms": 3470.0
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 0.1,
           "label_purity": 0.7,
-          "avg_latency_ms": 91.2,
+          "avg_latency_ms": 117.7,
           "empty": false,
-          "elapsed_ms": 912.1
+          "elapsed_ms": 1176.9
         }
       }
     },
@@ -1035,39 +1035,39 @@
       "arms": {
         "A": {
           "returned": 10,
-          "aspect_hit_rate": 0.4,
+          "aspect_hit_rate": 0.7,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 83.2,
+          "avg_latency_ms": 17.7,
           "empty": false,
-          "elapsed_ms": 832.3
+          "elapsed_ms": 176.9
         },
         "B": {
           "returned": 10,
-          "aspect_hit_rate": 0.4,
+          "aspect_hit_rate": 0.7,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 98.1,
+          "avg_latency_ms": 132.5,
           "empty": false,
-          "elapsed_ms": 980.7
+          "elapsed_ms": 1324.6
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.2,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 94.6,
+          "avg_latency_ms": 120.4,
           "empty": false,
-          "elapsed_ms": 946.2
+          "elapsed_ms": 1203.7
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.6,
           "cat_purity": 0.0,
           "label_purity": 0.4,
-          "avg_latency_ms": 38.8,
+          "avg_latency_ms": 49.7,
           "empty": false,
-          "elapsed_ms": 388.3
+          "elapsed_ms": 497.1
         }
       }
     },
@@ -1082,36 +1082,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 167.4,
+          "avg_latency_ms": 27.4,
           "empty": false,
-          "elapsed_ms": 1673.6
+          "elapsed_ms": 274.0
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 161.0,
+          "avg_latency_ms": 234.5,
           "empty": false,
-          "elapsed_ms": 1609.6
+          "elapsed_ms": 2345.2
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 162.2,
+          "avg_latency_ms": 230.1,
           "empty": false,
-          "elapsed_ms": 1622.2
+          "elapsed_ms": 2301.1
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.0,
           "label_purity": 0.8,
-          "avg_latency_ms": 91.7,
+          "avg_latency_ms": 71.1,
           "empty": false,
-          "elapsed_ms": 917.4
+          "elapsed_ms": 710.6
         }
       }
     },
@@ -1126,36 +1126,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 271.3,
+          "avg_latency_ms": 23.1,
           "empty": false,
-          "elapsed_ms": 2713.0
+          "elapsed_ms": 230.6
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 267.3,
+          "avg_latency_ms": 414.9,
           "empty": false,
-          "elapsed_ms": 2672.8
+          "elapsed_ms": 4149.4
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.6,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 266.2,
+          "avg_latency_ms": 343.2,
           "empty": false,
-          "elapsed_ms": 2661.8
+          "elapsed_ms": 3432.1
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 0.0,
           "label_purity": 0.7,
-          "avg_latency_ms": 79.7,
+          "avg_latency_ms": 112.2,
           "empty": false,
-          "elapsed_ms": 797.4
+          "elapsed_ms": 1122.2
         }
       }
     },
@@ -1170,36 +1170,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 267.5,
+          "avg_latency_ms": 11.3,
           "empty": false,
-          "elapsed_ms": 2675.0
+          "elapsed_ms": 112.5
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 258.2,
+          "avg_latency_ms": 367.5,
           "empty": false,
-          "elapsed_ms": 2581.5
+          "elapsed_ms": 3674.6
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 272.9,
+          "avg_latency_ms": 354.1,
           "empty": false,
-          "elapsed_ms": 2728.5
+          "elapsed_ms": 3540.6
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 0.0,
           "label_purity": 0.7,
-          "avg_latency_ms": 78.6,
+          "avg_latency_ms": 120.0,
           "empty": false,
-          "elapsed_ms": 786.1
+          "elapsed_ms": 1200.0
         }
       }
     },
@@ -1214,36 +1214,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 139.2,
+          "avg_latency_ms": 13.5,
           "empty": false,
-          "elapsed_ms": 1392.2
+          "elapsed_ms": 134.7
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 137.3,
+          "avg_latency_ms": 201.8,
           "empty": false,
-          "elapsed_ms": 1373.0
+          "elapsed_ms": 2018.3
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.4,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 141.6,
+          "avg_latency_ms": 182.3,
           "empty": false,
-          "elapsed_ms": 1415.5
+          "elapsed_ms": 1823.4
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.0,
           "label_purity": 0.3,
-          "avg_latency_ms": 47.2,
+          "avg_latency_ms": 68.3,
           "empty": false,
-          "elapsed_ms": 471.9
+          "elapsed_ms": 682.9
         }
       }
     },
@@ -1258,36 +1258,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 267.2,
+          "avg_latency_ms": 19.6,
           "empty": false,
-          "elapsed_ms": 2672.3
+          "elapsed_ms": 195.6
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 278.5,
+          "avg_latency_ms": 389.1,
           "empty": false,
-          "elapsed_ms": 2785.4
+          "elapsed_ms": 3890.5
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 251.2,
+          "avg_latency_ms": 348.5,
           "empty": false,
-          "elapsed_ms": 2512.0
+          "elapsed_ms": 3484.9
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 0.0,
           "label_purity": 0.7,
-          "avg_latency_ms": 77.7,
+          "avg_latency_ms": 110.3,
           "empty": false,
-          "elapsed_ms": 777.4
+          "elapsed_ms": 1103.0
         }
       }
     },
@@ -1302,36 +1302,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 159.4,
+          "avg_latency_ms": 12.0,
           "empty": false,
-          "elapsed_ms": 1593.8
+          "elapsed_ms": 119.9
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 162.4,
+          "avg_latency_ms": 243.8,
           "empty": false,
-          "elapsed_ms": 1624.5
+          "elapsed_ms": 2438.3
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.5,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 183.5,
+          "avg_latency_ms": 220.2,
           "empty": false,
-          "elapsed_ms": 1835.1
+          "elapsed_ms": 2202.3
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.2,
           "label_purity": 0.8,
-          "avg_latency_ms": 50.1,
+          "avg_latency_ms": 73.8,
           "empty": false,
-          "elapsed_ms": 501.1
+          "elapsed_ms": 738.4
         }
       }
     },
@@ -1346,36 +1346,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 262.6,
+          "avg_latency_ms": 11.3,
           "empty": false,
-          "elapsed_ms": 2626.4
+          "elapsed_ms": 113.4
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 278.7,
+          "avg_latency_ms": 373.3,
           "empty": false,
-          "elapsed_ms": 2786.8
+          "elapsed_ms": 3732.7
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.8,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 256.1,
+          "avg_latency_ms": 349.5,
           "empty": false,
-          "elapsed_ms": 2561.3
+          "elapsed_ms": 3494.7
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 0.0,
           "label_purity": 0.7,
-          "avg_latency_ms": 77.9,
+          "avg_latency_ms": 122.6,
           "empty": false,
-          "elapsed_ms": 778.8
+          "elapsed_ms": 1226.1
         }
       }
     },
@@ -1390,36 +1390,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 142.4,
+          "avg_latency_ms": 25.8,
           "empty": false,
-          "elapsed_ms": 1424.0
+          "elapsed_ms": 257.6
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 144.5,
+          "avg_latency_ms": 207.1,
           "empty": false,
-          "elapsed_ms": 1445.2
+          "elapsed_ms": 2071.3
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 136.1,
+          "avg_latency_ms": 193.0,
           "empty": false,
-          "elapsed_ms": 1361.0
+          "elapsed_ms": 1929.8
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.1,
           "label_purity": 0.3,
-          "avg_latency_ms": 46.2,
+          "avg_latency_ms": 85.5,
           "empty": false,
-          "elapsed_ms": 462.0
+          "elapsed_ms": 855.0
         }
       }
     },
@@ -1434,36 +1434,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 158.6,
+          "avg_latency_ms": 23.3,
           "empty": false,
-          "elapsed_ms": 1586.2
+          "elapsed_ms": 232.8
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 157.9,
+          "avg_latency_ms": 239.1,
           "empty": false,
-          "elapsed_ms": 1579.4
+          "elapsed_ms": 2390.6
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 160.9,
+          "avg_latency_ms": 216.7,
           "empty": false,
-          "elapsed_ms": 1609.4
+          "elapsed_ms": 2167.1
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.0,
           "label_purity": 0.8,
-          "avg_latency_ms": 51.5,
+          "avg_latency_ms": 82.3,
           "empty": false,
-          "elapsed_ms": 514.7
+          "elapsed_ms": 822.7
         }
       }
     },
@@ -1478,36 +1478,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 261.7,
+          "avg_latency_ms": 9.5,
           "empty": false,
-          "elapsed_ms": 2617.4
+          "elapsed_ms": 95.1
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 271.2,
+          "avg_latency_ms": 374.2,
           "empty": false,
-          "elapsed_ms": 2712.3
+          "elapsed_ms": 3742.1
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 268.8,
+          "avg_latency_ms": 358.9,
           "empty": false,
-          "elapsed_ms": 2688.2
+          "elapsed_ms": 3589.5
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 0.0,
           "label_purity": 0.7,
-          "avg_latency_ms": 78.8,
+          "avg_latency_ms": 110.0,
           "empty": false,
-          "elapsed_ms": 788.4
+          "elapsed_ms": 1099.8
         }
       }
     },
@@ -1522,36 +1522,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 169.4,
+          "avg_latency_ms": 16.7,
           "empty": false,
-          "elapsed_ms": 1694.4
+          "elapsed_ms": 167.4
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 160.2,
+          "avg_latency_ms": 254.4,
           "empty": false,
-          "elapsed_ms": 1601.8
+          "elapsed_ms": 2543.6
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.3,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 156.9,
+          "avg_latency_ms": 212.8,
           "empty": false,
-          "elapsed_ms": 1568.7
+          "elapsed_ms": 2128.2
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.0,
           "label_purity": 0.8,
-          "avg_latency_ms": 54.0,
+          "avg_latency_ms": 79.6,
           "empty": false,
-          "elapsed_ms": 540.4
+          "elapsed_ms": 796.4
         }
       }
     },
@@ -1566,36 +1566,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 138.6,
+          "avg_latency_ms": 26.6,
           "empty": false,
-          "elapsed_ms": 1385.7
+          "elapsed_ms": 266.4
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 144.5,
+          "avg_latency_ms": 219.1,
           "empty": false,
-          "elapsed_ms": 1445.2
+          "elapsed_ms": 2191.1
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 155.1,
+          "avg_latency_ms": 192.1,
           "empty": false,
-          "elapsed_ms": 1550.6
+          "elapsed_ms": 1920.9
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.1,
           "label_purity": 0.3,
-          "avg_latency_ms": 51.0,
+          "avg_latency_ms": 65.0,
           "empty": false,
-          "elapsed_ms": 510.1
+          "elapsed_ms": 649.8
         }
       }
     },
@@ -1610,36 +1610,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 262.9,
+          "avg_latency_ms": 28.7,
           "empty": false,
-          "elapsed_ms": 2629.0
+          "elapsed_ms": 287.1
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 285.2,
+          "avg_latency_ms": 427.6,
           "empty": false,
-          "elapsed_ms": 2851.8
+          "elapsed_ms": 4275.9
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 260.0,
+          "avg_latency_ms": 386.9,
           "empty": false,
-          "elapsed_ms": 2599.6
+          "elapsed_ms": 3868.7
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.9,
           "cat_purity": 0.0,
           "label_purity": 0.7,
-          "avg_latency_ms": 83.5,
+          "avg_latency_ms": 121.0,
           "empty": false,
-          "elapsed_ms": 835.2
+          "elapsed_ms": 1209.8
         }
       }
     },
@@ -1654,36 +1654,36 @@
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 160.0,
+          "avg_latency_ms": 21.6,
           "empty": false,
-          "elapsed_ms": 1599.7
+          "elapsed_ms": 216.3
         },
         "B": {
           "returned": 10,
           "aspect_hit_rate": 1.0,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 158.7,
+          "avg_latency_ms": 294.5,
           "empty": false,
-          "elapsed_ms": 1586.6
+          "elapsed_ms": 2944.8
         },
         "C": {
           "returned": 10,
           "aspect_hit_rate": 0.6,
           "cat_purity": 1.0,
           "label_purity": 1.0,
-          "avg_latency_ms": 156.1,
+          "avg_latency_ms": 264.2,
           "empty": false,
-          "elapsed_ms": 1561.4
+          "elapsed_ms": 2641.8
         },
         "D": {
           "returned": 10,
           "aspect_hit_rate": 0.7,
           "cat_purity": 0.0,
           "label_purity": 0.8,
-          "avg_latency_ms": 51.6,
+          "avg_latency_ms": 81.9,
           "empty": false,
-          "elapsed_ms": 515.7
+          "elapsed_ms": 818.7
         }
       }
     }

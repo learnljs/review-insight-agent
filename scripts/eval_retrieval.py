@@ -49,6 +49,17 @@ OUT_DIR = REPO / "outputs" / "large" / "reports" / "eval"
 OUT_JSON = OUT_DIR / "retrieval_eval.json"
 OUT_MD = OUT_DIR / "retrieval_eval.md"
 
+
+def repo_placeholder(path):
+    """仓库内的路径写成 `<repo>/...`：报告要入库、仓库是公开的，不贴本机绝对路径。
+
+    每次运行都会重写报告，所以脱敏必须发生在生成这一步，而不是事后手改。
+    """
+    try:
+        return "<repo>/" + Path(path).resolve().relative_to(REPO).as_posix()
+    except ValueError:
+        return str(path)
+
 MIN_MENTIONS = 500          # 组合抽样门槛（任务卡规定）
 N_COMBOS = 30
 TOP_K = 10
@@ -108,10 +119,11 @@ def overlap_count(text, aspect):
 
 
 def aspect_tokens(aspect):
-    """方面名被 jieba 切出来的检索词（与 _fts_expr 同一切法，长度 > 1 才留）。
+    """方面名被 jieba 切出来的词（长度 > 1 才留）。
 
-    用途：解释「带 aspect 过滤为什么仍有个别返回不命中词典」——过滤只保证命中
-    这些片段，而词典里未必收录这些片段本身。
+    用途：解释「带 aspect 过滤为何仍有个别返回不命中词典」。T18 起过滤条件是
+    「方面词典的词 ∪ 这些方面名词」；其中不在词典里的名词（如「使用」「规格」）
+    是为了对旧条件保持超集才保留的，只含这些词的评论会被放行，但不计为命中。
     """
     import jieba as _jieba
     return [t for t in _jieba.cut(aspect) if len(t) > 1]
@@ -279,8 +291,8 @@ def main(argv=None):
 
     payload = {
         "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "metrics_db": str(METRICS_DB),
-        "index_db": str(REPO / "outputs" / "large" / "query" / "review_index.db"),
+        "metrics_db": repo_placeholder(METRICS_DB),
+        "index_db": repo_placeholder(REPO / "outputs" / "large" / "query" / "review_index.db"),
         "config": {"min_mentions": MIN_MENTIONS, "combos": len(combos), "top_k": args.top_k,
                    "rerank_pool": None if args.no_rerank else RERANK_POOL},
         "arms": [{"id": a["id"], "name": a["name"], "filters": a["filters"]} for a in ARMS],
@@ -397,9 +409,10 @@ def render_md(p):
                          - round(c["arms"]["A"]["aspect_hit_rate"] * c["arms"]["A"]["returned"])
                          for c in low)
         L.append(f"A 臂有 {len(low)} 个组合命中率低于 0.95，涉及 {miss_total} 条返回未命中词典。"
-                 "逐条看文本后确认原因：`aspect` 过滤在工具里用**方面名的分词片段**去匹配 FTS，"
-                 "方面词典收录的是另一套词表；某片段不在词典里时，只含该片段的评论会被过滤放行，"
-                 "却不被 `aspect_hit_rate` 计为命中。\n")
+                 "逐条看文本后确认原因：自 T18 起 `aspect` 过滤用「方面词典的词 ∪ 方面名切出来的词」构造，"
+                 "与指标表统计方面时用的是同一本词典（改前只按方面名词查，指标表记的差评提及只有 38.6% 能检索到原文；"
+                 "T18 后为 90.5%）。仍会漏网的只剩方面名里**不在词典中**的词（如「使用」「规格」）："
+                 "只含这些词的评论会被过滤放行，却不被 `aspect_hit_rate` 计为命中。\n")
         L.append("| 类目 | 方面 | A 臂命中 | 方面名分词 | 词典收录（前 6 个） | 分词里不在词典的片段 |")
         L.append("| --- | --- | ---: | --- | --- | --- |")
         for c in low:
@@ -409,11 +422,11 @@ def render_md(p):
             L.append(f"| {c['cat_l1']} | {c['aspect']} | {c['arms']['A']['aspect_hit_rate']} | "
                      f"{'/'.join(toks)} | {'、'.join(words[:6])}… | {'/'.join(missing) or '—'} |")
         L.append("")
-        L.append("**这是词典与分词两套口径没对齐，不是检索 bug**：过滤层认为「含『使用』就是在说使用体验」，"
-                 "词典层只认「体验 / 好用 / 方便…」。两种处理各自都说得通，但同一个词在两处的判定必须一致，"
-                 "否则「命中率」这个指标会自己打自己的脸。本任务只记录现象、不改口径——"
-                 "改词典会动 W2 的指标口径；若后续要收紧，正确做法是让 `aspect` 过滤用 `ASPECT_DICT` 的词表构造表达式，"
-                 "而不是拿方面名本身分词，但那样过滤由宽变严、召回会变少，必须单独评测后再改。\n")
+        L.append("**明知不在词典里，为什么还留着这些词**：它们是 T18 之前旧条件的一部分，留着才能保证新条件是旧条件的"
+                 "**超集**——任何以前查得到的评论现在仍然查得到。实测去掉它们会让 4 个组合/态度的可检索数比旧条件还少"
+                 "（如 电脑/办公 · 使用体验 · 差评：2,225 → 1,960）。代价是「使用体验」「尺寸规格」两个方面的"
+                 "证据比指标表口径略宽。要收紧到「只认词典词」，正确顺序是「词典补词 → 重跑方面指标表 → 再收紧过滤」，"
+                 "单独评测后再改，不要只动过滤这一头。\n")
     L.append("## 六、复现\n")
     L.append("```bash")
     L.append("# 全量：30 组合 × 4 臂 + rerank")
