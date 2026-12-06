@@ -26,6 +26,8 @@ from src.agent.planner import LocalPlanner
 from src.agent.tool_specs import TOOL_SPECS  # noqa: F401  （对外仍从这里可见）
 # T10：护栏判定与数字一致性抽到 guardrail.py（纯函数），本文件只负责备料与落 trace
 from src.agent.guardrail import check_digit_consistency, decide as decide_guardrail
+# T16：指标行 → 人话的渲染器按「表」给身份与字段，本文件不再有 `cat_l1 or product_name or …`
+from src.agent.format_rows import format_metric_rows
 
 TRACE_DIR = Path(__file__).resolve().parents[2] / "outputs" / "large" / "logs" / "trace"
 
@@ -61,27 +63,6 @@ VALID_ROLES = tuple(r for r in ROLE_CONFIG if r is not None)
 
 class GuardrailReject(Exception):
     """护栏拦截：回答无证据支撑，不予输出。"""
-
-
-def _format_rows_metric(res: dict) -> str:
-    """把指标表结果讲成人话：数字原样，不改写。"""
-    lines = []
-    for row in res["rows"]:
-        name = (row.get("cat_l1") or row.get("product_name") or
-                row.get("aspect") or row.get("year") or row.get("cat_l3") or
-                row.get("product_id") or "汇总")
-        rate = row.get("positive_rate")
-        neg = row.get("negative_rate")
-        parts = [f"共{row.get('total', row.get('mentions', '?'))}条"]
-        if rate is not None:
-            parts.append(f"好评率{rate}")
-        if neg is not None:
-            parts.append(f"差评率{neg}")
-        rank = row.get("rank_score")
-        if rank is not None:
-            parts.append(f"可信下界{rank}")
-        lines.append(f"- {name}：" + "，".join(parts))
-    return "\n".join(lines)
 
 
 def run_agent(question: str, planner=None, save_trace: bool = True,
@@ -139,7 +120,9 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
     )
 
     # 答案素材：数字段只讲 query_metrics 返回的数字；证据段逐条挂编号
-    parts = [_format_rows_metric(r["result"]) for r in metric_results]
+    parts = [format_metric_rows(r["result"].get("table"), r["result"].get("rows"))
+             for r in metric_results]
+    parts = [p for p in parts if p]  # 指标表有行但全是空值时不留空段
     cited = []
     for r in evidence_results:
         res = r["result"]

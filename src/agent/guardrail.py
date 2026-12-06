@@ -58,15 +58,32 @@ def numbers_in(obj) -> set:
             out |= numbers_in(v)
     elif isinstance(obj, (int, float)) and not isinstance(obj, bool):
         out.add(str(obj))
+        # T16：整数形态的浮点（库里 1424595.0 / 5.0）渲染时印成 1424595 / 5，
+        # 两种写法是同一个数，出处集合两种都登记，否则会误判成孤立数字
+        if isinstance(obj, float) and obj.is_integer():
+            out.add(str(int(obj)))
     return out
 
 
 def collect_metric_numbers(results: list) -> set:
-    """只从 query_metrics 的返回里收集数字，作为回答数字的唯一出处。"""
+    """只从 query_metrics 的返回里收集数字，作为回答数字的唯一出处。
+
+    T16 起指标行会印「身份」字段：商品名（`…12000mAh…`）、商品编号（`（119465）`）、
+    口径名（`仅评论1次`）。这些列在库里是**文本**，`numbers_in` 只收 int/float，
+    不收它们 —— 结果渲染器老老实实印了工具返回的文本，却被判成「无出处数字」。
+    所以这里把**数据行里文本单元格内的数字片段**也算作出处。
+    边界：只扫 `rows`，不扫 `definitions`（口径说明长文），出处集合不放宽到非数据字段。
+    """
     nums = set()
     for r in results:
         if r.get("tool") == "query_metrics" and r.get("ok"):
-            nums |= numbers_in(r.get("result"))
+            res = r.get("result") or {}
+            nums |= numbers_in(res)
+            for row in res.get("rows") or []:
+                if isinstance(row, dict):
+                    for v in row.values():
+                        if isinstance(v, str):
+                            nums.update(_NUM.findall(v))
     return nums
 
 
