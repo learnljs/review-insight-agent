@@ -113,6 +113,35 @@ def check_digit_consistency(answer: str, results: list) -> dict:
     }
 
 
+# T20：数据边界拒答里的年份是「系统自述的覆盖范围」与「复述用户问题」，
+# 跟 source_id 里的数字同理，不是 Agent 从指标表搬运出来的数字。
+# 用 19xx/20xx 四位年份，前后不能紧邻数字，避免误伤商品编号里的片段。
+_BOUNDARY_RANGE = re.compile(r"(?:19|20)\d{2}\s*[–—-]\s*(?:19|20)\d{2}")
+_BOUNDARY_YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
+
+
+def check_boundary_refusal(answer: str) -> dict:
+    """数据边界拒答的一致性检查（T20）。
+
+    拒答文案必须写出「2000–2014」才能说明为什么拒答，但此时没有调用任何指标工具，
+    照通用检查会把这两个年份判成「无出处数字」，让正确的拒答反而挂掉。
+    所以先剔除范围声明与问题复述里的年份，再跑数字检查：
+    - 剔除后若还有别的数字，仍判 check_pass=False（不给造假数字开后门）；
+    - 口径写进返回的 scope/note，评测报告里能看出这条检查对边界拒答的处理方式。
+    """
+    stripped = _BOUNDARY_RANGE.sub("", answer)
+    stripped = _BOUNDARY_YEAR.sub("", stripped)
+    nums = set(_NUM.findall(stripped))
+    return {
+        "answer_numbers": sorted(nums),
+        "metric_numbers": [],
+        "orphan_numbers": sorted(nums),
+        "check_pass": not nums,
+        "scope": "边界拒答：剔除数据范围声明中的年份后检查（无指标调用）",
+        "note": "年份是系统自述的数据覆盖范围、非指标数字；若文案含其他数字仍判无出处",
+    }
+
+
 def build_answer(parts, role_cfg, metric_results, evidence_ids, guardrail_enabled) -> str:
     """按固定模板拼答案（与改造前逐字一致）。"""
     header = role_cfg["header"] + "\n"

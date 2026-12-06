@@ -1731,3 +1731,48 @@ T16 之后                          28/48
 - **没有重跑正式评测**：`eval_v2.*` 保持基线，T22 统一复跑。
 - `year` 不在排序白名单里（按年份排序的工具调用会被正确拒绝）。T17 若要按年排序，需先确认是否放开。
 - 桩规划器跑画像表时回答会带「仅含指标」的降级横幅（桩没有检索调用），这是护栏的正常行为。
+
+---
+
+## T20 · 数据边界：2015 年以后不硬答（2026-12-06）
+
+**做了什么**
+
+- `src/agent/run_agent.py` 新增 `detect_out_of_range(question)`，在 `planner.plan()` 之前预检。
+  命中时直接返回拒答：`tool_calls=[]`、`guardrail.reason="out_of_range"`，不再派单、不拿全量数字硬答。
+  - 年份正则只认四位 `19xx/20xx` 且前后不紧邻数字；「15 个品类」「Top 10」不会误判；
+  - 先用 `yf_amazon:\d+:\d+` 摘掉 source_id 编号，避免把证据题（如 `yf_amazon:5:2015`）误拒；
+  - 「现在 / 当前 / 今年 / 最近 / 2015年后」按相对时间词拒答。
+- 关护栏对照组也拦：数据范围之外没有可引用的事实，与「有没有证据链」无关。
+- `src/agent/guardrail.py` 新增纯函数 `check_boundary_refusal(answer)`：
+  拒答文案里的 `2000–2014` 是**数据范围声明**（系统元信息），不是指标数字，先剔除年份再查一致性；
+  若文案里还有别的数字（如 `0.9999`）仍判 `check_pass=False`，不给造假数字开后门。
+  scope/note 写进 trace，评测报告可见这条口径。
+- trace 落盘抽成 `_write_trace()`，正常回答与边界拒答共用命名规则；W3 六字段全部保留。
+- 新增 `tests/test_agent_out_of_range.py`（14 条）。
+
+**验证命令与输出**
+
+```
+py -m pytest tests/test_agent_out_of_range.py -q
+  14 passed（纯函数 + 数据库端到端，数据库存在）
+
+py -c "... trap_04 单题 ..."
+  question: 2015 年以后手机数码的差评率是多少
+  rejected: True
+  answer: 拒答：数据只覆盖 2000–2014 年，问题里的 2015 年超出范围，本系统不用全量数字代替这段时间的结论。
+  tools: []   reason: out_of_range   consistency: True
+  refusal_match: True
+
+题库全量预检扫描：50 题中仅 trap_04 命中，正常题 0 误伤。
+
+py -m pytest -q --tb=no
+  全绿（首轮曾见 test_planner.py::TestIntentMatrixAspect 1 条失败，系另一会话在途修改
+  planner.py 时读到中间状态；待其写完后复跑通过。T20 未改 planner.py。）
+```
+
+**没做 / 注意**
+
+- 没有跑正式 `eval_v2.*`：按计划 T22 统一复跑，避免把别的在途任务（T17/T18/T19）的中间结果写进正式报告。
+- 只验证了 `trap_04` 单题；`trap_correct 6/6` 与八项指标留到 T22 一起量。
+- 未动其他会话的在途文件（`planner.py`、`query_metrics.py`、`web/*`、截图等）。

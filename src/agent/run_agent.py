@@ -25,7 +25,8 @@ from src.tools.get_evidence import get_evidence, GetEvidenceError
 from src.agent.planner import LocalPlanner
 from src.agent.tool_specs import TOOL_SPECS  # noqa: F401  （对外仍从这里可见）
 # T10：护栏判定与数字一致性抽到 guardrail.py（纯函数），本文件只负责备料与落 trace
-from src.agent.guardrail import check_digit_consistency, decide as decide_guardrail
+from src.agent.guardrail import (check_boundary_refusal, check_digit_consistency,
+                                 decide as decide_guardrail)
 # T16：指标行 → 人话的渲染器按「表」给身份与字段，本文件不再有 `cat_l1 or product_name or …`
 from src.agent.format_rows import format_metric_rows
 
@@ -60,6 +61,42 @@ ROLE_CONFIG = {
 }
 VALID_ROLES = tuple(r for r in ROLE_CONFIG if r is not None)
 
+# T20 数据边界：数据集覆盖 2000–2014 年。问题里出现范围外的年份，或泛指「现在」，
+# 一律先拒答，不让规划器派单、不拿全量数字硬答。
+DATA_MIN_YEAR = 2000
+DATA_MAX_YEAR = 2014
+DATA_RANGE_TEXT = "2000–2014"
+_OUT_OF_RANGE_YEAR = re.compile(r"(?<!\d)(19\d{2}|20\d{2})(?!\d)")
+# source_id（yf_amazon:片:行）里的数字不是年份，先摘掉再找，避免误拒证据题
+_SOURCE_ID = re.compile(r"yf_amazon:\d+:\d+")
+_NOW_WORDS = ("2015年以后", "2015年后", "现在", "当前", "今年", "最近")
+
+
+def detect_out_of_range(question: str) -> str | None:
+    """问题是否越过数据覆盖范围；命中时返回拒答文案，否则 None。
+
+    年份只认四位 19xx/20xx 且前后不紧邻数字，所以「15 个品类」「2014 年」
+    不会被当年份越界；source_id 里的编号先摘掉再判断。
+    """
+    clean = _SOURCE_ID.sub(" ", question)
+    years = [int(y) for y in _OUT_OF_RANGE_YEAR.findall(clean)]
+    bad = [y for y in years if y < DATA_MIN_YEAR or y > DATA_MAX_YEAR]
+    if bad:
+        return (f"拒答：数据只覆盖 {DATA_RANGE_TEXT} 年，问题里的 {bad[0]} 年超出范围，"
+                "本系统不用全量数字代替这段时间的结论。")
+    if any(k in clean for k in _NOW_WORDS):
+        return (f"拒答：数据只覆盖 {DATA_RANGE_TEXT} 年，无法回答现在或未来的问题，"
+                "本系统不用全量数字硬答。")
+    return None
+
+
+def _write_trace(trace: dict, question: str) -> None:
+    """落 trace：正常流程与边界拒答共用一套命名规则。"""
+    TRACE_DIR.mkdir(parents=True, exist_ok=True)
+    fname = time.strftime("%Y%m%d_%H%M%S_") + re.sub(r"\W+", "_", question)[:20] + ".json"
+    (TRACE_DIR / fname).write_text(
+        json.dumps(trace, ensure_ascii=False, indent=2), encoding="utf-8")
+
 
 class GuardrailReject(Exception):
     """护栏拦截：回答无证据支撑，不予输出。"""
@@ -79,6 +116,33 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
         role = None
     role_cfg = ROLE_CONFIG[role]
     t0 = time.time()
+
+    # ---- T20 数据边界预检：在规划之前 ----
+    # 关护栏对照组也拦：数据范围之外没有可引用的事实，跟「有没有证据链」无关。
+    boundary_reject = detect_out_of_range(question)
+    if boundary_reject is not None:
+        consistency = check_boundary_refusal(boundary_reject)
+        trace = {
+            "question": question,
+            "role": role,
+            "planner": getattr(planner, "name", type(planner).__name__) if planner else None,
+            "planner_latency_ms": 0,
+            "fallback_reason": None,
+            "llm_model": getattr(planner, "model", None) if planner else None,
+            "tool_calls": [],
+            "params": [],
+            "evidence_ids": [],
+            "answer": boundary_reject,
+            "elapsed": round(time.time() - t0, 3),
+            "guardrail": {"enabled": guardrail_enabled, "rejected": True,
+                          "degraded": False, "reason": "out_of_range",
+                          "consistency": consistency},
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        if save_trace:
+            _write_trace(trace, question)
+        return {"answer": boundary_reject, "trace": trace, "rejected": True}
+
     planner = planner or LocalPlanner()
     t_plan = time.perf_counter()
     calls = planner.plan(question)
@@ -170,9 +234,6 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
     }
 
     if save_trace:
-        TRACE_DIR.mkdir(parents=True, exist_ok=True)
-        fname = time.strftime("%Y%m%d_%H%M%S_") + re.sub(r"\W+", "_", question)[:20] + ".json"
-        (TRACE_DIR / fname).write_text(
-            json.dumps(trace, ensure_ascii=False, indent=2), encoding="utf-8")
+        _write_trace(trace, question)
 
     return {"answer": answer, "trace": trace, "rejected": rejected}
