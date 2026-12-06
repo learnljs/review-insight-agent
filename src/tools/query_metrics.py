@@ -4,7 +4,8 @@
 - 表名、维度、排序字段全部白名单；非法值拒答，不拼 SQL。
 - 所有参数用 ? 占位，杜绝字符串拼接进 SQL。
 - 三级类目名不全局唯一，必须带一级类目。
-- `min_total`（评分条数下限）只用于差评榜，挡掉「1 条评分、差评率 1.0」的刷榜商品。
+- T19：`contains`（列包含某段文字）用 instr(列, ?) > 0，值走占位符；
+  `min_total`（评分条数下限）只用于差评榜，挡掉「1 条评分、差评率 1.0」的刷榜商品。
 - 返回数值原样 + 口径说明，不改写数字。
 """
 
@@ -66,6 +67,7 @@ def query_metrics(
     limit: int = 20,
     extra_filters: dict | None = None,
     min_total: int | None = None,
+    contains: dict | None = None,
 ) -> dict:
     """查指标表。
 
@@ -80,7 +82,11 @@ def query_metrics(
                        键必须合法标识符；值由 sqlite 占位符绑定，不拼进 SQL。
         min_total: 可选，只要 total >= min_total 的行（差评榜样本门槛，避免
                    「1 条评分 1 条差评」的商品以 1.0 刷榜）。1-1,000,000 的整数；
-                   表没有 total 列则拒。**只用于差评榜**，口碑榜不加。
+                   表没有 total 列则拒。**只用于差评榜**，口碑榜不加（见 T19）。
+        contains: 可选，「某列包含某段文字」过滤，如 {"product_name": "吹风"}。
+                  键必须是表里的合法列；值必须是非空字符串（最多 100 字）。
+                  用 instr(列, ?) > 0 实现，不走 LIKE，所以 % 和 _ 按字面匹配；
+                  值由占位符绑定，不拼进 SQL。
     """
     if table not in ALLOWED_TABLES:
         raise QueryMetricsError(f"表 {table!r} 不在白名单")
@@ -92,6 +98,14 @@ def query_metrics(
             not isinstance(min_total, int) or isinstance(min_total, bool)
             or not (1 <= min_total <= MAX_MIN_TOTAL)):
         raise QueryMetricsError(f"min_total 必须是 1-{MAX_MIN_TOTAL} 的整数")
+    if contains is not None:
+        if not isinstance(contains, dict):
+            raise QueryMetricsError("contains 必须是 {列名: 文字} 字典")
+        for k, v in contains.items():
+            _check_ident(k)
+            if not isinstance(v, str) or not v.strip() or len(v) > 100:
+                raise QueryMetricsError(
+                    f"contains[{k!r}] 的值必须是非空字符串（最多 100 字）")
 
     conn = sqlite3.connect(str(METRICS_DB))
     try:
@@ -116,6 +130,13 @@ def query_metrics(
             where.append(f"{k} = ?")
             params.append(v)
 
+        # 「包含文字」过滤：instr(列, ?) > 0。不用 LIKE，% / _ 按字面匹配
+        for k, v in (contains or {}).items():
+            if k not in cols:
+                raise QueryMetricsError(f"contains 字段 {k!r} 不在表 {table} 中")
+            where.append(f"instr({k}, ?) > 0")
+            params.append(v)
+
         # 样本门槛：只保留 total 达标的行。用占位符，不拼数值进 SQL
         if min_total is not None:
             if "total" not in cols:
@@ -124,7 +145,8 @@ def query_metrics(
             params.append(min_total)
 
         # 三级类目必须带一级：按契约，只给 cat_l3 的请求直接拒
-        filters = set((extra_filters or {}).keys()) | ({dimension} if dimension else set())
+        filters = (set((extra_filters or {}).keys()) | set((contains or {}).keys())
+                   | ({dimension} if dimension else set()))
         if "cat_l3" in filters and "cat_l1" not in filters:
             raise QueryMetricsError("三级类目名不全局唯一，查询 cat_l3 必须同时带 cat_l1")
 
@@ -160,7 +182,7 @@ def query_metrics(
         return {
             "ok": True, "table": table, "row_count": len(result), "rows": result,
             "definitions": defs, "order_by": order_by, "limit": limit,
-            "min_total": min_total,
+            "min_total": min_total, "contains": contains,
         }
     finally:
         conn.close()

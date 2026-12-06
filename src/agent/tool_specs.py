@@ -24,6 +24,7 @@ TOOL_SPECS = [
             "limit": "1-100",
             "extra_filters": "附加等值过滤",
             "min_total": "可选，total 下限（1-1000000 的整数）。只用于商品差评榜，挡小样本刷榜",
+            "contains": "可选，{列名: 文字}，列里包含这段文字（如 {\"product_name\": \"吹风\"}）",
         },
     },
     {
@@ -93,6 +94,11 @@ OPENAI_TOOLS = [
                                   "description": "可选：只要 total 不低于该值的行。只用于商品差评榜"
                                                  "（negative_rate 排序）的样本门槛，避免「1 条评分、"
                                                  "差评率 1.0」的小样本刷榜；口碑榜（rank_score）不要传"},
+                    "contains": {
+                        "type": "object",
+                        "description": "可选：按「列里包含这段文字」过滤，如 {\"product_name\": \"吹风\"}",
+                        "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 100},
+                    },
                 },
                 "required": ["table"],
             },

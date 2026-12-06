@@ -98,7 +98,7 @@ PROFILE_AVG = ["人均"]
 PROFILE_TOP_USER = ["评论最多的用户", "评论最多的人", "谁评论最多", "哪个用户评论最多",
                    "最活跃的用户", "最活跃的"]
 PROFILE_GENERIC = ["活跃", "忠诚", "回头客", "用户画像", "画像"]
-# 商品名与口语写法不同，用来**补类目**，不等于商品意图
+# 商品名与口语写法不同，用来**补类目**，不等于商品意图；按商品名过滤见 PRODUCT_NAME_TERMS（T19）
 PRODUCT_HINTS = {
     "吹风机": "家用电器", "酸奶机": "家用电器", "电饭煲": "家用电器",
     "移动电源": "手机/数码", "耳机": "手机/数码", "手机": "手机/数码",
@@ -120,6 +120,11 @@ RANK_TRIGGER = ["排名", "排行", "排序", "榜单", "哪个", "哪些", "top
 # 差评榜样本门槛：评分条数不到这个数的商品不进榜（否则「1 条评分 1 条差评」会以 1.0 刷榜）。
 # 只加在差评榜；口碑榜靠 rank_score（样本不足的为 NULL、排最后）把关，不加门槛。
 NEG_RANK_MIN_TOTAL = 50
+# T19：商品名过滤词。左 = 问题里的说法，右 = 商品名里真实的写法。
+# 数据集写「电吹风」不写「吹风机」：按原词查，榜首是奔腾而不是飞利浦（实测）。
+# 只收这三个「一定是商品、不会撞类目名」的词；「手机 / 图书」既是类目别名又可能是商品名，
+# 按它过滤会把「手机数码口碑最好的商品」缩成名字里带「手机」的商品，所以不收。
+PRODUCT_NAME_TERMS = {"吹风机": "吹风", "酸奶机": "酸奶机", "移动电源": "移动电源"}
 # 品类总数 15：排行题全查，「差距」题才看得到两端
 N_CATEGORIES = 15
 
@@ -260,15 +265,21 @@ class LocalPlanner(Planner):
 
         # 6. 商品榜：必须有商品意图词，仅凭类目 / 商品名不算
         if product_intent and not structure:
+            # T19：句子里点了商品名（吹风机 / 酸奶机 / 移动电源）就按商品名过滤，
+            # 否则「吹风机哪个牌子口碑最好」给的是整个家用电器榜（榜首是酸奶机）
+            term = next((PRODUCT_NAME_TERMS[k] for k in PRODUCT_NAME_TERMS if k in q), None)
+            name_filter = {"product_name": term} if term else None
             if neg:
                 # 差评榜：带样本门槛，避免 1 条评分的商品以差评率 1.0 刷榜
                 calls.append(self._q("product_rank_metrics", order_by="negative_rate", desc=True,
                                      limit=20, min_total=NEG_RANK_MIN_TOTAL,
-                                     extra_filters={"cat_l1": cat} if cat else None))
+                                     extra_filters={"cat_l1": cat} if cat else None,
+                                     contains=name_filter))
             else:
                 # 口碑榜：rank_score 为 NULL（样本不足）的自然排在后面，不需要门槛
                 calls.append(self._q("product_rank_metrics", order_by="rank_score", desc=True,
-                                     limit=20, extra_filters={"cat_l1": cat} if cat else None))
+                                     limit=20, extra_filters={"cat_l1": cat} if cat else None,
+                                     contains=name_filter))
             return self._with_search(calls, q, cats, aspect, neg)
 
         # 7. 单个类目自身的口碑 / 条数：只要这一行
@@ -338,7 +349,11 @@ class LocalPlanner(Planner):
         if any(c["tool"] == "search_reviews" for c in calls):
             return calls
         # 检索词取「类目 + 方面 + 差评」，避免把整句问话直接丢给 FTS 造成跨类目误召回
-        kw = " ".join(x for x in [(cats[0] if cats else ""), aspect or "",
+        # T19：点了商品名的问题，证据也找这款商品的——否则「吹风机哪款好」引用的是
+        # 整个家用电器类目的泛泛评论（实测「吹风」「酸奶机」都能召回相关原话）
+        named = next((c["params"]["contains"]["product_name"] for c in calls
+                      if c["tool"] == "query_metrics" and c["params"].get("contains")), None)
+        kw = " ".join(x for x in [named or (cats[0] if cats else ""), aspect or "",
                                   "差评" if neg else ""] if x).strip()
         params = {"query": kw or q[:200], "top_k": 10}
         if neg:
