@@ -1866,3 +1866,57 @@ pytest tests/                       → 172 passed
 • 按年份排序没有放开（年份不在排序白名单里），本任务没有改排序白名单。
 • **提交方式**：工作区里同时有并行会话未完成的 T19 改动（同一批文件），本提交只在暂存区里拼出 T17 的内容，T19 的改动原样留在工作区。`min_total` 的取值上限和说明文字由并行会话在 T19 中补充，因为 T17 的差评榜依赖这个参数，一并随本提交落库。提交后已在「只含 T17 的临时副本」里单独跑过全量测试和评测（172 passed、47/48）。
 • 没有推送，没有重建页面文件。
+
+---
+
+## T21 评测集 / 评测器修正（2026-12-06）
+
+**做了什么**
+
+- `tests/eval/questions.jsonl`：修 `fuzzy_08` 的 facts —— 旧值 `0.921` 是「电脑/办公」的好评率，
+  题注写的是两端 `0.9245` 与 `0.8711`；改后 facts 与题注一致，这题不再是「题错必挂」。
+  另给 14 道指标题补过滤期望：`aspect_03/04`、`product_04/06/07/08`、`profile_01–03`、
+  `rank_03/05/06/08` 写 `filters`/`contains`/`min_total`；`profile_04` 写 `order_by/desc`
+  （它没有过滤字段，关键参数是排序）。只写题面，不改 expect 口径。
+- `scripts/run_eval_v2.py`：
+  - `param_match` 现在也查过滤条件：题面 `filters` 的每个键值在 `extra_filters` 或
+    `dimension=value` 任一处命中即可（单类目题用后者）；`contains` 子集匹配；
+    `min_total` 精确匹配。都不期望时仍是 None、不进分母。
+  - 拒答分母表达式由 `not ... is None` 改为 `is not None`，语义不变、可读性修复。
+  - 分母如实扩大：param_match 从 21 → 32（新增的过滤期望进了适用项）。
+- 新增 `scripts/check_eval_facts.py`：体检 50 题的 facts —— 在期望表里逐条找，打印命中行的
+  身份（类目/商品/方面）；另从题注抽小数，题注写了但 facts 没写就标可疑。只提示，不改题、不打分。
+
+**验证命令与输出**
+
+```
+py scripts/check_eval_facts.py
+  50 题 / 50 条 facts；19 条「多处命中」提示（类目名、商品名这类本来就多处出现），
+  fuzzy_08 不再出现在可疑清单。
+
+注入旧错值 0.921 的副本再跑（探针，未提交）：
+  [命中] fuzzy_08: 0.921 → category_l1_metrics.positive_rate=0.921 [cat_l1=电脑/办公]
+  - fuzzy_08: '题注数值 0.8711 未在 facts 中' → 自动标红
+  ⇒ 旧错值能被抓到，并定位到「电脑/办公」那一行。
+
+内存复测（不写正式 eval_v2.*，留 T22 统一复跑）：
+  tool 48/48  table 33/33  param 32/32  fact 32/32  refusal 48/48  consistency 48/48
+  fuzzy_08 fact_match=True；param_match 分母 21 → 32
+
+过滤检查生效对照：
+  aspect_03 正确 filters → param_match=True
+  故意把 cat_l1 改成「图书音像」→ param_match=False
+
+py -m pytest -q --tb=short
+  210 passed
+```
+
+**没做 / 注意**
+
+- 正式 `eval_v2.*` 没跑、没覆盖：工作区已有另一会话改过的评测产物，按纪律留 T22 统一复跑，
+  上面分数只用 `evaluate_item` 内存判分得到，不作为最终报告数字。
+- 体检脚本的「多处命中」是提示不是错题：类目名 / 商品名的 facts 本来就会在表里多处出现，
+  脚本打印命中行身份供人工看，不自动改题。
+- 没碰 T17/T19 的在途文件（`planner.py`、`query_metrics.py`、`search_reviews.py` 等）；
+  提交只含题库、评测器、体检脚本与本节日志。
+

@@ -106,10 +106,16 @@ def evaluate_item(item, out, elapsed) -> dict:
     table_match = None if want_table is None else (want_table in tables)
 
     # 3) 关键参数：params 子集匹配（检索类）或 order_by/desc 匹配（指标类）
+    #    T21：过滤条件也在题面声明（filters/contains/min_total），任一满足即算命中。
+    #    filters 支持两种落法：extra_filters 字典，或 dimension=value（单类目题常用）。
     want_params = expect.get("params") or {}
     want_order = expect.get("order_by")
     want_desc = expect.get("desc")
-    param_applicable = bool(want_params or want_order is not None or want_desc is not None)
+    want_filters = item.get("filters") or {}
+    want_contains = item.get("contains") or {}
+    want_min_total = item.get("min_total")
+    param_applicable = bool(want_params or want_order is not None or want_desc is not None
+                            or want_filters or want_contains or want_min_total is not None)
     param_match = None
     if param_applicable:
         param_match = False
@@ -120,6 +126,19 @@ def evaluate_item(item, out, elapsed) -> dict:
             if want_order is not None and p.get("order_by") != want_order:
                 continue
             if want_desc is not None and p.get("desc") != want_desc:
+                continue
+            # filters：每个键值在 extra_filters 或 dimension=value 任一处命中即可
+            if want_filters:
+                ef = p.get("extra_filters") or {}
+                if not all(ef.get(k) == v or (p.get("dimension") == k and p.get("value") == v)
+                           for k, v in want_filters.items()):
+                    continue
+            # contains：商品名包含，子集匹配
+            if want_contains:
+                ct = p.get("contains") or {}
+                if not all(ct.get(k) == v for k, v in want_contains.items()):
+                    continue
+            if want_min_total is not None and p.get("min_total") != want_min_total:
                 continue
             param_match = True
             break
@@ -232,9 +251,10 @@ def main():
     # 引用率只在「期望给出证据」的题上算：拒答题本来就不该有编号
     cite_items = [r for r in agent_recs if not by_id[r["id"]].get("expect_refusal")]
     cite_pass, cite_all = _rate([(r["checks"].get("cited"), "") for r in cite_items])
-    # 拒答率排除 either_refusal 题：那题两种行为都对，进分母会虚高
+    # 拒答率只统计「明确要求拒答或非拒答」的题；either_refusal 两种行为都对，进分母会虚高。
+    # T21：原写法 `not ... is None` 语义相同但绕，改成 `is not None`（分母 47 不变）。
     refusal_items = [r for r in agent_recs
-                     if not by_id[r["id"]].get("expect_refusal") is None
+                     if by_id[r["id"]].get("expect_refusal") is not None
                      and not by_id[r["id"]].get("either_refusal")]
     refusal_pass, refusal_all = _rate([(r["checks"].get("refusal_match"), "") for r in refusal_items])
     cons_pass, cons_all = _rate([(r["checks"].get("digit_consistency"), "") for r in agent_recs])
