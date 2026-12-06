@@ -19,8 +19,10 @@
     <div class="header-status">
       <span class="status-item" id="dataStatus"><i class="dot"></i>本地指标库已连接</span>
       <span class="status-item">数据集 yf_amazon</span>
-      <span class="status-item">评分 7,202,921 条</span>
-      <span class="status-item" title="页面版本">v20261205c</span>
+      <span class="status-item">2000–2014 年公开评论</span>
+      <span class="status-item" title="页面版本">v20261206a</span>
+      <button class="role-chip" id="roleChip" type="button" onclick="openRoleGate()"
+              title="切换使用身份" aria-haspopup="dialog">消费者视角 ▾</button>
       <button class="theme-btn" id="themeBtn" type="button" onclick="toggleTheme()" title="切换深色/浅色" aria-label="切换深色模式">◐</button>
     </div>
   </header>
@@ -32,12 +34,13 @@
     </div>
     <div class="nav-meta" aria-hidden="true">
       <span>统计区间 2000–2014</span>
-      <span>一级类目 15 个</span>
-      <span>指标表 9 张</span>
+      <span id="navCats">一级类目 — 个</span>
+      <span>核心指标表 9 张</span>
     </div>
   </nav>
 
   <section id="panel-workbench" class="tab-panel active" role="tabpanel" aria-label="数据看板">
+    <div class="role-lead" id="roleLead"></div>
     <div class="workspace">
     <div id="verdictHost" class="ws-full"></div>
 
@@ -56,6 +59,7 @@
             <button class="step-btn" data-stage="product" onclick="goStage('product')"><em>04</em>商品排名</button>
           </div>
         </div>
+        <p class="role-hint" id="roleHint"></p>
 
         <div class="stage" id="stage-cat">
           <div class="stage-head">
@@ -135,6 +139,7 @@
         <div class="context-bar" id="contextBar">
           <span class="context-label">当前筛选</span>
           <span class="context-empty" id="contextText">未选择品类</span>
+          <span class="context-stale" id="contextStale" style="display:none"></span>
           <button class="context-clear" id="contextClear" style="display:none" onclick="clearContext()">清除</button>
         </div>
 
@@ -156,6 +161,14 @@
   </section>
 
   <section id="panel-insight" class="tab-panel" role="tabpanel" aria-label="洞察报告">
+    <nav class="insight-nav" aria-label="洞察报告页内导航">
+      <button type="button" onclick="jumpTo('chainHost')">论证链</button>
+      <button type="button" onclick="jumpTo('overviewHost')">数据概览</button>
+      <button type="button" onclick="jumpTo('insightHost')">洞察报告</button>
+      <button type="button" onclick="jumpTo('yearHost')">时间趋势</button>
+      <button type="button" onclick="jumpTo('conclusionHost')">结论与决策</button>
+      <button type="button" onclick="jumpTo('glossaryHost')">方法与证据</button>
+    </nav>
     <div id="chainHost"></div>
     <div id="overviewHost"></div>
     <div id="insightHost"></div>
@@ -168,6 +181,16 @@
     <span>数据来源 yf_amazon 公开数据集 · 图表与问答共用同一批指标表</span>
     <span>页面数据取自本地实时查询结果</span>
   </footer>
+</div>
+
+<div class="role-gate" id="roleGate" style="display:none">
+  <div class="role-gate-card" role="dialog" aria-modal="true" tabindex="-1"
+       aria-labelledby="roleGateTitle" aria-describedby="roleGateDesc">
+    <h2 id="roleGateTitle">你想用哪种身份看这份数据？</h2>
+    <p id="roleGateDesc">只改变页面给你的阅读建议、推荐步骤、示例问题与回答措辞；不改变任何数字、检索与结论。</p>
+    <div class="role-gate-list" id="roleGateList"></div>
+    <button class="text-btn gate-skip" type="button" onclick="skipRoleGate()">先不选择，直接浏览</button>
+  </div>
 </div>
 
 <div class="overlay" id="overlay" style="display:none" onclick="if(event.target===this)closeDrawer()">

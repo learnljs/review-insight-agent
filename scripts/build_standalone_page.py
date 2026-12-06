@@ -156,8 +156,11 @@ const kRate1 = v => (v * 100).toFixed(1) + '%';
 
 /* ---------- 结论摘要 ---------- */
 function initVerdict() {
-  const D = window.INSIGHT_DATA, host = document.getElementById('verdictHost');
+  const D = window.INSIGHT_DATA, P = window.PROFILE_DATA, host = document.getElementById('verdictHost');
   if (!D || !host) return;
+  // 评分总数统一用「清洗后入表」口径，与看板 KPI 同源（category_share 求和），
+  // 不再写死 7,202,921（那是进表前的原始行数，与 KPI 的 7,190,765 并存会让人以为对不上）。
+  const scoredTotal = P ? P.category_share.reduce((s, r) => s + (r.total || 0), 0) : null;
   const svc = D.aspects[0];
   const l3 = D.l3_worst[0];
   const one = D.breadth_one / D.breadth_total;
@@ -172,7 +175,9 @@ function initVerdict() {
         '。评论内容的不满集中在' + svc.aspect + '环节；三级类目中 <b>' + l3.cat + ' ' + kRate(l3.bad_rate) +
         '</b> 为最高。</div>' +
       '<div class="summary-foot">' +
-        '<span class="summary-scope">数据范围：主数据全量 7,202,921 条评分 · 方面指标表与三级类目指标表</span>' +
+        '<span class="summary-scope">数据范围：主数据清洗后入表 ' +
+        (scoredTotal == null ? '—' : scoredTotal.toLocaleString()) +
+        ' 条评分 · 方面指标表与三级类目指标表</span>' +
         '<span>' +
           '<button class="text-btn" onclick="showEvidenceGroup(\'service\')">查看服务售后原文（' +
             D.evidence.service.length + ' 条）</button>' +
@@ -202,12 +207,12 @@ function initOverview() {
   const f11 = P.frequency.filter(r => r.frequency_band === '11-50次' || r.frequency_band === '50次以上');
   const f11u = f11.reduce((s, r) => s + r.user_pct, 0);
   const f11c = f11.reduce((s, r) => s + r.review_pct, 0);
+  // 评分总数与结论摘要同源（category_share 求和 = 清洗后入表数），不写死
+  const scoredTotal = P.category_share.reduce((s, r) => s + (r.total || 0), 0);
 
   host.innerHTML =
     '<div class="section-head"><h2>数据概览</h2>' +
-      // 7,202,921 是评分事务的「进表数」（数据源事实，见 README 与质量报告），
-      // 不等于 P.mapped_reviews（7,202,839，有 source_id 映射的条数），故不替换为后者
-      '<span class="section-meta">评分 7,202,921 条 · 一级类目 ' +
+      '<span class="section-meta">评分 ' + scoredTotal.toLocaleString() + ' 条 · 一级类目 ' +
         P.category_share.length + ' 个 · 2000–2014</span></div>' +
     '<p class="section-note">展示评分在类目与星级上的分布，以及评论贡献的用户结构。所有数字取自指标表，未在前端重新计算。</p>' +
     '<div class="ov-grid">' +
@@ -719,6 +724,9 @@ function initInsights() {
     const cell = (caMap[xi] || {})[yi];
     if (cell) caData.push([xi, yi, cell.bad_rate, cell.mentions, cell.confident]);
   }));
+  // 视觉映射必须显式取第 3 位（差评率）：数据是五元组，ECharts 默认取最后一维，
+  // 会落到 confident 布尔值上，导致全部格子饱和成同一个颜色（2026-12-06 修复）。
+  const caMax = Math.max.apply(null, caData.map(d => d[2]).concat([0.12]));
   kChart('insHeatCA', {
     tooltip: Object.assign({}, KTOOLTIP, {
       formatter: p => {
@@ -737,7 +745,7 @@ function initInsights() {
       axisLabel: { fontSize: 10, color: '#4a545f', margin: 8 },
       axisLine: { lineStyle: { color: KC.line } }, axisTick: { show: false },
       splitArea: { show: false } },
-    visualMap: { min: 0, max: 0.3, calculable: false, orient: 'horizontal',
+    visualMap: { min: 0, max: caMax, dimension: 2, calculable: false, orient: 'horizontal',
       left: 'center', bottom: 4, itemWidth: 12, itemHeight: 110,
       text: ['高', '低'], textStyle: { color: KC.muted, fontSize: 10 },
       inRange: { color: ['#eef2f5', '#c9d6df', '#8fadc0', '#416a89', '#a83a30'] } },
@@ -868,6 +876,8 @@ function initYearTrend() {
     const cell = (cyMap[xi] || {})[yi];
     if (cell) cyData.push([xi, yi, cell.bad_rate, cell.total, cell.low_sample]);
   }));
+  // 同上：显式指定映射维度为差评率（第 3 位），否则会落到 low_sample 布尔值上。
+  const cyMax = Math.max.apply(null, cyData.map(d => d[2]).concat([0.12]));
   kChart('yearHeatCY', {
     tooltip: Object.assign({}, KTOOLTIP, {
       formatter: p => {
@@ -884,7 +894,7 @@ function initYearTrend() {
     yAxis: { type: 'category', data: cyCats,
       axisLabel: { fontSize: 10, color: '#4a545f', margin: 8 },
       axisLine: { lineStyle: { color: KC.line } }, axisTick: { show: false } },
-    visualMap: { min: 0, max: 0.3, calculable: false, orient: 'horizontal',
+    visualMap: { min: 0, max: cyMax, dimension: 2, calculable: false, orient: 'horizontal',
       left: 'center', bottom: 4, itemWidth: 12, itemHeight: 110,
       text: ['差评高', '差评低'], textStyle: { color: KC.muted, fontSize: 10 },
       inRange: { color: ['#eef2f5', '#c9d6df', '#8fadc0', '#416a89', '#a83a30'] } },
@@ -931,7 +941,9 @@ function conclCard(o) {
   return '<article class="concl-card' + (o.wide ? ' wide' : '') + '"' +
       (o.id ? ' id="' + o.id + '"' : '') + '>' +
     '<div class="cc-head"><div class="cc-title"><span class="no">' + o.no + '</span>' +
-      o.title + '</div>' + gradeTag(o.n) + '</div>' +
+      o.title + '</div>' +
+      (o.tag ? '<span class="cc-grade ' + (o.tagCls || 'mid') + '">' + o.tag + '</span>'
+             : gradeTag(o.n)) + '</div>' +
     '<div class="cc-row"><span class="cc-tag claim">结论</span>' +
       '<div class="cc-body">' + o.claim + '</div></div>' +
     '<div class="cc-row"><span class="cc-tag">依据</span>' +
@@ -997,20 +1009,26 @@ function initConclusions() {
   }
 
   // 03 时间趋势结论（结论数量层·1）
+  // 方向由数据决定：delta > 0 为上升，< 0 为下降，标题与措辞随符号走，不预设「改善」。
   const yt = (D.year_trend || []).filter(y => !y.low_sample && y.bad_rate != null);
   if (yt.length >= 2) {
     const first = yt[0], last = yt[yt.length - 1];
-    const drop = (first.bad_rate - last.bad_rate) * 100;
+    const delta = (last.bad_rate - first.bad_rate) * 100;
+    const verb = delta >= 0 ? '升至' : '降至';
+    const arrow = delta >= 0 ? '上升 +' : '下降 ';
+    const trendWord = delta > 0.5 ? '小幅上升' : (delta < -0.5 ? '小幅回落' : '基本持平');
     cards.push(conclCard({
       no: 'C3', id: 'conc-trend',
-      title: '时间趋势：评论量放大后差评率明显回落',
+      title: '时间趋势：评论量放大后差评率' + trendWord,
       n: last.total,
-      claim: '全站差评率由 <b>' + first.year + ' 年 ' + kRate(first.bad_rate) + '</b> 降至 <b>' +
-        last.year + ' 年 ' + kRate(last.bad_rate) + '</b>，下降 ' + drop.toFixed(2) +
+      claim: '全站差评率由 <b>' + first.year + ' 年 ' + kRate(first.bad_rate) + '</b> ' + verb + ' <b>' +
+        last.year + ' 年 ' + kRate(last.bad_rate) + '</b>，' + arrow + delta.toFixed(2) +
         ' 个百分点；同期年评分量增至 ' + num(last.total) + ' 条。',
       basis: '来源 year_metrics；仅取评分量 ≥ ' + (D.year_low_sample_limit || 5000).toLocaleString() +
         ' 的充足年份，早期低样本年份不参与趋势判断。',
-      advice: '对外表述口碑改善时引用这一区间；不要拿 2000–2005 的低样本年份下结论。',
+      advice: delta >= 0
+        ? '对外表述时如实说明差评率并未随评分量放大而改善；不要拿 2000–2005 的低样本年份推趋势。'
+        : '对外表述口碑改善时可引用这一区间；不要拿 2000–2005 的低样本年份下结论。',
       refs: [diffText('全站均值', site, last.bad_rate)],
       links: ['<button class="cc-link-inline" onclick="jumpTo(\'yearChart\')">看逐年趋势图 →</button>'],
     }));
@@ -1053,6 +1071,8 @@ function initConclusions() {
     no: 'C6',
     title: '论证链回看：从结论回到指标与证据',
     n: null,
+    tag: '方法说明 · 不做样本分级',
+    tagCls: 'mid',
     claim: '每条结论都可顺着「总盘 → 区分度 → 结构 → 证据」回看：数字来自指标表，观点挂评论编号，两者共用同一批数据。',
     basis: '论证链四步与下方六条结论一一对应；点击任一步或结论里的跳转链接即可定位。',
     advice: '答辩讲解按论证链顺序；被追问某个数字时，用结论里的跳转回到原图与原文。',

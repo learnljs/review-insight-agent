@@ -4,19 +4,24 @@
 'use strict';
 
 const $ = id => document.getElementById(id);
-let state = { cat: null, aspect: null, stage: 'cat', role: 'consumer' };
+let state = { cat: null, aspect: null, stage: 'cat', role: 'consumer',
+              askedCat: null, askedAspect: null };
 let catChart = null;
 let evidenceCount = 0;
 
 /* 身份契约（薄版，与后端 ROLE_CONFIG 对齐）：一处定义三类身份的可问范围、示例问题、
    回答脚注与常驻说明。只改变「怎么问、怎么答、免责怎么写」，不改变指标数据与检索。
-   后续 P1/P2 接检索权重与推断边界时，只在这里加字段，前端散落逻辑不变。 */
+   2026-12-06 增加「阅读引导层」：lead 是一进门的一句话定位，hint 是建议下钻路径，
+   steps 是步骤导航里给该身份标出的推荐步骤——都只影响导航与措辞，不碰任何数字。 */
 const ROLE_CONTRACT = {
   consumer: {
     label: '消费者',
     scope: '买不买 / 避坑',
     foot: '（仅基于公开评论数据，不构成购买建议）',
     note: '身份只改变问答的回答方式与可推断边界，不改变指标数据',
+    lead: '挑商品：先找差评少的款，再点开原话确认大家踩的是什么坑。',
+    hint: '建议路径：04 商品排名 → 03 评论原文。先看哪款口碑稳，再看差评具体骂什么。',
+    steps: ['product', 'evidence'],
     samples: ['手机/数码的差评集中在哪些方面', '服务售后的差评原文', '各一级类目的差评率排名'],
   },
   merchant: {
@@ -24,6 +29,9 @@ const ROLE_CONTRACT = {
     scope: '怎么改 / 进什么货',
     foot: '（本数据仅反映评论，选品请结合销量与价格信息）',
     note: '身份只改变问答的回答方式与可推断边界，不改变指标数据',
+    lead: '看经营：先定位哪个类目口碑偏弱，再看买家最在意哪几个方面。',
+    hint: '建议路径：01 品类概览 → 02 方面结构。先找问题集中的类目，再定位该改哪个环节。',
+    steps: ['cat', 'aspect'],
     samples: ['手机/数码的差评集中在哪些方面', '各一级类目的差评率排名', '各一级类目的差评集中在哪些方面'],
   },
   manufacturer: {
@@ -31,19 +39,109 @@ const ROLE_CONTRACT = {
     scope: '产品哪里有问题',
     foot: '（以下为评论描述性线索，非因果归因）',
     note: '身份只改变问答的回答方式与可推断边界，不改变指标数据',
+    lead: '改产品：先按方面看被吐槽最多的点，再逐条对照差评原话。',
+    hint: '建议路径：02 方面结构 → 03 评论原文。先看哪方面失分，再回到原话找具体问题描述。',
+    steps: ['aspect', 'evidence'],
     samples: ['服务售后的差评原文', '手机/数码的差评集中在哪些方面', '尺寸规格的差评原文'],
   },
 };
 const VALID_ROLES = Object.keys(ROLE_CONTRACT);
 
+/* 阅读引导层：只写文案和 CSS 标记，不触发取数、不切检索、不改默认筛选 */
+function applyRoleView(role) {
+  const cfg = ROLE_CONTRACT[role] || ROLE_CONTRACT.consumer;
+  const chip = $('roleChip');
+  if (chip) chip.textContent = cfg.label + '视角 ▾';
+  const lead = $('roleLead');
+  if (lead) lead.textContent = cfg.lead;
+  const hint = $('roleHint');
+  if (hint) hint.textContent = cfg.hint;
+  const q = $('question');
+  if (q) q.placeholder = '输入问题，例如：' + cfg.samples[0];
+  document.querySelectorAll('.step-btn').forEach(b =>
+    b.classList.toggle('recommended', (cfg.steps || []).indexOf(b.dataset.stage) >= 0));
+}
+
+/* 首次进入的身份选择：可跳过、可随时从顶栏重新打开，选择只写本地偏好 */
+function renderRoleGate() {
+  const host = $('roleGateList');
+  if (!host) return;
+  host.innerHTML = VALID_ROLES.map(r => {
+    const c = ROLE_CONTRACT[r];
+    return '<button type="button" class="role-gate-item" onclick="chooseRole(\'' + r + '\')">' +
+      '<strong>' + esc(c.label) + '</strong>' +
+      '<span class="gate-scope">' + esc(c.scope) + '</span>' +
+      '<span class="gate-lead">' + esc(c.lead) + '</span></button>';
+  }).join('');
+}
+let gateLastFocus = null;
+function openRoleGate() {
+  const g = $('roleGate');
+  if (!g) return;
+  gateLastFocus = document.activeElement;
+  g.style.display = 'flex';
+  // 先聚焦对话框本身：读屏会念标题与说明，也不会让第一个身份看起来像已选中
+  const card = g.querySelector('.role-gate-card');
+  if (card) card.focus({ preventScroll: true });
+}
+function closeRoleGate(restoreFocus) {
+  const g = $('roleGate');
+  if (!g) return;
+  g.style.display = 'none';
+  const target = gateLastFocus && gateLastFocus !== document.body ? gateLastFocus : $('roleChip');
+  if (restoreFocus && target && target.focus) {
+    target.focus({ preventScroll: true });
+  }
+  gateLastFocus = null;
+}
+function markRoleChosen(v) { try { localStorage.setItem('ri_role_chosen', v); } catch (e) {} }
+function skipRoleGate() { markRoleChosen('skip'); closeRoleGate(true); }
+function chooseRole(role) {
+  if (!VALID_ROLES.includes(role)) return;
+  setRole(role);
+  closeRoleGate(true);
+}
+/* 顶栏高度随窄屏换行变化：吸顶导航与锚点用同一个变量，避免盖住标题 */
+function syncHeaderOffset() {
+  const header = document.querySelector('.app-header');
+  if (header) {
+    document.documentElement.style.setProperty(
+      '--header-h', Math.round(header.getBoundingClientRect().height) + 'px');
+  }
+}
+function initRoleGate() {
+  renderRoleGate();
+  let chosen = null;
+  try { chosen = localStorage.getItem('ri_role_chosen'); } catch (e) {}
+  if (!chosen) openRoleGate();
+
+  const gate = $('roleGate');
+  if (gate) {
+    // 点遮罩等于跳过：不把「点空白」当成某个具体身份
+    gate.addEventListener('click', e => { if (e.target === gate) skipRoleGate(); });
+    gate.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); skipRoleGate(); return; }
+      if (e.key !== 'Tab') return;
+      const items = Array.from(gate.querySelectorAll('button:not([disabled])'))
+        .filter(el => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+  }
+  syncHeaderOffset();
+  window.addEventListener('resize', syncHeaderOffset);
+}
+
 function setRole(role) {
   if (!VALID_ROLES.includes(role)) return;
   state.role = role;
   try { localStorage.setItem('ri_role', role); } catch (e) {}
+  markRoleChosen(role);   // 从右侧页签切换也算「已选过」，刷新后不再弹首次浮层
   renderRoleBar();
   renderQuick();
-  const q = $('question');
-  if (q) q.placeholder = '输入问题，例如：' + ROLE_CONTRACT[role].samples[0];
+  applyRoleView(role);
 }
 
 function renderRoleBar() {
@@ -63,6 +161,7 @@ function initRole() {
   try { saved = localStorage.getItem('ri_role'); } catch (e) {}
   state.role = VALID_ROLES.includes(saved) ? saved : 'consumer';
   renderRoleBar();
+  applyRoleView(state.role);
 }
 
 function esc(s) {
@@ -165,6 +264,13 @@ function initTips() {
   document.addEventListener('mouseout', e => { if (target(e)) hide(); });
   document.addEventListener('focusin', e => { const el = target(e); if (el) show(el); });
   document.addEventListener('focusout', hide);
+  // 触屏没有 hover：点「?」显示、点别处收起；只在无 hover 的设备注册，桌面行为不变
+  if (window.matchMedia && window.matchMedia('(hover: none)').matches) {
+    document.addEventListener('click', e => {
+      const el = target(e);
+      if (el) { clearTimeout(tipTimer); show(el); } else hide();
+    });
+  }
   window.addEventListener('scroll', hide, true);
 }
 function renderKpi(cats) {
@@ -173,34 +279,23 @@ function renderKpi(cats) {
     .sort((a, b) => b.negative_rate - a.negative_rate)[0];
   const best = cats.slice().filter(c => c.negative_rate != null)
     .sort((a, b) => a.negative_rate - b.negative_rate)[0];
-  const span = worst && best
-    ? `差评率区间 ${pct(best.negative_rate)}–${pct(worst.negative_rate)}`
-    : '覆盖全部一级类目';
   // 全站平均差评率：按可信类目的评分条数加权，纯前端聚合接口已返回的数据，不改口径
   const negSum = cats.reduce((s, c) => s + (c.negative || 0), 0);
   const posSum = cats.reduce((s, c) => s + (c.positive || 0), 0);
   const siteRate = (posSum + negSum) > 0 ? negSum / (posSum + negSum) : null;
-  // 年度环比：仅用样本充足的年份，取最近两年全站差评率的变化（百分点）
-  let yoy = null;
-  const yt = window.INSIGHT_DATA && window.INSIGHT_DATA.year_trend;
-  if (Array.isArray(yt)) {
-    const ok = yt.filter(y => !y.low_sample && y.bad_rate != null);
-    if (ok.length >= 2) {
-      const cur = ok[ok.length - 1], prev = ok[ok.length - 2];
-      yoy = { cur: cur.year, prev: prev.year, pp: (cur.bad_rate - prev.bad_rate) * 100 };
-    }
-  }
+  // 第二张卡的副标题给差评率区间（标题已经是类目数，不再重复类目）；
+  // 三级类目总数 1,081 与「入榜 156 个」是两个口径，不适合塞进 12 字的副标题。
   const items = [
     { key: 'total', label: '纳入分析的评分', value: num(total),
       sub: '清洗后入表 · 逐条可追溯', cls: '', act: 'cat' },
     { key: 'cats', label: '一级类目', value: String(cats.length),
-      sub: span, cls: '', act: 'cat' },
+      sub: (worst && best) ? `差评率 ${pct(best.negative_rate)}–${pct(worst.negative_rate)}` : '—',
+      cls: '', act: 'cat' },
     { key: 'worst', label: '差评率最高', value: pct(worst && worst.negative_rate),
       sub: worst ? `${worst.cat_l1} · 全站均值 ${pct(siteRate)}` : '—', cls: 'warn',
       act: 'worst', cat: worst && worst.cat_l1 },
     { key: 'evidence', label: '可回查证据', value: num(evidenceCount),
-      sub: yoy ? `${yoy.cur} 较 ${yoy.prev} ${yoy.pp >= 0 ? '+' : ''}${yoy.pp.toFixed(1)} 个百分点` : '评论库索引记录数',
-      cls: '', act: 'evidence' },
+      sub: '按编号回查原文', cls: '', act: 'evidence' },
   ];
   $('kpiRow').innerHTML = items.map(i =>
     `<div class="kpi kpi-click" role="button" tabindex="0" data-act="${i.act}"` +
@@ -210,6 +305,9 @@ function renderKpi(cats) {
     `<span class="kpi-info" data-tip="${esc(KPI_DEFS[i.key])}" aria-hidden="true">?</span></div>` +
     `<div class="kpi-value ${i.cls}">${i.value}</div>` +
     `<div class="kpi-sub" data-tip="${esc(i.sub)}">${esc(i.sub)}</div></div>`).join('');
+  // 顶栏的类目数跟着接口走，不再写死在页面骨架里
+  const navCats = $('navCats');
+  if (navCats) navCats.textContent = '一级类目 ' + cats.length + ' 个';
 }
 
 /* 深色模式：切换 data-theme 属性，颜色全由 CSS 变量接管；偏好存本地 */
@@ -642,6 +740,17 @@ function updateContext() {
     $('contextBar').insertBefore(host, $('contextClear'));
   }
   host.innerHTML = parts.map(p => `<span class="context-chip">${esc(p)}</span>`).join('');
+  // 切换筛选后，右侧已有回答仍对应提问当时的上下文，明确提示而不是让它看起来跟着变了
+  const stale = $('contextStale');
+  if (stale) {
+    const chat = $('chat');
+    const hasAnswer = !!(chat && chat.querySelector('.msg.agent'));
+    const changed = hasAnswer &&
+      ((state.askedCat !== undefined && state.cat !== state.askedCat) ||
+       (state.askedAspect !== undefined && state.aspect !== state.askedAspect));
+    stale.style.display = changed ? '' : 'none';
+    if (changed) stale.textContent = '筛选已切换，右侧历史回答仍对应提问时的上下文';
+  }
 }
 function clearContext() {
   state.cat = null; state.aspect = null;
@@ -866,6 +975,8 @@ function quick(q) { $('question').value = q; ask(); }
 async function ask() {
   const q = $('question').value.trim();
   if (!q) return;
+  state.askedCat = state.cat;
+  state.askedAspect = state.aspect;
   $('question').value = '';
   const notice = $('chat').querySelector('.notice');
   if (notice) notice.remove();
@@ -922,6 +1033,7 @@ async function loadAll() {
 window.addEventListener('load', () => {
   initTips();
   initRole();
+  initRoleGate();
   resetChat();
   renderQuick();
   updateContext();

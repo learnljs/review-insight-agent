@@ -33,6 +33,8 @@
   --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
   --radius:6px;
   --shadow:0 1px 2px rgba(16,24,40,.05);
+  /* 顶栏实际高度由 app.js 的 syncHeaderOffset() 写入；68px 是桌面端兜底值 */
+  --header-h:68px;
 }
 
 /* 深色模式：只覆盖颜色变量，布局与组件规则完全复用 */
@@ -73,6 +75,9 @@ button,input{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer}
 .app{max-width:1440px;margin:0 auto;padding:0 24px 32px}
 .num,.kpi-value,.data-table td.num{font-variant-numeric:tabular-nums}
+/* 顶栏 sticky（约 68px）：所有 scrollIntoView 的锚点留出头顶空间，
+   否则下钻 / 结论跳转后标题会被压在顶栏下面露出半行（2026-12-06 修） */
+[id]{scroll-margin-top:calc(var(--header-h) + 10px)}
 
 /* ---------- 顶栏 ---------- */
 .app-header{
@@ -102,6 +107,11 @@ button{cursor:pointer}
   color:var(--ink-2);font-size:14px;line-height:1;padding:0;
 }
 .theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+.role-chip{
+  border:1px solid var(--line);border-radius:5px;background:var(--accent-soft);
+  color:var(--navy);font-size:11.5px;font-weight:600;padding:4px 10px;white-space:nowrap;
+}
+.role-chip:hover{border-color:var(--accent);color:var(--accent)}
 
 /* ---------- 主导航 ---------- */
 .main-nav{
@@ -219,6 +229,32 @@ button{cursor:pointer}
 .step-btn.active{color:var(--navy);border-bottom-color:var(--navy);font-weight:600;background:var(--accent-soft);border-radius:4px;padding:3px 8px}
 .step-btn em{font-style:normal;color:var(--muted);margin-right:4px}
 .step-btn.active em{color:var(--navy-2)}
+/* 推荐步骤：只做一个轻量小点标记，不改布局，也不替用户做选择 */
+.step-btn.recommended::after{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;
+  background:var(--accent);margin-left:6px;vertical-align:middle}
+.step-btn.recommended{color:var(--navy-2)}
+.role-lead{
+  margin:0 0 12px;background:var(--accent-soft);border-left:3px solid var(--navy);
+  padding:8px 14px;font-size:12.5px;color:var(--ink-2);border-radius:0 4px 4px 0;
+}
+.role-hint{
+  margin:0 0 12px;padding:7px 12px;background:var(--surface-2);border:1px solid var(--line-2);
+  border-radius:4px;font-size:11.5px;color:var(--muted);
+}
+.context-stale{font-size:11px;color:var(--amber);margin-left:10px}
+/* 洞察报告 7686px：页内锚点导航吸在顶栏之下，六个区块可直接跳 */
+.insight-nav{
+  position:sticky;top:calc(var(--header-h) + 2px);z-index:15;display:flex;gap:6px;flex-wrap:wrap;
+  padding:8px 2px;margin-bottom:6px;background:var(--canvas);
+  border-bottom:1px solid var(--line);
+}
+.insight-nav button{
+  border:1px solid var(--line);background:var(--surface);border-radius:4px;
+  padding:4px 10px;font-size:11.5px;color:var(--ink-2);white-space:nowrap;
+}
+.insight-nav button:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+#chainHost,#overviewHost,#insightHost,#yearHost,#conclusionHost,#glossaryHost{scroll-margin-top:calc(var(--header-h) + 48px)}
+@media(max-width:680px){.insight-nav{gap:4px}.insight-nav button{padding:4px 8px;font-size:11px}}
 
 .stage{padding:16px 22px 18px}
 .stage-head{
@@ -341,9 +377,9 @@ button{cursor:pointer}
   /* 固定长度 + 区间吸附：面板高度写死，对话内容在 .chat 内部滚动；
      sticky 只在 .workspace 这段内容区内吸附，滚到页脚随文档流正常离开。 */
   grid-column:2;grid-row:2 / span 2;
-  position:sticky;top:88px;
+  position:sticky;top:calc(var(--header-h) + 20px);
   display:flex;flex-direction:column;
-  height:calc(100vh - 104px);
+  height:calc(100vh - var(--header-h) - 36px);
   min-height:420px;
   overflow:hidden;
 }
@@ -692,11 +728,13 @@ footer{
 }
 @media(max-width:680px){
   .app{padding:0 14px 24px}
-  .app-header{padding:10px 0;gap:12px}
-  .brand-text h1{font-size:15px}
-  .brand-text p{font-size:10.5px}
-  .header-status{gap:10px;font-size:10.5px}
-  .header-status .status-item:not(:first-child){display:none}
+  .app-header{padding:8px 0;gap:12px}
+  .brand-text h1{font-size:14px;white-space:nowrap}
+  .brand-text p{display:none}
+  .header-status{gap:8px;font-size:10.5px}
+  /* 窄屏顶栏只留身份 chip 与主题按钮：连接状态、数据集、版本、统计区间都不占位 */
+  .header-status .status-item{display:none}
+  .role-chip{font-size:11px;padding:3px 8px}
   .nav-tabs{gap:20px}
   .kpi{padding:12px 14px}
   .kpi-value{font-size:20px}
@@ -773,6 +811,35 @@ footer{
 .quad-hint b{color:var(--ink-2)}
 .top5-note{font-size:10.5px;color:var(--muted);line-height:1.7;margin:2px 0 9px}
 
+/* ---------- 身份选择：首次进入的轻引导，可跳过、可随时从顶栏重开 ---------- */
+.role-gate{
+  position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+  padding:20px;background:rgba(16,24,40,.42);overflow:auto;
+}
+.role-gate-card{
+  width:min(560px,100%);background:var(--surface);border:1px solid var(--line);
+  border-radius:8px;box-shadow:0 18px 48px rgba(16,24,40,.22);padding:26px 28px 20px;
+}
+.role-gate-card:focus{outline:none}
+.role-gate-card h2{font-size:17px;font-weight:600;color:var(--ink);margin-bottom:8px}
+.role-gate-card>p{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:18px}
+.role-gate-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.role-gate-item{
+  text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:6px;
+  padding:14px 12px;display:flex;flex-direction:column;gap:6px;min-height:118px;
+}
+.role-gate-item:hover{border-color:var(--accent);background:var(--accent-soft)}
+.role-gate-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.role-gate-item strong{font-size:13.5px;color:var(--navy)}
+.gate-scope{font-size:11px;color:var(--muted)}
+.gate-lead{font-size:11.5px;color:var(--ink-2);line-height:1.6}
+.gate-skip{font-size:11.5px}
+@media(max-width:680px){
+  .role-gate-list{grid-template-columns:1fr}
+  .role-gate-item{min-height:0}
+  .role-gate-card{padding:20px 18px 16px}
+}
+
 /* ---------- 打印：只留洞察报告，隐藏导航/问答/看板 ---------- */
 @media print{
   .app-header .header-status,.theme-btn,.main-nav,.query-panel,
@@ -804,8 +871,10 @@ footer{
     <div class="header-status">
       <span class="status-item" id="dataStatus"><i class="dot"></i>本地指标库已连接</span>
       <span class="status-item">数据集 yf_amazon</span>
-      <span class="status-item">评分 7,202,921 条</span>
-      <span class="status-item" title="页面版本">v20261205c</span>
+      <span class="status-item">2000–2014 年公开评论</span>
+      <span class="status-item" title="页面版本">v20261206a</span>
+      <button class="role-chip" id="roleChip" type="button" onclick="openRoleGate()"
+              title="切换使用身份" aria-haspopup="dialog">消费者视角 ▾</button>
       <button class="theme-btn" id="themeBtn" type="button" onclick="toggleTheme()" title="切换深色/浅色" aria-label="切换深色模式">◐</button>
     </div>
   </header>
@@ -817,12 +886,13 @@ footer{
     </div>
     <div class="nav-meta" aria-hidden="true">
       <span>统计区间 2000–2014</span>
-      <span>一级类目 15 个</span>
-      <span>指标表 9 张</span>
+      <span id="navCats">一级类目 — 个</span>
+      <span>核心指标表 9 张</span>
     </div>
   </nav>
 
   <section id="panel-workbench" class="tab-panel active" role="tabpanel" aria-label="数据看板">
+    <div class="role-lead" id="roleLead"></div>
     <div class="workspace">
     <div id="verdictHost" class="ws-full"></div>
 
@@ -841,6 +911,7 @@ footer{
             <button class="step-btn" data-stage="product" onclick="goStage('product')"><em>04</em>商品排名</button>
           </div>
         </div>
+        <p class="role-hint" id="roleHint"></p>
 
         <div class="stage" id="stage-cat">
           <div class="stage-head">
@@ -920,6 +991,7 @@ footer{
         <div class="context-bar" id="contextBar">
           <span class="context-label">当前筛选</span>
           <span class="context-empty" id="contextText">未选择品类</span>
+          <span class="context-stale" id="contextStale" style="display:none"></span>
           <button class="context-clear" id="contextClear" style="display:none" onclick="clearContext()">清除</button>
         </div>
 
@@ -941,6 +1013,14 @@ footer{
   </section>
 
   <section id="panel-insight" class="tab-panel" role="tabpanel" aria-label="洞察报告">
+    <nav class="insight-nav" aria-label="洞察报告页内导航">
+      <button type="button" onclick="jumpTo('chainHost')">论证链</button>
+      <button type="button" onclick="jumpTo('overviewHost')">数据概览</button>
+      <button type="button" onclick="jumpTo('insightHost')">洞察报告</button>
+      <button type="button" onclick="jumpTo('yearHost')">时间趋势</button>
+      <button type="button" onclick="jumpTo('conclusionHost')">结论与决策</button>
+      <button type="button" onclick="jumpTo('glossaryHost')">方法与证据</button>
+    </nav>
     <div id="chainHost"></div>
     <div id="overviewHost"></div>
     <div id="insightHost"></div>
@@ -953,6 +1033,16 @@ footer{
     <span>数据来源 yf_amazon 公开数据集 · 图表与问答共用同一批指标表</span>
     <span>页面数据取自本地实时查询结果</span>
   </footer>
+</div>
+
+<div class="role-gate" id="roleGate" style="display:none">
+  <div class="role-gate-card" role="dialog" aria-modal="true" tabindex="-1"
+       aria-labelledby="roleGateTitle" aria-describedby="roleGateDesc">
+    <h2 id="roleGateTitle">你想用哪种身份看这份数据？</h2>
+    <p id="roleGateDesc">只改变页面给你的阅读建议、推荐步骤、示例问题与回答措辞；不改变任何数字、检索与结论。</p>
+    <div class="role-gate-list" id="roleGateList"></div>
+    <button class="text-btn gate-skip" type="button" onclick="skipRoleGate()">先不选择，直接浏览</button>
+  </div>
 </div>
 
 <div class="overlay" id="overlay" style="display:none" onclick="if(event.target===this)closeDrawer()">
@@ -1025,19 +1115,24 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
 'use strict';
 
 const $ = id => document.getElementById(id);
-let state = { cat: null, aspect: null, stage: 'cat', role: 'consumer' };
+let state = { cat: null, aspect: null, stage: 'cat', role: 'consumer',
+              askedCat: null, askedAspect: null };
 let catChart = null;
 let evidenceCount = 0;
 
 /* 身份契约（薄版，与后端 ROLE_CONFIG 对齐）：一处定义三类身份的可问范围、示例问题、
    回答脚注与常驻说明。只改变「怎么问、怎么答、免责怎么写」，不改变指标数据与检索。
-   后续 P1/P2 接检索权重与推断边界时，只在这里加字段，前端散落逻辑不变。 */
+   2026-12-06 增加「阅读引导层」：lead 是一进门的一句话定位，hint 是建议下钻路径，
+   steps 是步骤导航里给该身份标出的推荐步骤——都只影响导航与措辞，不碰任何数字。 */
 const ROLE_CONTRACT = {
   consumer: {
     label: '消费者',
     scope: '买不买 / 避坑',
     foot: '（仅基于公开评论数据，不构成购买建议）',
     note: '身份只改变问答的回答方式与可推断边界，不改变指标数据',
+    lead: '挑商品：先找差评少的款，再点开原话确认大家踩的是什么坑。',
+    hint: '建议路径：04 商品排名 → 03 评论原文。先看哪款口碑稳，再看差评具体骂什么。',
+    steps: ['product', 'evidence'],
     samples: ['手机/数码的差评集中在哪些方面', '服务售后的差评原文', '各一级类目的差评率排名'],
   },
   merchant: {
@@ -1045,6 +1140,9 @@ const ROLE_CONTRACT = {
     scope: '怎么改 / 进什么货',
     foot: '（本数据仅反映评论，选品请结合销量与价格信息）',
     note: '身份只改变问答的回答方式与可推断边界，不改变指标数据',
+    lead: '看经营：先定位哪个类目口碑偏弱，再看买家最在意哪几个方面。',
+    hint: '建议路径：01 品类概览 → 02 方面结构。先找问题集中的类目，再定位该改哪个环节。',
+    steps: ['cat', 'aspect'],
     samples: ['手机/数码的差评集中在哪些方面', '各一级类目的差评率排名', '各一级类目的差评集中在哪些方面'],
   },
   manufacturer: {
@@ -1052,19 +1150,109 @@ const ROLE_CONTRACT = {
     scope: '产品哪里有问题',
     foot: '（以下为评论描述性线索，非因果归因）',
     note: '身份只改变问答的回答方式与可推断边界，不改变指标数据',
+    lead: '改产品：先按方面看被吐槽最多的点，再逐条对照差评原话。',
+    hint: '建议路径：02 方面结构 → 03 评论原文。先看哪方面失分，再回到原话找具体问题描述。',
+    steps: ['aspect', 'evidence'],
     samples: ['服务售后的差评原文', '手机/数码的差评集中在哪些方面', '尺寸规格的差评原文'],
   },
 };
 const VALID_ROLES = Object.keys(ROLE_CONTRACT);
 
+/* 阅读引导层：只写文案和 CSS 标记，不触发取数、不切检索、不改默认筛选 */
+function applyRoleView(role) {
+  const cfg = ROLE_CONTRACT[role] || ROLE_CONTRACT.consumer;
+  const chip = $('roleChip');
+  if (chip) chip.textContent = cfg.label + '视角 ▾';
+  const lead = $('roleLead');
+  if (lead) lead.textContent = cfg.lead;
+  const hint = $('roleHint');
+  if (hint) hint.textContent = cfg.hint;
+  const q = $('question');
+  if (q) q.placeholder = '输入问题，例如：' + cfg.samples[0];
+  document.querySelectorAll('.step-btn').forEach(b =>
+    b.classList.toggle('recommended', (cfg.steps || []).indexOf(b.dataset.stage) >= 0));
+}
+
+/* 首次进入的身份选择：可跳过、可随时从顶栏重新打开，选择只写本地偏好 */
+function renderRoleGate() {
+  const host = $('roleGateList');
+  if (!host) return;
+  host.innerHTML = VALID_ROLES.map(r => {
+    const c = ROLE_CONTRACT[r];
+    return '<button type="button" class="role-gate-item" onclick="chooseRole(\'' + r + '\')">' +
+      '<strong>' + esc(c.label) + '</strong>' +
+      '<span class="gate-scope">' + esc(c.scope) + '</span>' +
+      '<span class="gate-lead">' + esc(c.lead) + '</span></button>';
+  }).join('');
+}
+let gateLastFocus = null;
+function openRoleGate() {
+  const g = $('roleGate');
+  if (!g) return;
+  gateLastFocus = document.activeElement;
+  g.style.display = 'flex';
+  // 先聚焦对话框本身：读屏会念标题与说明，也不会让第一个身份看起来像已选中
+  const card = g.querySelector('.role-gate-card');
+  if (card) card.focus({ preventScroll: true });
+}
+function closeRoleGate(restoreFocus) {
+  const g = $('roleGate');
+  if (!g) return;
+  g.style.display = 'none';
+  const target = gateLastFocus && gateLastFocus !== document.body ? gateLastFocus : $('roleChip');
+  if (restoreFocus && target && target.focus) {
+    target.focus({ preventScroll: true });
+  }
+  gateLastFocus = null;
+}
+function markRoleChosen(v) { try { localStorage.setItem('ri_role_chosen', v); } catch (e) {} }
+function skipRoleGate() { markRoleChosen('skip'); closeRoleGate(true); }
+function chooseRole(role) {
+  if (!VALID_ROLES.includes(role)) return;
+  setRole(role);
+  closeRoleGate(true);
+}
+/* 顶栏高度随窄屏换行变化：吸顶导航与锚点用同一个变量，避免盖住标题 */
+function syncHeaderOffset() {
+  const header = document.querySelector('.app-header');
+  if (header) {
+    document.documentElement.style.setProperty(
+      '--header-h', Math.round(header.getBoundingClientRect().height) + 'px');
+  }
+}
+function initRoleGate() {
+  renderRoleGate();
+  let chosen = null;
+  try { chosen = localStorage.getItem('ri_role_chosen'); } catch (e) {}
+  if (!chosen) openRoleGate();
+
+  const gate = $('roleGate');
+  if (gate) {
+    // 点遮罩等于跳过：不把「点空白」当成某个具体身份
+    gate.addEventListener('click', e => { if (e.target === gate) skipRoleGate(); });
+    gate.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); skipRoleGate(); return; }
+      if (e.key !== 'Tab') return;
+      const items = Array.from(gate.querySelectorAll('button:not([disabled])'))
+        .filter(el => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+  }
+  syncHeaderOffset();
+  window.addEventListener('resize', syncHeaderOffset);
+}
+
 function setRole(role) {
   if (!VALID_ROLES.includes(role)) return;
   state.role = role;
   try { localStorage.setItem('ri_role', role); } catch (e) {}
+  markRoleChosen(role);   // 从右侧页签切换也算「已选过」，刷新后不再弹首次浮层
   renderRoleBar();
   renderQuick();
-  const q = $('question');
-  if (q) q.placeholder = '输入问题，例如：' + ROLE_CONTRACT[role].samples[0];
+  applyRoleView(role);
 }
 
 function renderRoleBar() {
@@ -1084,6 +1272,7 @@ function initRole() {
   try { saved = localStorage.getItem('ri_role'); } catch (e) {}
   state.role = VALID_ROLES.includes(saved) ? saved : 'consumer';
   renderRoleBar();
+  applyRoleView(state.role);
 }
 
 function esc(s) {
@@ -1186,6 +1375,13 @@ function initTips() {
   document.addEventListener('mouseout', e => { if (target(e)) hide(); });
   document.addEventListener('focusin', e => { const el = target(e); if (el) show(el); });
   document.addEventListener('focusout', hide);
+  // 触屏没有 hover：点「?」显示、点别处收起；只在无 hover 的设备注册，桌面行为不变
+  if (window.matchMedia && window.matchMedia('(hover: none)').matches) {
+    document.addEventListener('click', e => {
+      const el = target(e);
+      if (el) { clearTimeout(tipTimer); show(el); } else hide();
+    });
+  }
   window.addEventListener('scroll', hide, true);
 }
 function renderKpi(cats) {
@@ -1194,34 +1390,23 @@ function renderKpi(cats) {
     .sort((a, b) => b.negative_rate - a.negative_rate)[0];
   const best = cats.slice().filter(c => c.negative_rate != null)
     .sort((a, b) => a.negative_rate - b.negative_rate)[0];
-  const span = worst && best
-    ? `差评率区间 ${pct(best.negative_rate)}–${pct(worst.negative_rate)}`
-    : '覆盖全部一级类目';
   // 全站平均差评率：按可信类目的评分条数加权，纯前端聚合接口已返回的数据，不改口径
   const negSum = cats.reduce((s, c) => s + (c.negative || 0), 0);
   const posSum = cats.reduce((s, c) => s + (c.positive || 0), 0);
   const siteRate = (posSum + negSum) > 0 ? negSum / (posSum + negSum) : null;
-  // 年度环比：仅用样本充足的年份，取最近两年全站差评率的变化（百分点）
-  let yoy = null;
-  const yt = window.INSIGHT_DATA && window.INSIGHT_DATA.year_trend;
-  if (Array.isArray(yt)) {
-    const ok = yt.filter(y => !y.low_sample && y.bad_rate != null);
-    if (ok.length >= 2) {
-      const cur = ok[ok.length - 1], prev = ok[ok.length - 2];
-      yoy = { cur: cur.year, prev: prev.year, pp: (cur.bad_rate - prev.bad_rate) * 100 };
-    }
-  }
+  // 第二张卡的副标题给差评率区间（标题已经是类目数，不再重复类目）；
+  // 三级类目总数 1,081 与「入榜 156 个」是两个口径，不适合塞进 12 字的副标题。
   const items = [
     { key: 'total', label: '纳入分析的评分', value: num(total),
       sub: '清洗后入表 · 逐条可追溯', cls: '', act: 'cat' },
     { key: 'cats', label: '一级类目', value: String(cats.length),
-      sub: span, cls: '', act: 'cat' },
+      sub: (worst && best) ? `差评率 ${pct(best.negative_rate)}–${pct(worst.negative_rate)}` : '—',
+      cls: '', act: 'cat' },
     { key: 'worst', label: '差评率最高', value: pct(worst && worst.negative_rate),
       sub: worst ? `${worst.cat_l1} · 全站均值 ${pct(siteRate)}` : '—', cls: 'warn',
       act: 'worst', cat: worst && worst.cat_l1 },
     { key: 'evidence', label: '可回查证据', value: num(evidenceCount),
-      sub: yoy ? `${yoy.cur} 较 ${yoy.prev} ${yoy.pp >= 0 ? '+' : ''}${yoy.pp.toFixed(1)} 个百分点` : '评论库索引记录数',
-      cls: '', act: 'evidence' },
+      sub: '按编号回查原文', cls: '', act: 'evidence' },
   ];
   $('kpiRow').innerHTML = items.map(i =>
     `<div class="kpi kpi-click" role="button" tabindex="0" data-act="${i.act}"` +
@@ -1231,6 +1416,9 @@ function renderKpi(cats) {
     `<span class="kpi-info" data-tip="${esc(KPI_DEFS[i.key])}" aria-hidden="true">?</span></div>` +
     `<div class="kpi-value ${i.cls}">${i.value}</div>` +
     `<div class="kpi-sub" data-tip="${esc(i.sub)}">${esc(i.sub)}</div></div>`).join('');
+  // 顶栏的类目数跟着接口走，不再写死在页面骨架里
+  const navCats = $('navCats');
+  if (navCats) navCats.textContent = '一级类目 ' + cats.length + ' 个';
 }
 
 /* 深色模式：切换 data-theme 属性，颜色全由 CSS 变量接管；偏好存本地 */
@@ -1663,6 +1851,17 @@ function updateContext() {
     $('contextBar').insertBefore(host, $('contextClear'));
   }
   host.innerHTML = parts.map(p => `<span class="context-chip">${esc(p)}</span>`).join('');
+  // 切换筛选后，右侧已有回答仍对应提问当时的上下文，明确提示而不是让它看起来跟着变了
+  const stale = $('contextStale');
+  if (stale) {
+    const chat = $('chat');
+    const hasAnswer = !!(chat && chat.querySelector('.msg.agent'));
+    const changed = hasAnswer &&
+      ((state.askedCat !== undefined && state.cat !== state.askedCat) ||
+       (state.askedAspect !== undefined && state.aspect !== state.askedAspect));
+    stale.style.display = changed ? '' : 'none';
+    if (changed) stale.textContent = '筛选已切换，右侧历史回答仍对应提问时的上下文';
+  }
 }
 function clearContext() {
   state.cat = null; state.aspect = null;
@@ -1887,6 +2086,8 @@ function quick(q) { $('question').value = q; ask(); }
 async function ask() {
   const q = $('question').value.trim();
   if (!q) return;
+  state.askedCat = state.cat;
+  state.askedAspect = state.aspect;
   $('question').value = '';
   const notice = $('chat').querySelector('.notice');
   if (notice) notice.remove();
@@ -1943,6 +2144,7 @@ async function loadAll() {
 window.addEventListener('load', () => {
   initTips();
   initRole();
+  initRoleGate();
   resetChat();
   renderQuick();
   updateContext();
@@ -2106,8 +2308,11 @@ const kRate1 = v => (v * 100).toFixed(1) + '%';
 
 /* ---------- 结论摘要 ---------- */
 function initVerdict() {
-  const D = window.INSIGHT_DATA, host = document.getElementById('verdictHost');
+  const D = window.INSIGHT_DATA, P = window.PROFILE_DATA, host = document.getElementById('verdictHost');
   if (!D || !host) return;
+  // 评分总数统一用「清洗后入表」口径，与看板 KPI 同源（category_share 求和），
+  // 不再写死 7,202,921（那是进表前的原始行数，与 KPI 的 7,190,765 并存会让人以为对不上）。
+  const scoredTotal = P ? P.category_share.reduce((s, r) => s + (r.total || 0), 0) : null;
   const svc = D.aspects[0];
   const l3 = D.l3_worst[0];
   const one = D.breadth_one / D.breadth_total;
@@ -2122,7 +2327,9 @@ function initVerdict() {
         '。评论内容的不满集中在' + svc.aspect + '环节；三级类目中 <b>' + l3.cat + ' ' + kRate(l3.bad_rate) +
         '</b> 为最高。</div>' +
       '<div class="summary-foot">' +
-        '<span class="summary-scope">数据范围：主数据全量 7,202,921 条评分 · 方面指标表与三级类目指标表</span>' +
+        '<span class="summary-scope">数据范围：主数据清洗后入表 ' +
+        (scoredTotal == null ? '—' : scoredTotal.toLocaleString()) +
+        ' 条评分 · 方面指标表与三级类目指标表</span>' +
         '<span>' +
           '<button class="text-btn" onclick="showEvidenceGroup(\'service\')">查看服务售后原文（' +
             D.evidence.service.length + ' 条）</button>' +
@@ -2152,12 +2359,12 @@ function initOverview() {
   const f11 = P.frequency.filter(r => r.frequency_band === '11-50次' || r.frequency_band === '50次以上');
   const f11u = f11.reduce((s, r) => s + r.user_pct, 0);
   const f11c = f11.reduce((s, r) => s + r.review_pct, 0);
+  // 评分总数与结论摘要同源（category_share 求和 = 清洗后入表数），不写死
+  const scoredTotal = P.category_share.reduce((s, r) => s + (r.total || 0), 0);
 
   host.innerHTML =
     '<div class="section-head"><h2>数据概览</h2>' +
-      // 7,202,921 是评分事务的「进表数」（数据源事实，见 README 与质量报告），
-      // 不等于 P.mapped_reviews（7,202,839，有 source_id 映射的条数），故不替换为后者
-      '<span class="section-meta">评分 7,202,921 条 · 一级类目 ' +
+      '<span class="section-meta">评分 ' + scoredTotal.toLocaleString() + ' 条 · 一级类目 ' +
         P.category_share.length + ' 个 · 2000–2014</span></div>' +
     '<p class="section-note">展示评分在类目与星级上的分布，以及评论贡献的用户结构。所有数字取自指标表，未在前端重新计算。</p>' +
     '<div class="ov-grid">' +
@@ -2669,6 +2876,9 @@ function initInsights() {
     const cell = (caMap[xi] || {})[yi];
     if (cell) caData.push([xi, yi, cell.bad_rate, cell.mentions, cell.confident]);
   }));
+  // 视觉映射必须显式取第 3 位（差评率）：数据是五元组，ECharts 默认取最后一维，
+  // 会落到 confident 布尔值上，导致全部格子饱和成同一个颜色（2026-12-06 修复）。
+  const caMax = Math.max.apply(null, caData.map(d => d[2]).concat([0.12]));
   kChart('insHeatCA', {
     tooltip: Object.assign({}, KTOOLTIP, {
       formatter: p => {
@@ -2687,7 +2897,7 @@ function initInsights() {
       axisLabel: { fontSize: 10, color: '#4a545f', margin: 8 },
       axisLine: { lineStyle: { color: KC.line } }, axisTick: { show: false },
       splitArea: { show: false } },
-    visualMap: { min: 0, max: 0.3, calculable: false, orient: 'horizontal',
+    visualMap: { min: 0, max: caMax, dimension: 2, calculable: false, orient: 'horizontal',
       left: 'center', bottom: 4, itemWidth: 12, itemHeight: 110,
       text: ['高', '低'], textStyle: { color: KC.muted, fontSize: 10 },
       inRange: { color: ['#eef2f5', '#c9d6df', '#8fadc0', '#416a89', '#a83a30'] } },
@@ -2818,6 +3028,8 @@ function initYearTrend() {
     const cell = (cyMap[xi] || {})[yi];
     if (cell) cyData.push([xi, yi, cell.bad_rate, cell.total, cell.low_sample]);
   }));
+  // 同上：显式指定映射维度为差评率（第 3 位），否则会落到 low_sample 布尔值上。
+  const cyMax = Math.max.apply(null, cyData.map(d => d[2]).concat([0.12]));
   kChart('yearHeatCY', {
     tooltip: Object.assign({}, KTOOLTIP, {
       formatter: p => {
@@ -2834,7 +3046,7 @@ function initYearTrend() {
     yAxis: { type: 'category', data: cyCats,
       axisLabel: { fontSize: 10, color: '#4a545f', margin: 8 },
       axisLine: { lineStyle: { color: KC.line } }, axisTick: { show: false } },
-    visualMap: { min: 0, max: 0.3, calculable: false, orient: 'horizontal',
+    visualMap: { min: 0, max: cyMax, dimension: 2, calculable: false, orient: 'horizontal',
       left: 'center', bottom: 4, itemWidth: 12, itemHeight: 110,
       text: ['差评高', '差评低'], textStyle: { color: KC.muted, fontSize: 10 },
       inRange: { color: ['#eef2f5', '#c9d6df', '#8fadc0', '#416a89', '#a83a30'] } },
@@ -2881,7 +3093,9 @@ function conclCard(o) {
   return '<article class="concl-card' + (o.wide ? ' wide' : '') + '"' +
       (o.id ? ' id="' + o.id + '"' : '') + '>' +
     '<div class="cc-head"><div class="cc-title"><span class="no">' + o.no + '</span>' +
-      o.title + '</div>' + gradeTag(o.n) + '</div>' +
+      o.title + '</div>' +
+      (o.tag ? '<span class="cc-grade ' + (o.tagCls || 'mid') + '">' + o.tag + '</span>'
+             : gradeTag(o.n)) + '</div>' +
     '<div class="cc-row"><span class="cc-tag claim">结论</span>' +
       '<div class="cc-body">' + o.claim + '</div></div>' +
     '<div class="cc-row"><span class="cc-tag">依据</span>' +
@@ -2947,20 +3161,26 @@ function initConclusions() {
   }
 
   // 03 时间趋势结论（结论数量层·1）
+  // 方向由数据决定：delta > 0 为上升，< 0 为下降，标题与措辞随符号走，不预设「改善」。
   const yt = (D.year_trend || []).filter(y => !y.low_sample && y.bad_rate != null);
   if (yt.length >= 2) {
     const first = yt[0], last = yt[yt.length - 1];
-    const drop = (first.bad_rate - last.bad_rate) * 100;
+    const delta = (last.bad_rate - first.bad_rate) * 100;
+    const verb = delta >= 0 ? '升至' : '降至';
+    const arrow = delta >= 0 ? '上升 +' : '下降 ';
+    const trendWord = delta > 0.5 ? '小幅上升' : (delta < -0.5 ? '小幅回落' : '基本持平');
     cards.push(conclCard({
       no: 'C3', id: 'conc-trend',
-      title: '时间趋势：评论量放大后差评率明显回落',
+      title: '时间趋势：评论量放大后差评率' + trendWord,
       n: last.total,
-      claim: '全站差评率由 <b>' + first.year + ' 年 ' + kRate(first.bad_rate) + '</b> 降至 <b>' +
-        last.year + ' 年 ' + kRate(last.bad_rate) + '</b>，下降 ' + drop.toFixed(2) +
+      claim: '全站差评率由 <b>' + first.year + ' 年 ' + kRate(first.bad_rate) + '</b> ' + verb + ' <b>' +
+        last.year + ' 年 ' + kRate(last.bad_rate) + '</b>，' + arrow + delta.toFixed(2) +
         ' 个百分点；同期年评分量增至 ' + num(last.total) + ' 条。',
       basis: '来源 year_metrics；仅取评分量 ≥ ' + (D.year_low_sample_limit || 5000).toLocaleString() +
         ' 的充足年份，早期低样本年份不参与趋势判断。',
-      advice: '对外表述口碑改善时引用这一区间；不要拿 2000–2005 的低样本年份下结论。',
+      advice: delta >= 0
+        ? '对外表述时如实说明差评率并未随评分量放大而改善；不要拿 2000–2005 的低样本年份推趋势。'
+        : '对外表述口碑改善时可引用这一区间；不要拿 2000–2005 的低样本年份下结论。',
       refs: [diffText('全站均值', site, last.bad_rate)],
       links: ['<button class="cc-link-inline" onclick="jumpTo(\'yearChart\')">看逐年趋势图 →</button>'],
     }));
@@ -3003,6 +3223,8 @@ function initConclusions() {
     no: 'C6',
     title: '论证链回看：从结论回到指标与证据',
     n: null,
+    tag: '方法说明 · 不做样本分级',
+    tagCls: 'mid',
     claim: '每条结论都可顺着「总盘 → 区分度 → 结构 → 证据」回看：数字来自指标表，观点挂评论编号，两者共用同一批数据。',
     basis: '论证链四步与下方六条结论一一对应；点击任一步或结论里的跳转链接即可定位。',
     advice: '答辩讲解按论证链顺序；被追问某个数字时，用结论里的跳转回到原图与原文。',

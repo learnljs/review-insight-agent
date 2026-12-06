@@ -26,6 +26,8 @@
   --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
   --radius:6px;
   --shadow:0 1px 2px rgba(16,24,40,.05);
+  /* 顶栏实际高度由 app.js 的 syncHeaderOffset() 写入；68px 是桌面端兜底值 */
+  --header-h:68px;
 }
 
 /* 深色模式：只覆盖颜色变量，布局与组件规则完全复用 */
@@ -66,6 +68,9 @@ button,input{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer}
 .app{max-width:1440px;margin:0 auto;padding:0 24px 32px}
 .num,.kpi-value,.data-table td.num{font-variant-numeric:tabular-nums}
+/* 顶栏 sticky（约 68px）：所有 scrollIntoView 的锚点留出头顶空间，
+   否则下钻 / 结论跳转后标题会被压在顶栏下面露出半行（2026-12-06 修） */
+[id]{scroll-margin-top:calc(var(--header-h) + 10px)}
 
 /* ---------- 顶栏 ---------- */
 .app-header{
@@ -95,6 +100,11 @@ button{cursor:pointer}
   color:var(--ink-2);font-size:14px;line-height:1;padding:0;
 }
 .theme-btn:hover{border-color:var(--accent);color:var(--accent)}
+.role-chip{
+  border:1px solid var(--line);border-radius:5px;background:var(--accent-soft);
+  color:var(--navy);font-size:11.5px;font-weight:600;padding:4px 10px;white-space:nowrap;
+}
+.role-chip:hover{border-color:var(--accent);color:var(--accent)}
 
 /* ---------- 主导航 ---------- */
 .main-nav{
@@ -212,6 +222,32 @@ button{cursor:pointer}
 .step-btn.active{color:var(--navy);border-bottom-color:var(--navy);font-weight:600;background:var(--accent-soft);border-radius:4px;padding:3px 8px}
 .step-btn em{font-style:normal;color:var(--muted);margin-right:4px}
 .step-btn.active em{color:var(--navy-2)}
+/* 推荐步骤：只做一个轻量小点标记，不改布局，也不替用户做选择 */
+.step-btn.recommended::after{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;
+  background:var(--accent);margin-left:6px;vertical-align:middle}
+.step-btn.recommended{color:var(--navy-2)}
+.role-lead{
+  margin:0 0 12px;background:var(--accent-soft);border-left:3px solid var(--navy);
+  padding:8px 14px;font-size:12.5px;color:var(--ink-2);border-radius:0 4px 4px 0;
+}
+.role-hint{
+  margin:0 0 12px;padding:7px 12px;background:var(--surface-2);border:1px solid var(--line-2);
+  border-radius:4px;font-size:11.5px;color:var(--muted);
+}
+.context-stale{font-size:11px;color:var(--amber);margin-left:10px}
+/* 洞察报告 7686px：页内锚点导航吸在顶栏之下，六个区块可直接跳 */
+.insight-nav{
+  position:sticky;top:calc(var(--header-h) + 2px);z-index:15;display:flex;gap:6px;flex-wrap:wrap;
+  padding:8px 2px;margin-bottom:6px;background:var(--canvas);
+  border-bottom:1px solid var(--line);
+}
+.insight-nav button{
+  border:1px solid var(--line);background:var(--surface);border-radius:4px;
+  padding:4px 10px;font-size:11.5px;color:var(--ink-2);white-space:nowrap;
+}
+.insight-nav button:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+#chainHost,#overviewHost,#insightHost,#yearHost,#conclusionHost,#glossaryHost{scroll-margin-top:calc(var(--header-h) + 48px)}
+@media(max-width:680px){.insight-nav{gap:4px}.insight-nav button{padding:4px 8px;font-size:11px}}
 
 .stage{padding:16px 22px 18px}
 .stage-head{
@@ -334,9 +370,9 @@ button{cursor:pointer}
   /* 固定长度 + 区间吸附：面板高度写死，对话内容在 .chat 内部滚动；
      sticky 只在 .workspace 这段内容区内吸附，滚到页脚随文档流正常离开。 */
   grid-column:2;grid-row:2 / span 2;
-  position:sticky;top:88px;
+  position:sticky;top:calc(var(--header-h) + 20px);
   display:flex;flex-direction:column;
-  height:calc(100vh - 104px);
+  height:calc(100vh - var(--header-h) - 36px);
   min-height:420px;
   overflow:hidden;
 }
@@ -685,11 +721,13 @@ footer{
 }
 @media(max-width:680px){
   .app{padding:0 14px 24px}
-  .app-header{padding:10px 0;gap:12px}
-  .brand-text h1{font-size:15px}
-  .brand-text p{font-size:10.5px}
-  .header-status{gap:10px;font-size:10.5px}
-  .header-status .status-item:not(:first-child){display:none}
+  .app-header{padding:8px 0;gap:12px}
+  .brand-text h1{font-size:14px;white-space:nowrap}
+  .brand-text p{display:none}
+  .header-status{gap:8px;font-size:10.5px}
+  /* 窄屏顶栏只留身份 chip 与主题按钮：连接状态、数据集、版本、统计区间都不占位 */
+  .header-status .status-item{display:none}
+  .role-chip{font-size:11px;padding:3px 8px}
   .nav-tabs{gap:20px}
   .kpi{padding:12px 14px}
   .kpi-value{font-size:20px}
@@ -765,6 +803,35 @@ footer{
 .quad-hint{font-size:10.5px;color:var(--muted);line-height:1.7;margin-top:6px}
 .quad-hint b{color:var(--ink-2)}
 .top5-note{font-size:10.5px;color:var(--muted);line-height:1.7;margin:2px 0 9px}
+
+/* ---------- 身份选择：首次进入的轻引导，可跳过、可随时从顶栏重开 ---------- */
+.role-gate{
+  position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+  padding:20px;background:rgba(16,24,40,.42);overflow:auto;
+}
+.role-gate-card{
+  width:min(560px,100%);background:var(--surface);border:1px solid var(--line);
+  border-radius:8px;box-shadow:0 18px 48px rgba(16,24,40,.22);padding:26px 28px 20px;
+}
+.role-gate-card:focus{outline:none}
+.role-gate-card h2{font-size:17px;font-weight:600;color:var(--ink);margin-bottom:8px}
+.role-gate-card>p{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:18px}
+.role-gate-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.role-gate-item{
+  text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:6px;
+  padding:14px 12px;display:flex;flex-direction:column;gap:6px;min-height:118px;
+}
+.role-gate-item:hover{border-color:var(--accent);background:var(--accent-soft)}
+.role-gate-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.role-gate-item strong{font-size:13.5px;color:var(--navy)}
+.gate-scope{font-size:11px;color:var(--muted)}
+.gate-lead{font-size:11.5px;color:var(--ink-2);line-height:1.6}
+.gate-skip{font-size:11.5px}
+@media(max-width:680px){
+  .role-gate-list{grid-template-columns:1fr}
+  .role-gate-item{min-height:0}
+  .role-gate-card{padding:20px 18px 16px}
+}
 
 /* ---------- 打印：只留洞察报告，隐藏导航/问答/看板 ---------- */
 @media print{
