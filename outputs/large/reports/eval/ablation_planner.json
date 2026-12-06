@@ -8,14 +8,14 @@
     "rule": {
       "citation_rate": 1.0,
       "digit_consistency_rate": 1.0,
-      "avg_planner_latency_ms": 1.2
+      "avg_planner_latency_ms": 6.9
     },
     "llm": {
       "citation_rate": 1.0,
       "digit_consistency_rate": 1.0,
-      "avg_planner_latency_ms": 1.1
+      "avg_planner_latency_ms": 3.5
     },
-    "elapsed_sec": 7.1
+    "elapsed_sec": 7.0
   },
   "records": [
     {
@@ -24,7 +24,7 @@
         "planner": "rule",
         "llm_model": null,
         "fallback_reason": null,
-        "planner_latency_ms": 7,
+        "planner_latency_ms": 48,
         "tools": [
           "query_metrics",
           "search_reviews"
@@ -33,8 +33,8 @@
           {
             "table": "category_l1_metrics",
             "order_by": "positive_rate",
-            "desc": false,
-            "limit": 10
+            "desc": true,
+            "limit": 15
           },
           {
             "query": "哪个品类口碑最好",
@@ -45,13 +45,13 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 1.221
+        "elapsed": 1.042
       },
       "llm": {
         "planner": "llm",
         "llm_model": "",
         "fallback_reason": "未配置 LLM_API_KEY",
-        "planner_latency_ms": 6,
+        "planner_latency_ms": 10,
         "tools": [
           "query_metrics",
           "search_reviews"
@@ -60,8 +60,8 @@
           {
             "table": "category_l1_metrics",
             "order_by": "positive_rate",
-            "desc": false,
-            "limit": 10
+            "desc": true,
+            "limit": 15
           },
           {
             "query": "哪个品类口碑最好",
@@ -72,7 +72,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.605
+        "elapsed": 0.428
       },
       "same_tools": true,
       "fell_back": true
@@ -83,7 +83,7 @@
         "planner": "rule",
         "llm_model": null,
         "fallback_reason": null,
-        "planner_latency_ms": 8,
+        "planner_latency_ms": 12,
         "tools": [
           "query_metrics",
           "search_reviews"
@@ -93,7 +93,7 @@
             "table": "category_l1_metrics",
             "order_by": "positive_rate",
             "desc": false,
-            "limit": 10
+            "limit": 15
           },
           {
             "query": "差评",
@@ -105,13 +105,13 @@
         "evidence_ids": 5,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.074
+        "elapsed": 0.072
       },
       "llm": {
         "planner": "llm",
         "llm_model": "",
         "fallback_reason": "未配置 LLM_API_KEY",
-        "planner_latency_ms": 7,
+        "planner_latency_ms": 11,
         "tools": [
           "query_metrics",
           "search_reviews"
@@ -121,7 +121,7 @@
             "table": "category_l1_metrics",
             "order_by": "positive_rate",
             "desc": false,
-            "limit": 10
+            "limit": 15
           },
           {
             "query": "差评",
@@ -133,7 +133,7 @@
         "evidence_ids": 5,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.068
+        "elapsed": 0.086
       },
       "same_tools": true,
       "fell_back": true
@@ -154,7 +154,7 @@
             "table": "product_rank_metrics",
             "order_by": "rank_score",
             "desc": true,
-            "limit": 10
+            "limit": 20
           },
           {
             "query": "哪款商品口碑好",
@@ -164,7 +164,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.641
+        "elapsed": 0.598
       },
       "llm": {
         "planner": "llm",
@@ -180,7 +180,7 @@
             "table": "product_rank_metrics",
             "order_by": "rank_score",
             "desc": true,
-            "limit": 10
+            "limit": 20
           },
           {
             "query": "哪款商品口碑好",
@@ -190,7 +190,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.615
+        "elapsed": 0.519
       },
       "same_tools": true,
       "fell_back": true
@@ -216,7 +216,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.554
+        "elapsed": 0.43
       },
       "llm": {
         "planner": "llm",
@@ -237,7 +237,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.561
+        "elapsed": 0.416
       },
       "same_tools": true,
       "fell_back": true
@@ -262,7 +262,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.068
+        "elapsed": 0.056
       },
       "llm": {
         "planner": "llm",
@@ -282,7 +282,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.064
+        "elapsed": 0.052
       },
       "same_tools": true,
       "fell_back": true
@@ -308,7 +308,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.659
+        "elapsed": 0.52
       },
       "llm": {
         "planner": "llm",
@@ -329,7 +329,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.648
+        "elapsed": 0.523
       },
       "same_tools": true,
       "fell_back": true
@@ -354,7 +354,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.065
+        "elapsed": 0.063
       },
       "llm": {
         "planner": "llm",
@@ -374,7 +374,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.063
+        "elapsed": 0.06
       },
       "same_tools": true,
       "fell_back": true
@@ -399,7 +399,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.063
+        "elapsed": 0.064
       },
       "llm": {
         "planner": "llm",
@@ -419,7 +419,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.063
+        "elapsed": 0.057
       },
       "same_tools": true,
       "fell_back": true
@@ -444,7 +444,7 @@
         "evidence_ids": 1,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.005
+        "elapsed": 0.013
       },
       "llm": {
         "planner": "llm",
@@ -464,7 +464,7 @@
         "evidence_ids": 1,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.004
+        "elapsed": 0.014
       },
       "same_tools": true,
       "fell_back": true
@@ -488,7 +488,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.068
+        "elapsed": 0.063
       },
       "llm": {
         "planner": "llm",
@@ -507,7 +507,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.067
+        "elapsed": 0.078
       },
       "same_tools": true,
       "fell_back": true
@@ -518,41 +518,57 @@
         "planner": "rule",
         "llm_model": null,
         "fallback_reason": null,
-        "planner_latency_ms": 0,
+        "planner_latency_ms": 12,
         "tools": [
+          "query_metrics",
           "search_reviews"
         ],
         "params": [
           {
+            "table": "category_l1_metrics",
+            "order_by": "positive_rate",
+            "desc": false,
+            "limit": 15
+          },
+          {
             "query": "差评",
             "top_k": 10,
-            "label": 0
+            "label": 0,
+            "cat_l1": "服饰服装"
           }
         ],
-        "evidence_ids": 10,
+        "evidence_ids": 5,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.065
+        "elapsed": 0.074
       },
       "llm": {
         "planner": "llm",
         "llm_model": "",
         "fallback_reason": "未配置 LLM_API_KEY",
-        "planner_latency_ms": 0,
+        "planner_latency_ms": 11,
         "tools": [
+          "query_metrics",
           "search_reviews"
         ],
         "params": [
           {
+            "table": "category_l1_metrics",
+            "order_by": "positive_rate",
+            "desc": false,
+            "limit": 15
+          },
+          {
             "query": "差评",
             "top_k": 10,
-            "label": 0
+            "label": 0,
+            "cat_l1": "服饰服装"
           }
         ],
-        "evidence_ids": 10,
+        "evidence_ids": 5,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.061
+        "elapsed": 0.072
       },
       "same_tools": true,
       "fell_back": true
@@ -563,39 +579,55 @@
         "planner": "rule",
         "llm_model": null,
         "fallback_reason": null,
-        "planner_latency_ms": 0,
+        "planner_latency_ms": 11,
         "tools": [
+          "query_metrics",
           "search_reviews"
         ],
         "params": [
           {
+            "table": "category_l1_metrics",
+            "order_by": "positive_rate",
+            "desc": false,
+            "limit": 15
+          },
+          {
             "query": "有哪些关于续航的评论",
-            "top_k": 10
+            "top_k": 10,
+            "cat_l1": "服饰服装"
           }
         ],
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.395
+        "elapsed": 0.857
       },
       "llm": {
         "planner": "llm",
         "llm_model": "",
         "fallback_reason": "未配置 LLM_API_KEY",
-        "planner_latency_ms": 0,
+        "planner_latency_ms": 10,
         "tools": [
+          "query_metrics",
           "search_reviews"
         ],
         "params": [
           {
+            "table": "category_l1_metrics",
+            "order_by": "positive_rate",
+            "desc": false,
+            "limit": 15
+          },
+          {
             "query": "有哪些关于续航的评论",
-            "top_k": 10
+            "top_k": 10,
+            "cat_l1": "服饰服装"
           }
         ],
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.402
+        "elapsed": 0.862
       },
       "same_tools": true,
       "fell_back": true

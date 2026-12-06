@@ -386,5 +386,36 @@ class TestMinTotalParam(unittest.TestCase):
             query_metrics("user_loyalty_metrics", min_total=50)  # 没有 total 列
 
 
+class TestUnknownLatinCategory(unittest.TestCase):
+    """T22 回归时发现并修回：「X 类目」的 X 是不认识的英文写法时，只检索、不拿 15 个类目硬答。
+
+    T17 重写后这类问法被「没点名类目 → 15 个全查」的排行分支截走，
+    12 题协议评测的引用率因此从 12/12 掉到 11/12（「 Books 类目的好评率」拿不到证据）。
+    """
+
+    def test_latin_category_name_falls_back_to_search_only(self):
+        for q in ("「 Books 类目的好评率」", "Food 品类的差评率是多少", "Toys类目口碑怎么样"):
+            with self.subTest(question=q):
+                self.assertEqual([c["tool"] for c in plan(q)], ["search_reviews"])
+
+    def test_question_words_and_counts_still_rank(self):
+        # 问「哪个 / 各 / N 个」类目时不是在点名，排行分支照旧
+        for q in ("哪个品类好评率最高", "15 个品类里好评率最低的是哪个", "各品类差评率",
+                  "类目排行", "所有品类的评论量排名"):
+            with self.subTest(question=q):
+                self.assertIn("query_metrics", [c["tool"] for c in plan(q)])
+
+    def test_known_category_row_unchanged(self):
+        c = plan("图书音像类目的好评率")[0]
+        self.assertEqual((c["tool"], c["params"]["limit"], c["params"]["value"]),
+                         ("query_metrics", 1, "图书音像"))
+
+    def test_question_without_category_word_untouched(self):
+        from src.agent.planner import _unknown_latin_category
+        for q in ("iPhone 口碑最好", "iPhone 哪款商品口碑最好", "top10 商品", ""):
+            with self.subTest(question=q):
+                self.assertFalse(_unknown_latin_category(q))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

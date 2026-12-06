@@ -1,6 +1,6 @@
 # 消融：规则版规划器 vs LLM 规划器
 
-- 题数：12；总耗时 7.1 秒；退化路线仍全部可用。
+- 题数：12；总耗时 7.0 秒；退化路线仍全部可用。
 - LLM 模型：（未指定）；回落 12/12 题。
 
 > **本次没有真实 LLM 参与**：未配置 `LLM_API_KEY`，LLM 版每题都回落到规则版，
@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | 引用率（挂 source_id 的题占比） | 100% | 100% |
 | 数字一致性（无孤立数字的题占比） | 100% | 100% |
-| 平均规划延迟 | 1.2 ms | 1.1 ms |
+| 平均规划延迟 | 6.9 ms | 3.5 ms |
 | 工具序列与规则版一致 | — | 12/12 |
 
 ## 逐题工具选择
@@ -26,8 +26,8 @@
 - 质量不好的评论（回落）：rule `search_reviews`｜llm `search_reviews`
 - yf_amazon:4:790802 的原话（回落）：rule `get_evidence`｜llm `get_evidence`
 -  Books 类目的好评率（回落）：rule `search_reviews`｜llm `search_reviews`
-- 筛选差评看看（回落）：rule `search_reviews`｜llm `search_reviews`
-- 有哪些关于续航的评论（回落）：rule `search_reviews`｜llm `search_reviews`
+- 筛选差评看看（回落）：rule `query_metrics → search_reviews`｜llm `query_metrics → search_reviews`
+- 有哪些关于续航的评论（回落）：rule `query_metrics → search_reviews`｜llm `query_metrics → search_reviews`
 
 ## 怎么看这张对比
 

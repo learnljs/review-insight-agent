@@ -133,6 +133,18 @@ def _hit(question: str, words) -> bool:
     return any(w in question for w in words)
 
 
+# 「X 类目 / X 品类」且 X 以拉丁字母开头：点名了一个英文类目名
+_LATIN_CATEGORY_SLOT = re.compile(r"[A-Za-z][A-Za-z' ]{0,40}\s*(?:个\s*)?(?:类目|品类)")
+
+
+def _unknown_latin_category(question: str) -> bool:
+    """句子里有「X 类目 / X 品类」，X 是拉丁字母写的不认识的类目名（如「Books 类目」）。
+
+    只认「英文 + 类目 / 品类」这种明确点名类目的写法；「iPhone 哪款好」没提类目，不受影响。
+    """
+    return _LATIN_CATEGORY_SLOT.search(question) is not None and not detect_l1s(question)
+
+
 def _star_value(q: str):
     """「五星 / 5 星」→ 5；没有星级返回 None。"""
     m = re.search(r"([1-5一二三四五])\s*星", q)
@@ -303,6 +315,13 @@ class LocalPlanner(Planner):
                 for c in cats:
                     calls.append(self._q("aspect_l1_metrics", extra_filters={"cat_l1": c},
                                          order_by="negative_rate", desc=True, limit=8))
+            return self._with_search(calls, q, cats, aspect, neg)
+
+        if not cat and _unknown_latin_category(q):
+            # 「X 类目 / X 品类」的 X 是不认识的英文写法（12 题协议评测的负例「 Books 类目」）：
+            # 数据集的类目名全是中文，点了英文名一定查不到。这不是在问「类目之间比」，
+            # 不拿 15 个类目的全量数字硬答，走第 9 步只检索。
+            # T17 重写后这类问法被下面的排行分支截走，引用率 12/12 → 11/12（T22 回归时发现、修回）。
             return self._with_search(calls, q, cats, aspect, neg)
 
         if not cat and _hit(q, RANK_TRIGGER):
