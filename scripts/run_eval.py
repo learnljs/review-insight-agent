@@ -1,21 +1,19 @@
-"""W4 评测：数字一致性硬指标 + 四组消融。
+"""运行 12 题问答协议评测并汇总消融结果。
 
-评测集：本地规则生成的 12 个问题（覆盖品类/商品/差评/方面/证据），
-不依赖外部标注、不依赖网络，可复现。**这 12 题只测协议（引用率 / 数字一致性），
-不测答案对不对**——正确性评测见 `scripts/run_eval_v2.py`（50 题、带 facts 比对）。
+题集覆盖品类、商品、差评、方面和评论证据，不依赖外部标注或网络。
+本脚本只检查引用与数字一致性，不评价答案正确性；事实正确性评测见 `run_eval_v2.py`。
 
-保留本脚本的目的：和 T00 记的基线（引用率 100% / 一致性 100% / 3.5 秒）逐项可比。
-其中「 Books 类目的好评率」是已知不支持的错误类目名，留作负例，不改成「图书音像」。
+「 Books 类目的好评率」使用不受支持的错误类目名，作为固定负例保留。
 
-硬指标（方案说明第二节红线）：
-- 数字一致性：回答里的数字必须能在 query_metrics 返回里找到出处。
-- 引用强制率：每个结论句挂 >=1 个 source_id。
+评测指标：
+- 数字一致性：回答中的数字必须能在 query_metrics 返回结果中找到出处。
+- 引用率：回答包含至少一个 source_id。
 
-消融（用户 2026-12-02 确认的四组）：
-- A 有/无证据链护栏：对比「强制引用 + 无证据拒答」开关前后，无出处数字率、引用可回查率。
-- B 商品榜门槛 30 + Wilson vs 旧榜（好评率+评分条数）：Top10 重合度。
-- C 好评率排序 vs 差评绝对数排序：信息量对比。
-- D 有/无方面级拆分：同一问题可分辨程度。
+汇总以下已完成的消融结果：
+- A 证据约束：比较启用与关闭补查评论、零证据拒答时的引用和拒答行为。
+- B 商品排名：比较有文字评论门槛与 Wilson 下界和原好评率榜的 Top10 重合度。
+- C 排序视图：比较好评率与差评绝对数。
+- D 方面极性：比较评分派生与局部文字极性。
 """
 
 import argparse
@@ -42,8 +40,7 @@ QUESTIONS = [
     "价格太贵的抱怨",
     "质量不好的评论",
     "yf_amazon:4:790802 的原话",
-    # 已知不支持的负例：类目名写错（Books，正确写法是「图书音像」）。保留原题面不动，
-    # 这样 12 题基线与 T00 记录的 100%/100% 仍可比；正确性评测看 run_eval_v2.py。
+    # 固定负例：Books 不是当前指标库支持的类目名，正确类目名为「图书音像」。
     " Books 类目的好评率",
     "筛选差评看看",
     "有哪些关于续航的评论",
@@ -59,7 +56,7 @@ def main():
     args = ap.parse_args()
 
     EVAL_DIR.mkdir(parents=True, exist_ok=True)
-    # 两种计划器分开落文件，避免 LLM 跑覆盖规则版基线
+    # 两种规划器分别写入文件，避免相互覆盖
     suffix = "" if args.planner == "rule" else "_llm"
     report_path = EVAL_DIR / f"eval_report{suffix}.md"
     results_path = EVAL_DIR / f"eval_results{suffix}.json"
@@ -86,7 +83,7 @@ def main():
         })
         print(f"[{len(records)}/{len(QUESTIONS)}] {q} -> 证据{len(tr['evidence_ids'])}条", flush=True)
 
-    # 硬指标汇总
+    # 汇总引用与数字一致性
     total = len(records)
     rejected = sum(1 for r in records if r["rejected"])
     with_ev = sum(1 for r in records if r["evidence_ids"] > 0)
@@ -112,20 +109,20 @@ def main():
         json.dumps({"summary": summary, "records": records}, ensure_ascii=False, indent=2),
         encoding="utf-8")
 
-    # 消融结果由各自脚本产出；这里只汇总，不重复计算，避免两处数字打架
-    a_line = "- A 有/无证据链护栏：尚未跑。`[W4待测]`"
-    d_line = "- D 星级派生 vs 局部极性：尚未跑。`[W4待测]`"
+    # 消融结果由各实验脚本生成，此处只汇总
+    a_line = "- A 证据约束：尚未运行。"
+    d_line = "- D 星级派生与局部极性：尚未运行。"
     pa = EVAL_DIR / "ablation_guardrail.json"
     if pa.exists():
         a = json.loads(pa.read_text(encoding="utf-8"))["summary"]
         a_line = (
-            f"- A 有/无证据链护栏：常规题引用率 "
-            f"{a['main']['有护栏']['citation_rate']:.0%} → "
-            f"{a['main']['无护栏']['citation_rate']:.0%}；无证据陷阱正确拒答 "
-            f"{a['trap']['有护栏']['rejected']}/{a['trap']['有护栏']['questions']} → "
-            f"{a['trap']['无护栏']['rejected']}/{a['trap']['无护栏']['questions']}；"
-            f"数字一致性两组均 {a['main']['有护栏']['digit_consistency_rate']:.0%}"
-            f"（本轮未触发差异）。`[W4实测]` 详见 `ablation_guardrail.md`。"
+            f"- A 证据约束：常规题引用率 "
+            f"{a['main']['启用证据约束']['citation_rate']:.0%} → "
+            f"{a['main']['关闭证据约束']['citation_rate']:.0%}；无证据陷阱正确拒答 "
+            f"{a['trap']['启用证据约束']['rejected']}/{a['trap']['启用证据约束']['questions']} → "
+            f"{a['trap']['关闭证据约束']['rejected']}/{a['trap']['关闭证据约束']['questions']}；"
+            f"数字一致性两组均 {a['main']['启用证据约束']['digit_consistency_rate']:.0%}"
+            f"（本轮未触发差异）。`[消融实测]` 详见 `ablation_guardrail.md`。"
         )
     pd = EVAL_DIR / "ablation_polarity.json"
     if pd.exists():
@@ -134,29 +131,29 @@ def main():
             f"- D 星级派生 vs 局部极性：有效集一致率 "
             f"{d['star_derived']['有效集极性一致率']:.1%} vs "
             f"{d['local_polarity']['有效集极性一致率']:.1%}，局部规则误伤 "
-            f"{d['local_polarity']['把正判负']} 条好评，按预设门槛否决改造。"
-            f"`[W4实测]` 详见 `ablation_polarity.md`。"
+            f"{d['local_polarity']['把正判负']} 条好评，当前保留评分派生。"
+            f"`[消融实测]` 详见 `ablation_polarity.md`。"
         )
 
-    planner_line = (f"- 计划器：{summary['planner']}"
+    planner_line = (f"- 规划器：{summary['planner']}"
                     + (f"（模型 {summary['llm_model']}）" if summary["llm_model"] else "")
                     + (f"；{fallback_n}/{total} 题回落规则版" if fallback_n else "")
                     + "。")
     title = "本地规则版，可复现" if args.planner == "rule" else "LLM 规划版（失败自动回落规则版）"
     lines = [
-        f"# W4 评测报告（{title}）",
+        f"# 问答评测报告（{title}）",
         "",
         planner_line,
         f"- 问题数：{total}；耗时：{summary['elapsed_sec']} 秒。",
-        f"- 引用强制率：{citation_rate:.0%}（{with_ev}/{total} 题回答挂了 source_id）。",
+        f"- 引用强制率：{citation_rate:.0%}（{with_ev}/{total} 题回答包含 source_id）。",
         f"- 数字一致性：{consistency_rate:.0%}（{total - orphan_q}/{total} 题无孤立数字）。",
-        f"- 护栏拒答：{rejected} 题（无证据时正确拒答）。",
+        f"- 证据约束拒答：{rejected} 题（无证据时正确拒答）。",
         "",
         "## 消融状态",
         "",
         a_line,
-        "- B 商品榜门槛/Wilson vs 旧榜：`rank_layer.md` 已有实测 Top10 重合 5 个。`[W2实测]`",
-        "- C 好评率排序 vs 差评绝对数：`rank_layer.md` 已有实测。`[W2实测]`",
+        "- B 商品榜门槛与 Wilson 下界对比原好评率榜：`rank_layer.md` 已有实测 Top10 重合 5 个。`[主数据实测]`",
+        "- C 好评率排序 vs 差评绝对数：`rank_layer.md` 已有实测。`[主数据实测]`",
         d_line,
         "",
         "## 逐题",
@@ -167,7 +164,7 @@ def main():
                   f"- 工具调用 {r['tool_count']} 次 / 证据 {r['evidence_ids']} 条 / 拒答 {r['rejected']}",
                   f"- 孤立数字：{r['orphan_numbers'] or '无'}", ""]
     report_path.write_text("\n".join(lines), encoding="utf-8")
-    print(f"\n[评测] 计划器 {summary['planner']} | 引用率 {citation_rate:.0%} | "
+    print(f"\n[评测] 规划器 {summary['planner']} | 引用率 {citation_rate:.0%} | "
           f"数字一致性 {consistency_rate:.0%} | 回落 {fallback_n}/{total} | 报告 {report_path}", flush=True)
 
 

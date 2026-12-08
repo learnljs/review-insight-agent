@@ -1,13 +1,10 @@
-"""W2 收尾对账：把「丢弃有因」拆出业务含义，并验证数字出口可信。
+"""核对主数据的重复文本分布、商品排名区分度和跨库一致性。
 
-三件事，全部只读已落盘产物，不重跑流水线、不改任何指标表：
+脚本只读取落盘产物，不重新运行主流水线，不修改指标表：
 
-A. 丢弃分布：完整复现清洗第 07 站的去重判定，找出被丢的 12,154 条重复文本，
-   按一级类目 / 商品拆分布，回答「是某几个商品刷评，还是全平台均匀重复」。
-B. 排名可分性：诊断商品好评榜并列 100% 的真实成因，试不同样本门槛与
-   Wilson 置信下界，看哪些指标真能把商品排开、哪些只是换了个说法。
-C. 跨库对账：从 SQLite 指标库随机取 12 个聚合值，回 Spark 清洗宽表重算，
-   验证导出无精度丢失、无口径偏差（W4 数字一致性硬指标的预演）。
+A. 重复文本分布：复现去重条件，按一级类目和商品统计删除记录。
+B. 排名区分度：比较样本量门槛、Wilson 置信下界与差评绝对数。
+C. 跨库一致性：从 SQLite 指标库抽取 12 个聚合值，在 Spark 清洗宽表中重算。
 
 运行：python scripts/w2_postcheck.py
 产出：outputs/large/reports/w2_postcheck.md / .json
@@ -46,7 +43,7 @@ Z = 1.96  # 95% 置信
 
 
 def wilson_expr():
-    """Wilson score 下界（95%）：样本越少，越向 0.5 收缩，天然压掉小样本极端值。"""
+    """计算 Wilson 95% 置信下界，同时考虑好评率与有效评分量。"""
     pos = F.col("positive").cast("double")
     n = (F.col("positive") + F.col("negative")).cast("double")
     p = pos / n
@@ -79,7 +76,7 @@ def part_a(spark, result, lines):
     dropped = ranked.filter(F.col("_rn") > 1).persist()
     n_dropped = dropped.count()
 
-    # 按一级类目：丢弃数 / 该类目有文字评论数 = 丢弃率，看是否集中
+    # 按一级类目计算重复文本删除数及其占有文字评论数的比例
     dc = dropped.groupBy("cat_l1").agg(F.count("*").alias("dropped"))
     bc = with_text.groupBy("cat_l1").agg(F.count("*").alias("with_text"))
     cat_rows = (
@@ -94,7 +91,7 @@ def part_a(spark, result, lines):
         for r in cat_rows
     ]
 
-    # 按商品：Top 20 集中商品
+    # 按商品统计重复文本删除数最多的 20 条记录
     by_prod = (
         dropped.groupBy("productId", "name")
         .agg(F.count("*").alias("dropped"))
@@ -109,7 +106,7 @@ def part_a(spark, result, lines):
     n_prod_affected = dropped.select("productId").distinct().count()
     top20_share = sum(x["dropped"] for x in prod_dist) / n_dropped if n_dropped else 0
 
-    # 重复次数分布：_rn=2 表示同一文本第 2 次出现，_rn 越大说明刷得越多
+    # 重复次数分布：_rn=2 表示同一商品同一文本的第 2 次出现
     mult = (
         dropped.groupBy("_rn").agg(F.count("*").alias("n"))
         .orderBy("_rn").limit(12).collect()
@@ -132,11 +129,11 @@ def part_a(spark, result, lines):
     }
 
     lines += [
-        "## 一、12,154 条重复文本丢在哪里", "",
-        f"- 原始 {n_raw:,} 行，脏评分 {n_raw - n_valid} 行；有文字评论 {n_with_text:,} 行。",
-        f"- 重复文本真删 {n_dropped:,} 行，涉及 {n_prod_affected:,} 件商品；"
+        "## 一、重复文本分布", "",
+        f"- 原始 {n_raw:,} 行，非法评分 {n_raw - n_valid} 行；有文字评论 {n_with_text:,} 行。",
+        f"- 删除重复文本 {n_dropped:,} 行，涉及 {n_prod_affected:,} 件商品；"
         f"重复最多的 20 件商品占全部丢弃的 {top20_share:.1%}。", "",
-        "按一级类目看丢弃率（`丢弃 / 该类目有文字评论数`）：", "",
+        "按一级类目统计重复文本删除率（`丢弃 / 该类目有文字评论数`）：", "",
     ]
     for x in cat_dist:
         lines.append(f"- {x['cat_l1']}：丢 {x['dropped']:,} / {x['with_text']:,}"
@@ -154,7 +151,7 @@ def part_a(spark, result, lines):
 
 
 def part_b(spark, result, lines):
-    """排名可分性：并列 100% 到底是不是小样本造成的。"""
+    """评估样本量门槛与 Wilson 下界对商品排名区分度的影响。"""
     print("[B] 诊断商品排名可分性 ...", flush=True)
     pm = spark.read.parquet(str(METRICS / "product_metrics")).persist()
     n_products = pm.count()
@@ -170,7 +167,7 @@ def part_b(spark, result, lines):
     n_perfect = pm.filter(F.col("positive_rate") == 1.0).count()
     n_perfect_ge20 = pm.filter((F.col("positive_rate") == 1.0) & (F.col("total") >= 20)).count()
 
-    # 100% 好评商品的样本量分布：如果是「2 条评论」造成的，这里会全部落在最小桶
+    # 统计 100% 好评商品在不同评分量区间中的分布
     buckets = (
         pm.filter(F.col("positive_rate") == 1.0)
         .withColumn(
@@ -187,7 +184,7 @@ def part_b(spark, result, lines):
     )
     bucket_dist = {r["bucket"]: r["n"] for r in buckets}
 
-    # 门槛敏感性：门槛提高后还剩多少商品、其中还有多少是 100%
+    # 比较不同评分量门槛下的候选商品数与 100% 好评占比
     tier_rows = []
     for t in (5, 20, 30, 50, 100, 200, 500):
         sub = pm.filter(F.col("total") >= t)
@@ -196,7 +193,7 @@ def part_b(spark, result, lines):
         tier_rows.append({"threshold": t, "candidates": c,
                           "perfect": p, "perfect_share": round(p / c, 4) if c else 0})
 
-    # 第二组门槛按「有文字评论数」：榜单要能翻到原话，光有星级不够
+    # 第二组门槛使用有文字评论数，保证入榜商品具有可回查原文
     comment_tiers = []
     for t in (5, 10, 20, 30, 50, 100):
         sub = pm.filter(F.col("with_comment") >= t)
@@ -205,7 +202,7 @@ def part_b(spark, result, lines):
         comment_tiers.append({"threshold": t, "candidates": c,
                               "perfect": p, "perfect_share": round(p / c, 4) if c else 0})
 
-    # Wilson 下界排序后的 Top 20，看是否仍然全是 100%
+    # 计算 Wilson 下界排序后的前 20 件商品
     wl = pm.filter(F.col("total") >= 20).withColumn("wilson_lower", wilson_expr())
     top_wilson = (
         wl.orderBy(F.col("wilson_lower").desc()).limit(20).collect()
@@ -218,7 +215,7 @@ def part_b(spark, result, lines):
         for r in top_wilson
     ]
 
-    # 负面信号：差评绝对数、差评率、净情感净值，看哪个真能排开
+    # 比较差评绝对数、差评率与净情感净值的区分度
     neg_expr = F.round(
         F.col("negative") / (F.col("positive") + F.col("negative")), 4
     )
@@ -234,7 +231,7 @@ def part_b(spark, result, lines):
         "negative_rate", [0.5, 0.75, 0.9, 0.99], 0.001)]
     corr = enriched.select(F.corr("positive_rate", "net_sentiment")).first()[0]
 
-    # 顺带查三级类目名是否全局唯一：跨库对账第一次 FAIL 就栽在重名上
+    # 检查三级类目名是否对应多条上级路径
     l3 = spark.read.parquet(str(METRICS / "category_l3_metrics"))
     dup_l3 = (
         l3.filter(F.col("cat_l3").isNotNull())
@@ -279,7 +276,7 @@ def part_b(spark, result, lines):
     }
 
     lines += [
-        "## 二、商品榜为什么全是并列 100%", "",
+        "## 二、商品好评率并列与排名区分度", "",
         f"- 商品总数 {n_products:,} 件；评分条数分位（p50/p75/p90/p95/p99）：{q_total}；"
         f"有文字评论分位：{q_comment}。",
         f"- 差评数为 0 的商品 {n_zero_neg:,} 件（{n_zero_neg / n_products:.1%}）；"
@@ -288,37 +285,37 @@ def part_b(spark, result, lines):
     ]
     for k, v in bucket_dist.items():
         lines.append(f"- {k}：{v:,} 件")
-    lines += ["", "提高「评分条数」门槛后，候选商品里还剩多少 100%：", ""]
+    lines += ["", "不同评分量门槛下的候选商品与 100% 好评占比：", ""]
     for t in tier_rows:
         lines.append(f"- 门槛 ≥{t['threshold']} 条：候选 {t['candidates']:,} 件，"
                      f"其中 100% 好评 {t['perfect']:,} 件（{t['perfect_share']:.1%}）")
-    lines += ["", "提高「有文字评论数」门槛后（更贴合榜单要能翻到原话）：", ""]
+    lines += ["", "不同有文字评论数门槛下的候选商品与 100% 好评占比：", ""]
     for t in comment_tiers:
         lines.append(f"- 门槛 ≥{t['threshold']} 条：候选 {t['candidates']:,} 件，"
                      f"其中 100% 好评 {t['perfect']:,} 件（{t['perfect_share']:.1%}）")
     lines += [
-        "", "换 Wilson 95% 置信下界排序后的前 5 名（门槛 ≥20）：", "",
+        "", "按 Wilson 95% 置信下界排序的前 5 件商品（门槛 ≥20）：", "",
     ]
     for r in top_wilson_rows[:5]:
         lines.append(f"- {r['name']}：好评率 {r['positive_rate']:.0%}，"
                      f"下界 {r['wilson_lower']:.4f}，{r['total']} 条评分")
     lines += [
         "", f"- 差评率分位（p50/p75/p90/p99）：{q_neg_rate}；"
-        f"净情感净值与好评率相关系数 {corr:.4f}（接近 1 说明它没带来新信息）。",
-        "- 换成「差评绝对数」排序，前 10 名是：", "",
+        f"净情感净值与好评率相关系数 {corr:.4f}（接近 1，新增区分信息有限）。",
+        "- 按差评绝对数排序的前 10 件商品：", "",
     ]
     for r in worst_rows:
         lines.append(f"- {r['name']}：差评 {r['negative']:,} 条 / 共 {r['total']:,} 条"
                      f"（差评率 {r['negative_rate']:.0%}）")
-    lines += ["", f"- 顺带发现：{n_dup_l3:,} 个三级类目名在多条上级路径下重名"
+    lines += ["", f"- 三级类目重名检查：{n_dup_l3:,} 个三级类目名在多条上级路径下重名"
               f"（如 {'、'.join(dup_examples[:4])}）。"
-              "查询三级类目必须同时带一级/二级，否则会把多个类目合成一个数。", ""]
+              "查询三级类目必须同时带一级/二级，否则会将不同上级路径下的同名类目合并统计。", ""]
     pm.unpersist()
 
 
 def part_c(spark, result, lines):
-    """跨库对账：SQLite 里的数字，回清洗宽表重算一遍。"""
-    print("[C] SQLite 指标库跨库对账 ...", flush=True)
+    """在清洗宽表中重算 SQLite 指标库的抽样聚合值。"""
+    print("[C] SQLite 指标库跨库一致性核对 ...", flush=True)
     cleaned = spark.read.parquet(str(CLEANED)).persist()
     con = sqlite3.connect(str(QUERY))
     random.seed(SEED)
@@ -416,15 +413,15 @@ def part_c(spark, result, lines):
         "all_pass": n_ok == len(checks) and all(x["match"] for x in integrity),
     }
     lines += [
-        "## 三、SQLite 指标库跨库对账（W4 数字一致性预演）", "",
-        f"- 随机抽 {len(checks)} 个聚合值，回清洗宽表重算，一致 {n_ok} 个。", "",
+        "## 三、SQLite 指标库跨库一致性核对（数字一致性验证）", "",
+        f"- 随机抽 {len(checks)} 个聚合值，在清洗宽表中重算，一致 {n_ok} 个。", "",
     ]
     for c in checks:
         lines.append(f"- {c['table']}｜{c['key']}："
                      f"库内 total={c['sqlite']['total']:,} / 重算={c['spark_recomputed']['total']:,}"
                      f"，好评率 {c['sqlite']['positive_rate']} vs {c['spark_recomputed']['positive_rate']}"
                      f" → {'PASS' if c['match'] else 'FAIL'}")
-    lines += ["", "七张 SQLite 表与 parquet 指标表行数对账：", ""]
+    lines += ["", "七张 SQLite 表与 parquet 指标表行数核对：", ""]
     for x in integrity:
         lines.append(f"- {x['table']}：{x['sqlite_rows']:,} / {x['parquet_rows']:,}"
                      f" → {'PASS' if x['match'] else 'FAIL'}")
@@ -448,7 +445,7 @@ def main():
     spark.sparkContext.setLogLevel("ERROR")
     result = {"seed": SEED}
     lines = [
-        "# W2 收尾对账 · 丢弃分布 / 排名可分性 / 跨库一致性", "",
+        "# 主数据核对 · 重复文本分布 / 排名区分度 / 跨库一致性", "",
         "> 全部只读已落盘产物（入库宽表、清洗宽表、指标表、SQLite 库），不重跑流水线、不改指标表。", "",
     ]
     try:
@@ -465,7 +462,7 @@ def main():
     lines += ["---", "", f"耗时 {result['elapsed_seconds']} 秒；随机种子 {SEED}（可复现）。", ""]
     (REPORTS / "w2_postcheck.md").write_text("\n".join(lines), encoding="utf-8")
     print(f"POSTCHECK DONE  耗时 {result['elapsed_seconds']} 秒")
-    print(f"跨库对账: {result['sqlite_reconciliation']['matched']}"
+    print(f"跨库一致性核对: {result['sqlite_reconciliation']['matched']}"
           f"/{result['sqlite_reconciliation']['sampled_aggregates']} 一致，"
           f"总校验 {'PASS' if result['sqlite_reconciliation']['all_pass'] else 'FAIL'}")
     print(f"报告: {REPORTS / 'w2_postcheck.md'}")

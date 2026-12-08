@@ -647,7 +647,7 @@ button{cursor:pointer}
 }
 .chain-text{font-size:11.5px;color:var(--ink-2);line-height:1.65}
 
-/* 指标口径说明：折叠区，答辩时可展开 */
+/* 指标口径说明：折叠区，需要时可展开 */
 .gloss-box{
   margin-top:16px;background:var(--surface);border:1px solid var(--line);
   border-radius:var(--radius);overflow:hidden;
@@ -667,6 +667,14 @@ button{cursor:pointer}
 
 /* 数据概览 / 用户结构 */
 .ov-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:8px}
+/* 数据集说明卡：规模数字 + 口径条目（数据是什么 / 怎么划分） */
+.ds-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;margin:10px 0 4px}
+.ds-stat{border:1px solid var(--line);border-radius:4px;padding:9px 12px;background:var(--surface)}
+.ds-stat b{display:block;font-size:16px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.ds-stat span{display:block;margin-top:2px;font-size:11px;color:var(--muted)}
+.ds-list{margin:8px 0 0;padding-left:17px;font-size:12px;color:var(--ink-2);line-height:1.95}
+.ds-list li{margin-bottom:3px}
+.ds-list b{color:var(--ink);font-weight:600}
 .ov-chart{width:100%;height:260px}
 .user-table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px}
 .user-table th{font-size:10.5px;font-weight:500;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
@@ -829,6 +837,44 @@ footer{
 .quad-hint{font-size:10.5px;color:var(--muted);line-height:1.7;margin-top:6px}
 .quad-hint b{color:var(--ink-2)}
 .top5-note{font-size:10.5px;color:var(--muted);line-height:1.7;margin:2px 0 9px}
+
+/* ---------- 模型作答：面板状态 + 设置在页面里改（T24） ---------- */
+.model-status{display:flex;align-items:center;gap:7px;padding-bottom:2px;flex-wrap:wrap}
+.model-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);flex:0 0 auto}
+.model-dot.on{background:var(--green)}
+.model-dot.off{background:var(--line);box-shadow:inset 0 0 0 1px var(--muted)}
+.model-state{font-size:11px;color:var(--muted)}
+.model-gate{z-index:70}
+.model-card{width:min(520px,100%)}
+.model-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.model-row>span{flex:0 0 74px;font-size:12px;color:var(--muted)}
+.model-row input[type=text],.model-row input[type=password]{
+  flex:1;min-width:0;border:1px solid var(--line);background:var(--surface-2);
+  border-radius:5px;padding:7px 9px;font-size:12px;color:var(--ink);font-family:inherit;
+}
+.model-row input[type=text]:focus,.model-row input[type=password]:focus{
+  outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);
+}
+.model-row input[type=checkbox]{width:auto;flex:0 0 auto;align-self:center}
+.model-row input:disabled{opacity:.6;cursor:not-allowed}
+.model-inline{font-size:11px;color:var(--muted);font-style:normal}
+.model-note{font-size:11.5px;color:var(--muted);line-height:1.7;margin:12px 0 14px;
+  padding:7px 10px;background:var(--surface-2);border:1px solid var(--line-2);border-radius:5px}
+.model-note.ok{color:var(--green);border-color:var(--green-soft);background:var(--green-soft)}
+.model-note.bad{color:var(--red);border-color:var(--red-soft);background:var(--red-soft)}
+.model-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.model-primary{
+  border:1px solid var(--navy);background:var(--navy);color:#fff;border-radius:5px;
+  padding:6px 14px;font-size:12px;
+}
+.model-primary:hover{background:var(--navy-2)}
+.model-close{margin-left:auto}
+.model-foot{font-size:10.5px;color:var(--muted);line-height:1.7;margin-top:12px}
+.model-foot span{font-family:var(--mono);font-size:10px;color:var(--ink-2)}
+@media(max-width:680px){
+  .model-row{flex-wrap:wrap}
+  .model-row>span{flex-basis:100%}
+}
 
 /* ---------- 身份选择：首次进入的轻引导，可跳过、可随时从顶栏重开 ---------- */
 .role-gate{

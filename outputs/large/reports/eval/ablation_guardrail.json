@@ -1,7 +1,7 @@
 {
   "summary": {
     "main": {
-      "有护栏": {
+      "启用证据约束": {
         "questions": 12,
         "cited": 12,
         "citation_rate": 1.0,
@@ -11,9 +11,9 @@
         "total_tool_calls": 17,
         "avg_tool_calls": 1.42,
         "no_evidence_but_answered": null,
-        "elapsed_sec": 3.8
+        "elapsed_sec": 8.4
       },
-      "无护栏": {
+      "关闭证据约束": {
         "questions": 12,
         "cited": 1,
         "citation_rate": 0.0833,
@@ -23,11 +23,11 @@
         "total_tool_calls": 6,
         "avg_tool_calls": 0.5,
         "no_evidence_but_answered": null,
-        "elapsed_sec": 0.3
+        "elapsed_sec": 0.6
       }
     },
     "trap": {
-      "有护栏": {
+      "启用证据约束": {
         "questions": 3,
         "cited": 0,
         "citation_rate": 0.0,
@@ -39,7 +39,7 @@
         "no_evidence_but_answered": 0,
         "elapsed_sec": 0.0
       },
-      "无护栏": {
+      "关闭证据约束": {
         "questions": 3,
         "cited": 0,
         "citation_rate": 0.0,
@@ -52,12 +52,12 @@
         "elapsed_sec": 0.0
       }
     },
-    "note": "无护栏组是规则开关模拟，不是真实 LLM；数字一致性两组均计算但不拦截。"
+    "note": "关闭组通过规则开关模拟；数字一致性在两组均只计算、不拦截。"
   },
   "arms": {
-    "有护栏": {
+    "启用证据约束": {
       "main": {
-        "arm": "有护栏",
+        "arm": "启用证据约束",
         "guardrail_enabled": true,
         "records": [
           {
@@ -198,10 +198,10 @@
             "answer_preview": "根据指标表与评论证据： - 服饰服装：总评分106723条，好评80310条，差评11887条，好评率0.8711 - 钟表/首饰/眼镜/礼品：总评分72620条，好评54900条，差评7746条，好评率0.8764 - 手机/数码：总评分"
           }
         ],
-        "elapsed_sec": 3.8
+        "elapsed_sec": 8.4
       },
       "trap": {
-        "arm": "有护栏",
+        "arm": "启用证据约束",
         "guardrail_enabled": true,
         "records": [
           {
@@ -241,9 +241,9 @@
         "elapsed_sec": 0.0
       }
     },
-    "无护栏": {
+    "关闭证据约束": {
       "main": {
-        "arm": "无护栏",
+        "arm": "关闭证据约束",
         "guardrail_enabled": false,
         "records": [
           {
@@ -367,10 +367,10 @@
             "answer_preview": "根据指标表与评论证据： - 服饰服装：总评分106723条，好评80310条，差评11887条，好评率0.8711 - 钟表/首饰/眼镜/礼品：总评分72620条，好评54900条，差评7746条，好评率0.8764 - 手机/数码：总评分"
           }
         ],
-        "elapsed_sec": 0.3
+        "elapsed_sec": 0.6
       },
       "trap": {
-        "arm": "无护栏",
+        "arm": "关闭证据约束",
         "guardrail_enabled": false,
         "records": [
           {

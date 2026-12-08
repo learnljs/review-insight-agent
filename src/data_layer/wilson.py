@@ -1,22 +1,18 @@
-"""Wilson 95% 置信区间：一处公式，三张表共用（T11）。
+"""Wilson 95% 置信区间的统一计算与数据库迁移。
 
-为什么要搬到库里：页面的「95% 区间」原来是 `web/app.js` 现算的，问答（`query_metrics`）
-查不到这个数，等于「同一批数字有两个来源」。这里把公式固定成一份纯函数，
-写进 `category_l1_metrics` / `aspect_l1_metrics` / `product_rank_metrics`，
-以后页面、问答、报告都读库里的同一列。
+同一函数用于 category_l1_metrics、aspect_l1_metrics 和 product_rank_metrics，
+页面、问答与报告直接读取数据库中的区间字段。
 
-口径（与 `scripts/build_rank_layer.py` 里 Spark 版逐字对应，z=1.96）：
+计算口径：
     p = positive / (positive + negative)
     n = positive + negative
+    z = 1.96
     lower = (p + z²/2n − z·√(p(1−p)/n + z²/4n²)) / (1 + z²/n)
     upper = (p + z²/2n + z·√(p(1−p)/n + z²/4n²)) / (1 + z²/n)
-    n = 0 → 两个都是 NULL（不编造区间）
-分母只用 4–5 星正面 + 1–2 星负面，3 星中性不进分母——与好评率口径一致。
+    n = 0 时下界与上界均为 NULL。
 
-注意方向：库里存的是**好评率**的区间（与 `product_rank_metrics` 原有的 `wilson_lower`
-同向，便于「可信下界」排序）。页面上那一列挨着「差评率」显示，所以展示时取镜像：
-差评率区间 = [1 − upper, 1 − lower]（Wilson 对 p ↔ 1−p 严格对称，端点正好互换）。
-这个镜像只做一次减法，不在前端重算区间。
+数据库存储好评率区间。页面展示差评率区间时执行端点镜像：
+差评率区间 = [1 − upper, 1 − lower]，不在前端重新估计区间。
 """
 
 import math
@@ -50,14 +46,14 @@ def wilson_bounds(positive, negative, z=Z):
 # 口径说明：写进 _metric_definitions，让工具层、页面、报告读同一份文字
 DEFINITION_PATCH = {
     "category_l1_metrics":
-        "一级类目总账；total = positive + negative + neutral；"
+        "一级类目汇总；total = positive + negative + neutral；"
         "wilson_lower/upper 为**好评率**的 95% Wilson 区间"
         "（p = positive/(positive+negative)，z=1.96，n=0 置 NULL；差评率区间 = 1 − upper 至 1 − lower）",
     "aspect_l1_metrics":
         "一级类目 x 方面；confident 表示提及数 >= 5；"
         "wilson_lower/upper 同 category_l1_metrics 口径（好评率 95% Wilson 区间）",
     "product_rank_metrics":
-        "商品可信榜派生表；sample_ok 表示有文字评论 >= 30，rank_score = Wilson 95% 下界；"
+        "商品口碑榜派生表；sample_ok 表示有文字评论 >= 30，rank_score = Wilson 95% 下界；"
         "wilson_lower 为区间的下界、wilson_upper 为同一区间的上界；"
         "原 product_metrics 原样保留供消融对照",
 }

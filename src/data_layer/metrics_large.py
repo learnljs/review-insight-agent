@@ -1,21 +1,27 @@
-"""大样本指标表（W2）：数字的唯一来源，按四个维度出账。
+"""主数据指标表：按类目、商品、年份和评论证据生成查询数据。
 
-口径（必须和报告一致）：
-- 好评率 = 正面 /（正面 + 负面），3 星中性不进分母。
-  小样本只有 0/1 两档，分母天然等于全部提及数，因此两套口径数值算法一致。
-- 每张总账都带 neutral 列，保证 total = positive + negative + neutral 可加总校验。
-- 商品口碑排名带置信度：评分事务数 < 5 的商品不进「口碑最好」的候选。
+统计口径：
+- 好评率 = 正面 /（正面 + 负面），3 星中性不进入分母。
+- 每张汇总表包含 neutral，支持 total = positive + negative + neutral 校验。
+- 商品排名候选要求评分数不少于 5，降低样本量过低造成的排名失真。
 
-维度：
-- 一级类目 / 三级类目：回答「哪个品类整体口碑好」
-- 商品：回答「哪款口碑好」——小样本缺商品维度，这一层是 W2 才补上的
-- 年份 × 一级类目：回答「口碑随时间怎么变」（有真实时间戳支撑，不是假图）
+维度包括一级类目、三级类目、商品和年份 × 一级类目；评论证据只包含有文字记录。
 """
+
+from dataclasses import dataclass, asdict
 
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 
-from src.data_layer.metrics import MetricsReport
+
+@dataclass
+class MetricsReport:
+    table_name: str
+    rows: int
+    columns: list
+
+    def to_dict(self):
+        return asdict(self)
 
 MIN_RANK_COUNT = 5
 

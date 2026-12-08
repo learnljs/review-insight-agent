@@ -13,7 +13,11 @@
   GET  /api/evidence?source_id=... -> 按编号实时取回评论原文
   GET  /api/profile              -> 顾客画像指标（实时读指标库）
   GET  /api/insight              -> 关键洞察指标（实时读指标库）
+  GET  /api/model-config         -> 模型作答状态（不含完整 Key，只回掩码）
   POST /api/ask  {"question": "..."} -> run_agent 回答 + trace 证据
+  POST /api/model-config         -> 保存页面上的模型配置并把作答器热切换
+  POST /api/model-config/test    -> 用一次极小请求测试「地址 + 模型 + Key」
+  POST /api/model-config/cache   -> 清空本机作答缓存
 
 运行：python scripts/app_server.py [--port 8765] [--cors-origin http://127.0.0.1:3000]
 
@@ -40,6 +44,8 @@ from src.tools.query_metrics import query_metrics, QueryMetricsError
 from src.tools.search_reviews import search_reviews, SearchReviewsError, ALLOWED_ASPECTS
 from src.tools.get_evidence import get_evidence, GetEvidenceError
 from src.agent.run_agent import run_agent, VALID_ROLES
+from src.agent import model_config
+from src.agent.answer_cache import DEFAULT_CACHE as ANSWER_CACHE
 from scripts.build_insight_data import build_payload as build_insight_payload
 
 STATIC = REPO / "web"
@@ -52,6 +58,64 @@ _INSIGHT_LOCK = threading.Lock()
 _INSIGHT_CACHE = {"stamp": None, "payload": None}
 # 跨源调试时才发 CORS 头；默认关闭（页面与接口同源，不需要 *）
 _CORS_ORIGIN = None
+# T23 作答器：默认 auto（页面配置或环境变量就绪时模型写解读，失败自动回落模板）。
+# T24 起配置改为页面可改（/api/model-config），存在本机 outputs/large/query/model_config.json；
+# --answerer template 或 ANSWER_MODE=template 可强制模板版，用于对比与离线答辩环境。
+_ANSWERER = None
+_ANSWERER_MODE = "auto"
+_ANSWERER_LOCK = threading.RLock()
+
+
+def rebuild_answerer(mode: str | None = None):
+    """按当前生效配置重建作答器；页面保存配置后立即调用，不需要重启服务。"""
+    global _ANSWERER, _ANSWERER_MODE
+    with _ANSWERER_LOCK:
+        if mode is not None:
+            _ANSWERER_MODE = mode
+        _ANSWERER = model_config.runtime_answerer(_ANSWERER_MODE)
+        return _ANSWERER
+
+
+def answerer_state():
+    """给接口与启动日志共用的一行状态：谁在写解读。"""
+    view = model_config.public_view()
+    view["ok"] = True
+    view["mode"] = _ANSWERER_MODE
+    view["active"] = _ANSWERER is not None
+    view["cache"] = ANSWER_CACHE.stats()
+    # --answerer template 或 ANSWER_MODE=template 时页面配置不生效，明确告诉前端别让用户白填
+    forced = _ANSWERER_MODE in ("template", "rule", "off", "none") or (
+        os.environ.get("ANSWER_MODE") or "").strip().lower() in ("template", "rule", "off")
+    view["locked"] = forced
+    if forced:
+        view["editable"] = False
+        view["state"] = "服务以模板模式启动（--answerer template），页面配置不生效"
+    return view
+
+
+def save_model_config(patch: dict) -> dict:
+    """保存页面配置并热更新作答器；非法值抛 ValueError 由接口层回 400。"""
+    model_config.save_config(patch)
+    rebuild_answerer()
+    return answerer_state()
+
+
+def test_model_config(patch: dict) -> dict:
+    """测试连接：页面上填了就用填的，没填 key 就用已保存的。"""
+    saved = model_config.load_config()
+    eff = model_config.effective()
+    base_url = patch.get("base_url") or eff.get("base_url") or saved["base_url"]
+    model = (patch.get("model") or "").strip() or eff.get("model") or saved["model"]
+    api_key = (patch.get("api_key") or "").strip() or eff.get("api_key") or saved["api_key"]
+    out = model_config.probe(base_url, model, api_key)
+    out["ok"] = bool(out.get("ok"))
+    return out
+
+
+def clear_answer_cache() -> dict:
+    n = ANSWER_CACHE.clear()
+    return {"ok": True, "cleared": n, "cache": ANSWER_CACHE.stats()}
+
 # 画像快照里的展示字段（sample_title）：按 mtime 缓存，别每次请求都读一遍磁盘
 _PROFILE_TITLES = {"mtime": None, "data": {}, "reads": 0, "hits": 0}
 _PROFILE_TITLES_LOCK = threading.Lock()
@@ -251,6 +315,28 @@ def profile_payload():
         mapped = conn.execute(
             "SELECT COALESCE(SUM(reviews),0) FROM user_profile_metrics"
         ).fetchone()[0]
+        # 数据集说明卡（页面「这批数据是什么」）：规模数字一律现算，
+        # 不在页面源码里写死，受 check_page_literals.py 约束。
+        ds = conn.execute(
+            "SELECT (SELECT COALESCE(SUM(total),0) FROM category_l1_metrics),"
+            " (SELECT COALESCE(SUM(with_comment),0) FROM category_l1_metrics),"
+            " (SELECT COUNT(*) FROM product_metrics),"
+            " (SELECT COUNT(*) FROM category_l1_metrics),"
+            " (SELECT COUNT(*) FROM category_l3_metrics),"
+            " (SELECT COALESCE(SUM(users),0) FROM user_frequency_metrics),"
+            " (SELECT MIN(year) FROM year_metrics),"
+            " (SELECT MAX(year) FROM year_metrics)"
+        ).fetchone()
+        dataset = {
+            "ratings": int(ds[0] or 0),
+            "with_comment": int(ds[1] or 0),
+            "products": int(ds[2] or 0),
+            "cat_l1": int(ds[3] or 0),
+            "cat_l3": int(ds[4] or 0),
+            "users": int(ds[5] or 0),
+            "year_min": int(ds[6]) if ds[6] is not None else None,
+            "year_max": int(ds[7]) if ds[7] is not None else None,
+        }
         return {
             "ok": True,
             "frequency": frequency,
@@ -259,6 +345,7 @@ def profile_payload():
             "category_share": category_share,
             "typical_users": typical,
             "mapped_reviews": mapped,
+            "dataset": dataset,
             "source": "metrics.db 扩展指标表（实时读取）",
         }
     finally:
@@ -422,6 +509,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, profile_payload())
             if u.path == "/api/insight":
                 return self._send(200, insight_payload())
+            if u.path == "/api/model-config":
+                return self._send(200, answerer_state())
             return self._send(404, {"ok": False, "error": "未知接口"})
         except (QueryMetricsError, SearchReviewsError, GetEvidenceError, ValueError) as e:
             return self._send(400, {"ok": False, "error": str(e)})
@@ -433,11 +522,23 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
-        if u.path != "/api/ask":
+        if u.path not in ("/api/ask", "/api/model-config", "/api/model-config/test",
+                          "/api/model-config/cache"):
             return self._send(404, {"ok": False, "error": "未知接口"})
         try:
             n = int(self.headers.get("Content-Length", "0"))
             data = json.loads(self.rfile.read(n).decode("utf-8")) if n else {}
+            if not isinstance(data, dict):
+                return self._send(400, {"ok": False, "error": "请求体需为对象"})
+
+            # ---- 模型配置（T24）：保存 / 测试连接 / 清缓存 ----
+            if u.path == "/api/model-config":
+                return self._send(200, save_model_config(data))
+            if u.path == "/api/model-config/test":
+                return self._send(200, test_model_config(data))
+            if u.path == "/api/model-config/cache":
+                return self._send(200, clear_answer_cache())
+
             question = (data.get("question") or "").strip()
             if not question or len(question) > 200:
                 return self._send(400, {"ok": False, "error": "question 需 1-200 字"})
@@ -445,7 +546,9 @@ class Handler(BaseHTTPRequestHandler):
             role = data.get("role")
             if role not in VALID_ROLES:
                 role = None
-            out = run_agent(question, role=role)
+            # 每次请求读当前作答器：页面改了配置立刻生效，不需要重启
+            out = run_agent(question, role=role, answerer=_ANSWERER,
+                            answer_cache=ANSWER_CACHE)
             metrics = []
             for c in out["trace"]["tool_calls"]:
                 if c["tool"] != "query_metrics" or not c.get("ok"):
@@ -460,6 +563,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {
                 "ok": True, "answer": out["answer"], "rejected": out["rejected"],
                 "role": out["trace"]["role"],
+                # T23：解读段单独回传，前端把它排在指标表之前；模板兜底时为 null
+                "narrative": out.get("narrative"),
+                "answerer": out.get("answerer"),
+                "answerer_fallback_reason": out["trace"].get("answerer_fallback_reason"),
+                # T24：hit=命中本机缓存；miss=重新生成；expired=旧缓存失配已重建
+                "answerer_cache": out["trace"].get("answerer_cache"),
                 # T10：降级与原因一并回传，前端据此显示「仅指标、无原文编号」的标记
                 "degraded": out["trace"]["guardrail"].get("degraded", False),
                 "guardrail_reason": out["trace"]["guardrail"].get("reason"),
@@ -491,11 +600,20 @@ def main():
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--cors-origin", default="",
                     help="跨端口调试时才需要，例如 http://127.0.0.1:3000；默认不发 CORS 头")
+    ap.add_argument("--answerer", choices=["auto", "llm", "template"], default="auto",
+                    help="auto=按页面配置/环境变量用模型、失败回落模板（默认）；template=只用模板")
     args = ap.parse_args()
+    rebuild_answerer(args.answerer)
     set_cors_origin(args.cors_origin)
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     threading.Thread(target=_warm_insight, daemon=True).start()
     threading.Thread(target=_warm_evidence_count, daemon=True).start()
+    state = answerer_state()
+    if state["active"]:
+        print(f"作答器：{state['source']} / {state['model']}"
+              f"（{state['state']}；失败或校验不过时回落模板版）", flush=True)
+    else:
+        print(f"作答器：模板版（{state['state']}）｜页面右上「模型设置」可配置", flush=True)
     print(f"页面服务已启动: http://127.0.0.1:{args.port}", flush=True)
     try:
         srv.serve_forever()

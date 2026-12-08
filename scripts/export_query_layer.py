@@ -105,14 +105,14 @@ def main():
         con.executemany(
             "INSERT INTO _metric_definitions VALUES (?,?)",
             [
-                ("category_l1_metrics", "一级类目总账；total = positive + negative + neutral"),
-                ("category_l3_metrics", "三级类目总账；好评率分母排除 3 星中性"),
-                ("product_metrics", "商品总账；confident 表示评分事务数 >= 5"),
+                ("category_l1_metrics", "一级类目汇总；total = positive + negative + neutral"),
+                ("category_l3_metrics", "三级类目汇总；好评率分母排除 3 星中性"),
+                ("product_metrics", "商品汇总；confident 表示评分数 >= 5"),
                 ("year_metrics", "年份 x 一级类目；排除异常时间戳"),
                 ("aspect_l1_metrics", "一级类目 x 方面；confident 表示提及数 >= 5"),
                 ("aspect_l3_metrics", "三级类目 x 方面"),
                 ("aspect_product_metrics", "商品 x 方面；仅保留提及数达标的组合"),
-                ("product_rank_metrics", "商品可信榜派生表；sample_ok 表示有文字评论 >= 30，rank_score 为 Wilson 95% 下界；原 product_metrics 原样保留供消融对照"),
+                ("product_rank_metrics", "商品口碑榜派生表；sample_ok 表示有文字评论 >= 30，rank_score 为 Wilson 95% 下界；原 product_metrics 原样保留供消融对照"),
                 ("_positive_rate", "正面 /（正面 + 负面）；4-5 星正面、1-2 星负面、3 星中性"),
                 ("_label", "1 正面 / 0 负面 / 2 中性，由星级派生，非情绪分类"),
             ],

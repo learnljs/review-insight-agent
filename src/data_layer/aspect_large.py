@@ -1,12 +1,9 @@
-"""大样本方面转换（W2）：同一份词典，多几个维度出账。
+"""主数据方面识别与指标汇总。
 
-沿用 W1 的纯规则词典匹配（可复现、不上大模型），复用 tag_aspects。
-差异：
-- 好评率分母改为（正面 + 负面），3 星中性单独计数，不参与好评率。
-- 除了一级类目 / 三级类目，新增「商品 × 方面」——这才答得了
-  「想买噪音小的吹风机，哪款好」这类问题。
-- 商品 × 方面只保留提及数达标的组合，避免几十万行噪声把表撑爆，
-  也避免两三条评论就冒充「某方面口碑最好」。
+- 使用确定性规则词典识别评论涉及的方面，不调用语言模型。
+- 好评率与差评率的分母为正面 + 负面，3 星中性单独计数。
+- 输出一级类目、三级类目、商品三个维度的方面指标及评论证据。
+- 商品 × 方面只保留达到提及门槛的组合，样本量不足的组合不参与排名。
 """
 
 import re
@@ -15,10 +12,10 @@ from dataclasses import dataclass, asdict
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 
-from src.data_layer.aspect import ASPECT_DICT, MIN_MENTIONS
+from src.data_layer.aspect_dict import ASPECT_DICT, MIN_MENTIONS
 
-# 同一个词典，换成「每个方面一条正则」：8 次扫描替代原来 100 多次逐词 contains。
-# 词表全是中文/字母，re.escape 后与原 contains 判定等价（tests/verify_aspect_equivalence.py 实测比对）。
+# 每个方面使用一条正则，8 次匹配替代逐词 contains；词表统一来自 aspect_dict。
+# re.escape 将词典词按字面值处理，避免正则元字符改变匹配范围。
 _ASPECT_PATTERNS = {
     aspect: "|".join(re.escape(w) for w in words)
     for aspect, words in ASPECT_DICT.items()
@@ -26,7 +23,7 @@ _ASPECT_PATTERNS = {
 
 
 def tag_aspects_fast(df: DataFrame, text_col: str = "text") -> DataFrame:
-    """给每条评论打方面标签，逻辑与 W1 词典版等价，只加快执行速度。"""
+    """为每条评论生成方面标签数组；同一评论可命中多个方面。"""
     conds = [
         F.when(F.col(text_col).rlike(pattern), F.lit(aspect))
         for aspect, pattern in _ASPECT_PATTERNS.items()

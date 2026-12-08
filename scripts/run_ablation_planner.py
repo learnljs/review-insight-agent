@@ -1,17 +1,12 @@
-"""T07 消融：规则版规划器 vs LLM 规划器，同一套题跑两遍并对比。
+"""比较规则规划器与 LLM 规划器在同一组问题上的工具选择。
 
-对比四项（都是规划层能影响、且不影响护栏的指标）：
-- 工具选择：调了哪些工具、顺序是否一致（不一致的题逐条列出）
-- 引用率：回答是否挂了 source_id（护栏在，理论上都应 100%）
-- 数字一致性：回答里的数字能否在 query_metrics 返回里找到
-- 规划延迟：planner_latency_ms
+记录工具序列、引用率、数字一致性和规划延迟。引用与数字一致性由证据约束和工具层处理。
 
-没有 `LLM_API_KEY` 时，LLM 版会全部回落规则版：脚本照跑，报告里如实写
-「本次无 key，仅验证回落等价性，真实 LLM 对比未做」——不假装跑过。
+未配置 `LLM_API_KEY` 时，LLM 通道回落到规则规划器；该结果只用于验证回落等价性，不能用于比较真实模型规划效果。
 
 运行：
     python scripts/run_ablation_planner.py
-    set LLM_API_KEY=... & python scripts/run_ablation_planner.py --model gpt-4o-mini
+    python scripts/run_ablation_planner.py --model <model-name>
 """
 
 import argparse
@@ -25,7 +20,7 @@ sys.path.insert(0, str(REPO))
 
 from src.agent.run_agent import run_agent
 from src.agent.llm_planner import build_planner
-from scripts.run_eval import QUESTIONS   # 与 12 题评测同一套问题，避免两套题打架
+from scripts.run_eval import QUESTIONS   # 与 12 题协议评测使用同一组问题
 
 EVAL_DIR = REPO / "outputs" / "large" / "reports" / "eval"
 
@@ -106,22 +101,22 @@ def main() -> int:
     lines = [
         "# 消融：规则版规划器 vs LLM 规划器",
         "",
-        f"- 题数：{total}；总耗时 {summary['elapsed_sec']} 秒；退化路线仍全部可用。",
+        f"- 题数：{total}；总耗时 {summary['elapsed_sec']} 秒；规则回落路径仍可用。",
         f"- LLM 模型：{summary['llm_model'] or '（未指定）'}；"
         f"回落 {fallback_n}/{total} 题。",
     ]
     if not summary["real_llm_ran"]:
         lines += [
             "",
-            "> **本次没有真实 LLM 参与**：未配置 `LLM_API_KEY`，LLM 版每题都回落到规则版，",
-            "> 因此下表两组数字必然相同，只能证明「回落等价」，不能证明「LLM 选得更准」。",
-            "> 真实对比需配置密钥后重跑本脚本，脚本会自动改成真实数字。",
+            "> **本次没有真实 LLM 参与**：未配置 `LLM_API_KEY`，LLM 通道每题都回落到规则版，",
+            "> 下表两组数字必然相同，只验证回落等价性，不评价真实 LLM 的工具选择效果。",
+            "> 真实模型对照需配置接口后重新运行本脚本。",
         ]
     lines += [
         "",
         "| 指标 | 规则版 | LLM 版 |",
         "| --- | --- | --- |",
-        f"| 引用率（挂 source_id 的题占比） | {summary['rule']['citation_rate']:.0%} | {summary['llm']['citation_rate']:.0%} |",
+        f"| 引用率（包含 source_id 的题占比） | {summary['rule']['citation_rate']:.0%} | {summary['llm']['citation_rate']:.0%} |",
         f"| 数字一致性（无孤立数字的题占比） | {summary['rule']['digit_consistency_rate']:.0%} | {summary['llm']['digit_consistency_rate']:.0%} |",
         f"| 平均规划延迟 | {summary['rule']['avg_planner_latency_ms']} ms | {summary['llm']['avg_planner_latency_ms']} ms |",
         f"| 工具序列与规则版一致 | — | {same_n}/{total} |",
@@ -135,13 +130,12 @@ def main() -> int:
                      f"｜llm `{' → '.join(x['llm']['tools'])}`")
     lines += [
         "",
-        "## 怎么看这张对比",
+        "## 结果解释",
         "",
-        "- **护栏不随规划器变化**：引用率与数字一致性由工具层与护栏决定，换规划器不应改变，"
-        "两组相同恰好说明护栏是独立于模型的硬约束。",
-        "- **规划器只影响「先查哪张表、要不要召回原话」**：工具序列不一致的题才是 LLM 真正"
-        "起作用的地方；无 key 时这个数字没有意义。",
-        "- 规划延迟是纯调度开销，不含工具执行；引用它比较两种规划器的响应成本。",
+        "- **证据约束独立于规划器**：引用率与数字一致性由工具层和证据约束处理，规划器变化不应改变这些规则。"
+        "本次全部回落，因此两组相同只验证回落路径的一致性。",
+        "- **规划器影响工具与参数选择**：工具序列差异用于观察规划效果；未运行真实 LLM 时，该差异不构成模型能力证据。",
+        "- 规划延迟只包含调度开销，不包含工具执行时间。",
     ]
     (EVAL_DIR / "ablation_planner.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

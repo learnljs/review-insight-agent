@@ -177,7 +177,11 @@ function initVerdict() {
       '<div class="summary-foot">' +
         '<span class="summary-scope">数据范围：主数据清洗后入表 ' +
         (scoredTotal == null ? '—' : scoredTotal.toLocaleString()) +
-        ' 条评分 · 方面指标表与三级类目指标表</span>' +
+        ' 条评分 · 方面指标表与三级类目指标表' +
+        (P && P.dataset && P.dataset.year_min
+          ? ' · Amazon 公开评论 ' + P.dataset.year_min + '–' + P.dataset.year_max + '，仅代表该历史区间'
+          : '') +
+        ' · <button class="text-btn" onclick="openDataNote()">这批数据是什么 ›</button></span>' +
         '<span>' +
           '<button class="text-btn" onclick="showEvidenceGroup(\'service\')">查看服务售后原文（' +
             D.evidence.service.length + ' 条）</button>' +
@@ -209,11 +213,33 @@ function initOverview() {
   const f11c = f11.reduce((s, r) => s + r.review_pct, 0);
   // 评分总数与结论摘要同源（category_share 求和 = 清洗后入表数），不写死
   const scoredTotal = P.category_share.reduce((s, r) => s + (r.total || 0), 0);
+  // 数据集说明卡：规模数字来自 /api/profile 的 dataset 块（现算），页面不写死
+  const DS = P.dataset || {};
+  const nf = n => (n || n === 0 ? Number(n).toLocaleString() : '—');
+  const dsStats = [
+    [nf(DS.ratings), '条评分'],
+    [nf(DS.with_comment), '条带文字评论'],
+    [nf(DS.products), '件商品'],
+    [nf(DS.cat_l1) + ' / ' + nf(DS.cat_l3), '一级 / 三级类目'],
+    [nf(DS.users), '个匿名买家']
+  ].map(x => '<div class="ds-stat"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('');
 
   host.innerHTML =
     '<div class="section-head"><h2>数据概览</h2>' +
       '<span class="section-meta">评分 ' + scoredTotal.toLocaleString() + ' 条 · 一级类目 ' +
         P.category_share.length + ' 个 · 2000–2014</span></div>' +
+    '<div class="report-card wide"><div class="card-head"><h3>这批数据是什么</h3>' +
+      '<span class="src-flag">数据说明</span></div>' +
+      '<p class="finding">Amazon 公开商品评论数据集（yf_amazon 四文件版），' +
+        (DS.year_min && DS.year_max ? DS.year_min + '–' + DS.year_max + ' 年的真实买家评论' : '公开的历年真实买家评论') +
+        '。评论区看不到原始文件，本页所有数字与结论都由这批数据算出，不含任何买家身份信息。</p>' +
+      '<div class="ds-stats">' + dsStats + '</div>' +
+      '<ul class="ds-list">' +
+        '<li><b>一条记录有什么</b>：星级（1–5 星）、评论时间、评论文字（可能为空）、商品名与三级类目链。</li>' +
+        '<li><b>数据里没有什么</b>：价格、销量、上下架时间、买家画像。所以本页不给购买推荐、不判断因果，' +
+          '也不回答「现在卖得怎么样」。</li>' +
+        '<li><b>能回答什么</b>：某个类目或商品在八个方面上的口碑、哪个方面最差、差评原话是哪几条——每条都能按编号回查。</li>' +
+      '</ul></div>' +
     '<p class="section-note">展示评分在类目与星级上的分布，以及评论贡献的用户结构。所有数字取自指标表，未在前端重新计算。</p>' +
     '<div class="ov-grid">' +
       '<div class="report-card"><div class="card-head"><h3>一级类目评分量分布</h3>' +
@@ -431,7 +457,7 @@ function initInsights() {
     '<div class="section-head"><h2>洞察报告</h2>' +
       '<span class="section-meta"></span></div>' +
     '<p class="section-note">以下结论均基于主数据全量指标表计算，可在对应图表下方调取来源编号核对原文。' +
-      '时间趋势因早期年份样本量过少未作图，按数据分布特征说明。</p>' +
+      '早期年份样本量过低，因此不绘制时间趋势图；此处仅说明数据分布。</p>' +
     '<div class="report-grid">' +
 
       '<div class="report-card" id="chain-aspect"><div class="card-head">' +
@@ -805,7 +831,7 @@ function initChain() {
 }
 
 /* ---------- 时间趋势：逐年评分量与差评率 ----------
-   数据取自 year_metrics（W2 实测）；早期年份样本极少，打浅色并提示仅供参考。 */
+   数据取自 year_metrics；早期年份样本量过低，标浅色并提示仅供参考。 */
 function initYearTrend() {
   const host = document.getElementById('yearHost');
   if (!host) return;
@@ -815,17 +841,17 @@ function initYearTrend() {
   const limit = D.year_low_sample_limit || 5000;
   host.innerHTML =
     '<div class="section-head"><h2>时间趋势</h2>' +
-      '<span class="section-meta">2000–2014 · 逐年评分量与差评率 · [W2实测]</span></div>' +
+      '<span class="section-meta">2000–2014 · 逐年评分量与差评率 · 主数据实测</span></div>' +
     '<p class="section-note">评论量在 2008 年后快速增长；评分量低于 ' + limit.toLocaleString() +
-      ' 条的早期年份标浅色，<b>低样本，仅供参考</b>，不据此判断口碑走向。差评率分母只含正面+负面，3 星中性不计入。</p>' +
+      ' 条的早期年份标浅色，<b>样本量过低，仅供参考</b>，不据此判断口碑走向。差评率分母只含正面+负面，3 星中性不计入。</p>' +
     '<div class="report-card wide"><div class="card-head"><h3>逐年评分量与差评率</h3>' +
-      '<span class="src-flag">year_metrics · [W2实测]</span></div>' +
+      '<span class="src-flag">year_metrics · 主数据实测</span></div>' +
       '<div id="yearChart" class="report-chart tall"></div></div>' +
     '<div class="report-card wide" style="margin-top:14px"><div class="card-head">' +
       '<h3>品类 × 年份差评率热力矩阵</h3>' +
-      '<span class="src-flag">year_metrics · 161 组合 · [W2实测]</span></div>' +
+      '<span class="src-flag">year_metrics · 161 组合 · 主数据实测</span></div>' +
       '<p class="finding">一格 = 某品类在某年的差评率。早期年份各品类样本普遍不足，' +
-      '低样本格（评分量 &lt; ' + limit.toLocaleString() + '）标浅色、仅作结构参考，' +
+      '样本量过低的格子（评分量 &lt; ' + limit.toLocaleString() + '）标浅色、仅作结构参考，' +
       '<b>不据此判断某品类口碑随时间改善或恶化</b>。</p>' +
       '<div id="yearHeatCY" class="report-chart heat"></div></div>';
   kChart('yearChart', {
@@ -834,7 +860,7 @@ function initYearTrend() {
       formatter: ps => {
         const r = Y[ps[0].dataIndex];
         return r.year + ' 年<br/>评分 ' + Number(r.total).toLocaleString() + ' 条' +
-          (r.low_sample ? '（低样本，仅供参考）' : '') +
+          (r.low_sample ? '（样本量过低，仅供参考）' : '') +
           '<br/>差评率 ' + (r.bad_rate == null ? '—' : kRate(r.bad_rate));
       }
     }),
@@ -884,7 +910,7 @@ function initYearTrend() {
         const v = p.value;
         return v[0] + ' → ' + cyCats[v[1]] + '<br/>差评率 ' + kRate(v[2]) +
           '<br/>评分 ' + Number(v[3]).toLocaleString() + ' 条' +
-          (v[4] ? '（低样本，仅供参考）' : '');
+          (v[4] ? '（样本量过低，仅供参考）' : '');
       }
     }),
     grid: { left: 108, right: 24, top: 10, bottom: 58 },
@@ -920,7 +946,7 @@ function gradeOf(n) {
   if (n >= 10000) return { cls: 'strong', label: '样本充足 · 强' };
   if (n >= 1000) return { cls: 'mid', label: '样本中等 · 中' };
   if (n >= 5) return { cls: 'weak', label: '样本偏少 · 弱' };
-  return { cls: 'weak', label: '低样本 · 仅供参考' };
+  return { cls: 'weak', label: '样本量过低 · 仅供参考' };
 }
 function gradeTag(n) {
   const g = gradeOf(n);
@@ -1025,10 +1051,10 @@ function initConclusions() {
         last.year + ' 年 ' + kRate(last.bad_rate) + '</b>，' + arrow + delta.toFixed(2) +
         ' 个百分点；同期年评分量增至 ' + num(last.total) + ' 条。',
       basis: '来源 year_metrics；仅取评分量 ≥ ' + (D.year_low_sample_limit || 5000).toLocaleString() +
-        ' 的充足年份，早期低样本年份不参与趋势判断。',
+        ' 的充足年份，早期样本量过低年份不参与趋势判断。',
       advice: delta >= 0
-        ? '对外表述时如实说明差评率并未随评分量放大而改善；不要拿 2000–2005 的低样本年份推趋势。'
-        : '对外表述口碑改善时可引用这一区间；不要拿 2000–2005 的低样本年份下结论。',
+        ? '该区间差评率未随有效样本量增加而下降；2000–2005 年样本量过低，不用于趋势判断。'
+        : '该区间差评率有所下降；2000–2005 年样本量过低，不用于趋势判断。',
       refs: [diffText('全站均值', site, last.bad_rate)],
       links: ['<button class="cc-link-inline" onclick="jumpTo(\'yearChart\')">看逐年趋势图 →</button>'],
     }));
@@ -1043,8 +1069,8 @@ function initConclusions() {
     claim: '<b>' + esc(lw.cat) + ' ' + kRate(lw.bad_rate) + '</b>（' + num(lw.total) +
       ' 条）最高；<b>' + esc(lb.cat) + ' ' + kRate(lb.bad_rate) + '</b> 最低。入榜门槛每类 ≥ ' +
       D.l3_threshold.toLocaleString() + ' 条，共 ' + D.l3_count + ' 个三级类目纳入。',
-    basis: '来源 category_l3_metrics；两极各取门槛内首尾，样本量随条目给出，避免小样本极值。',
-    advice: '细分到三级类目再定整改对象；一级类目均值会掩盖类目内差异。',
+    basis: '来源 category_l3_metrics；展示达到门槛的最高与最低值，各条目同时显示样本量，样本量过低的类目不纳入。',
+    advice: '三级类目用于定位具体核查对象；一级类目均值可能掩盖类目内差异。',
     refs: [diffText('全站均值', site, lw.bad_rate)],
     links: ['<button class="cc-link-inline" onclick="jumpTo(\'insL3\')">看细分两极图 →</button>',
             eviLinks((D.evidence || {}).finance, 'finance', '查看投资理财原文')],
@@ -1075,7 +1101,7 @@ function initConclusions() {
     tagCls: 'mid',
     claim: '每条结论都可顺着「总盘 → 区分度 → 结构 → 证据」回看：数字来自指标表，观点挂评论编号，两者共用同一批数据。',
     basis: '论证链四步与下方六条结论一一对应；点击任一步或结论里的跳转链接即可定位。',
-    advice: '答辩讲解按论证链顺序；被追问某个数字时，用结论里的跳转回到原图与原文。',
+    advice: '阅读时可按总览、方面差异、类目结构与评论证据的顺序核对；需要检查某个数字时，通过结论中的链接回到对应图表与原文。',
     links: ['<button class="cc-link-inline" onclick="jumpTo(\'chainHost\')">回到论证链 →</button>',
             '<button class="cc-link-inline" onclick="jumpTo(\'glossaryHost\')">看口径与证据 →</button>'],
   }));
@@ -1090,24 +1116,24 @@ function initConclusions() {
 
   host.innerHTML =
     '<div class="section-head"><h2>结论与决策</h2>' +
-      '<span class="section-meta">三段式（结论/依据/建议）· 强弱分级 · 全站与同品类对照 · 点击可回溯</span></div>' +
+      '<span class="section-meta">结论 / 依据 / 建议 · 样本状态 · 全站与同品类对照 · 点击可回查</span></div>' +
     '<p class="section-note">下列结论全部来自已展示的指标表，每条按「结论 / 依据 / 建议」三段呈现；' +
-      '强弱只按样本量分级，不改变差评率口径；对照的百分点差由指标表现算，前端仅做差与符号。</p>' +
+      '样本状态只按样本量划分，不改变差评率口径；对照的百分点差由接口返回的指标值计算，前端仅做差值与符号处理。</p>' +
     '<div class="concl-list">' + cards.join('') + '</div>' +
 
     '<div class="report-card wide" style="margin-bottom:14px"><div class="card-head">' +
       '<h3><span class="no">Q1</span>改进优先级四象限（差评率 × 提及量）</h3>' +
       '<span class="src-flag">aspect_l1_metrics · 120 组合 · [数据源实测]</span></div>' +
       '<p class="finding">横轴为该品类该方面的提及量（对数刻度），纵轴为差评率；' +
-      '虚线为全站均值差评率与提及量中位数。右上象限＝<b>高差评 × 高提及，应优先整改</b>。</p>' +
+      '虚线为全站均值差评率与提及量中位数。右上象限＝<b>差评率与提及量均较高，建议优先核查</b>。</p>' +
       '<div id="quadChart" class="report-chart tall quad-wrap"></div>' +
-      '<p class="quad-hint">读法：<b>右上</b>影响面大且差评高→先改；<b>左上</b>差评高但提及少→个案跟踪；' +
-      '<b>右下</b>提及多但差评低→保持；<b>左下</b>双低→暂不投入。低置信组合已排除。</p></div>' +
+      '<p class="quad-hint">读法：<b>右上</b>提及量与差评率均高，优先核查；<b>左上</b>差评率高但提及量少，抽样核查；' +
+      '<b>右下</b>提及量多但差评率低，持续观察；<b>左下</b>两项均低，暂不列为优先核查。低置信组合已排除。</p></div>' +
 
     '<div class="report-card wide"><div class="card-head">' +
       '<h3><span class="no">Q2</span>品类 × 方面交叉 Top5（高差评优先）</h3>' +
       '<span class="src-flag">aspect_l1_metrics · 120 组合</span></div>' +
-      '<p class="top5-note">按差评率降序，仅取 confident = true 的可比较组合；样本充足标记随行给出，避免小样本进榜。</p>' +
+      '<p class="top5-note">按差评率降序，仅展示 confident = true 的可比较组合；每行同时显示样本状态，样本量过低的组合不参与排名。</p>' +
       '<div class="table-wrap"><table class="data-table"><thead><tr>' +
       '<th class="num">序</th><th>品类</th><th>方面</th><th class="num">差评率</th>' +
       '<th class="num">提及次数</th><th>样本强弱</th></tr></thead><tbody>' +
@@ -1153,7 +1179,7 @@ function initConclusions() {
 }
 
 /* ---------- 方法与证据 · 指标口径说明 ----------
-   自定义量在这里给定义，答辩时可展开，不占主视觉。 */
+   自定义量在这里给定义，需要时可展开，不占主视觉。 */
 function initGlossary() {
   const host = document.getElementById('glossaryHost');
   if (!host) return;
@@ -1167,8 +1193,22 @@ function initGlossary() {
   host.innerHTML =
     '<div class="section-head"><h2>方法与证据</h2>' +
       '<span class="section-meta">每个数字来自指标表 · 每条结论可回查</span></div>' +
+    '<div class="report-card wide"><div class="card-head"><h3>结论是怎么划分出来的</h3>' +
+      '<span class="src-flag">固定口径 · 全页一致</span></div>' +
+      '<ul class="ds-list">' +
+        '<li><b>态度：正面 / 负面 / 中性</b>——按星级派生，4–5 星算正面、1–2 星算负面、3 星中性单列；' +
+          '好评率 = 正面 ÷（正面 + 负面），中性不进分母。不训练分类器，同一批数据跑两次结果相同。</li>' +
+        '<li><b>方面：固定 8 类</b>——价格性价比、质量做工、物流配送、服务售后、外观包装、使用体验、尺寸规格、功能性能。' +
+          '用关键词词典从评论文本里识别，一条评论可命中多个方面、各记一次；' +
+          '方面差评率的分母是「提到该方面的评论」，不是该类目全部评论。</li>' +
+        '<li><b>层级：一级 → 二级 → 三级类目</b>——按数据集自带的类目链拆分；三级类目存在重名，按三级查必须带上级。' +
+          '商品按数据集原始条目，不合并同款。</li>' +
+        '<li><b>什么才进统计</b>——同一商品下文字完全相同的评论只留一条（删一条记一条原因）；' +
+          '只有星级、没有文字的评论保留，但不进文字检索；方面提及不足 5 次不参与排名；' +
+          '商品口碑榜要求有文字评论 ≥ 30 条，差评榜要求评分 ≥ 50 条，降低样本量过低造成的排名失真。</li>' +
+      '</ul></div>' +
     '<div class="report-card wide"><div class="card-head"><h3>证据链示例</h3>' +
-      '<span class="src-flag">review_index.db · [W3实测]</span></div>' +
+      '<span class="src-flag">review_index.db · 问答实测</span></div>' +
       '<p class="finding">下列编号来自真实评论库，点击即在抽屉展开原文；编号格式为「数据集:分片:行号」，可逐条定位。</p>' +
       '<div class="evi-row"><span class="lbl">服务售后</span>' +
         (evi.service || []).slice(0, 3).map(e =>
@@ -1182,11 +1222,11 @@ function initGlossary() {
     '<details class="gloss-box"><summary>指标口径说明（自定义量定义，点击展开）</summary>' +
       '<div class="gloss-grid">' +
         card('差评率', '1 星 + 2 星评分数 ÷（正面 + 负面评分数），3 星中性不进分母。不用均分，因为 5 星高度集中、均分区分度低。') +
-        card('方面差评率', '该方面负面提及数 ÷ 该方面总提及数（正面 + 负面）。分母是「提及该方面的评论」，不是该品类全部评论——最高那一项指在提及它的评论中负面占比，不是「全部评论里都在骂」。') +
-        card('置信度标记', '提及数 < 5 的方面不参与排名，标为低置信。阈值 5 是经验值：样本太小时比率波动大，少量评论就可能把差评率推到 0% 或 100%。') +
-        card('Wilson 下界', '商品可信榜的排序分，不是原始好评率。评论数少的商品好评率可能虚高，Wilson 下界对样本量做惩罚：样本越少、下界越低，避免「1 条好评就 100%」登顶。') +
-        card('低样本年份', '年份评分量 < ' + limit + ' 条标浅色、仅供参考。2000 年仅 18 条，不据此判断口碑随时间改善。') +
-        card('三级类目离散度', '同一级类目下，各三级类目差评率的最大值与最小值之差（极差）。评论量 ≥ 5000 的三级类目才纳入，避免小样本拉大极差。') +
+        card('方面差评率', '该方面负面提及数 ÷（该方面正面提及数 + 负面提及数）。分母是提及该方面的评论，不是该品类全部评论；该指标表示相关评论中的负面占比。') +
+        card('置信度标记', '提及数 < 5 的方面不参与排名，标为低置信。阈值 5 是经验值：样本量过小时比率波动较大，可能出现 0% 或 100% 的极端结果。') +
+        card('Wilson 下界', '商品口碑榜的排序指标，不是原始好评率。Wilson 下界同时考虑好评率与样本量；样本量越小，下界通常越低，用于降低低样本商品因 100% 好评而进入前列的影响。') +
+        card('样本量过低年份', '年份评分量 < ' + limit + ' 条标浅色、仅供参考。2000 年仅 18 条，不据此判断口碑随时间改善。') +
+        card('三级类目离散度', '同一级类目下，各三级类目差评率的最大值与最小值之差（极差）。仅纳入评论量 ≥ 5000 的三级类目，降低样本量过低对极差的影响。') +
       '</div>' +
     '</details>';
 }
@@ -1228,6 +1268,16 @@ function switchTab(name) {
   } else if (typeof catChart !== 'undefined' && catChart) {
     catChart.resize();
   }
+}
+
+/* 看板「这批数据是什么」入口：切到洞察报告并滚到数据概览卡。
+   数据未加载时先切页，等 __dashReady 补渲染后仍停在该区块。 */
+function openDataNote() {
+  if (activeTab !== 'insight') switchTab('insight');
+  const to = () => { const el = document.getElementById('overviewHost'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  if (window.INSIGHT_DATA && window.PROFILE_DATA && insightsReady) { to(); return; }
+  setTimeout(to, 400);
+  setTimeout(to, 1200);
 }
 (function () {
   window.addEventListener('aux-ready', function () {

@@ -11,7 +11,7 @@
   "arms": [
     {
       "id": "A",
-      "name": "query=方面名 + aspect 过滤（现网用法）",
+      "name": "query=方面名 + aspect 过滤（当前工具用法）",
       "filters": {
         "aspect": true,
         "label": true,
@@ -54,7 +54,7 @@
       "label_purity": 1.0,
       "avg_latency_ms": 13.7,
       "empty_combos": 0,
-      "name": "query=方面名 + aspect 过滤（现网用法）"
+      "name": "query=方面名 + aspect 过滤（当前工具用法）"
     },
     "B": {
       "returned": 300,

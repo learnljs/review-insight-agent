@@ -8,14 +8,14 @@
     "rule": {
       "citation_rate": 1.0,
       "digit_consistency_rate": 1.0,
-      "avg_planner_latency_ms": 6.9
+      "avg_planner_latency_ms": 2.9
     },
     "llm": {
       "citation_rate": 1.0,
       "digit_consistency_rate": 1.0,
-      "avg_planner_latency_ms": 3.5
+      "avg_planner_latency_ms": 2.2
     },
-    "elapsed_sec": 7.0
+    "elapsed_sec": 13.0
   },
   "records": [
     {
@@ -24,7 +24,7 @@
         "planner": "rule",
         "llm_model": null,
         "fallback_reason": null,
-        "planner_latency_ms": 48,
+        "planner_latency_ms": 9,
         "tools": [
           "query_metrics",
           "search_reviews"
@@ -45,13 +45,13 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 1.042
+        "elapsed": 1.276
       },
       "llm": {
         "planner": "llm",
         "llm_model": "",
         "fallback_reason": "未配置 LLM_API_KEY",
-        "planner_latency_ms": 10,
+        "planner_latency_ms": 4,
         "tools": [
           "query_metrics",
           "search_reviews"
@@ -72,7 +72,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.428
+        "elapsed": 0.594
       },
       "same_tools": true,
       "fell_back": true
@@ -83,7 +83,7 @@
         "planner": "rule",
         "llm_model": null,
         "fallback_reason": null,
-        "planner_latency_ms": 12,
+        "planner_latency_ms": 7,
         "tools": [
           "query_metrics",
           "search_reviews"
@@ -105,13 +105,13 @@
         "evidence_ids": 5,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.072
+        "elapsed": 0.07
       },
       "llm": {
         "planner": "llm",
         "llm_model": "",
         "fallback_reason": "未配置 LLM_API_KEY",
-        "planner_latency_ms": 11,
+        "planner_latency_ms": 6,
         "tools": [
           "query_metrics",
           "search_reviews"
@@ -133,7 +133,7 @@
         "evidence_ids": 5,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.086
+        "elapsed": 0.073
       },
       "same_tools": true,
       "fell_back": true
@@ -164,7 +164,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.598
+        "elapsed": 0.833
       },
       "llm": {
         "planner": "llm",
@@ -190,7 +190,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.519
+        "elapsed": 0.726
       },
       "same_tools": true,
       "fell_back": true
@@ -216,7 +216,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.43
+        "elapsed": 0.578
       },
       "llm": {
         "planner": "llm",
@@ -237,7 +237,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.416
+        "elapsed": 0.78
       },
       "same_tools": true,
       "fell_back": true
@@ -262,7 +262,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.056
+        "elapsed": 0.163
       },
       "llm": {
         "planner": "llm",
@@ -282,7 +282,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.052
+        "elapsed": 0.134
       },
       "same_tools": true,
       "fell_back": true
@@ -308,7 +308,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.52
+        "elapsed": 1.422
       },
       "llm": {
         "planner": "llm",
@@ -329,7 +329,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.523
+        "elapsed": 1.552
       },
       "same_tools": true,
       "fell_back": true
@@ -354,7 +354,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.063
+        "elapsed": 0.167
       },
       "llm": {
         "planner": "llm",
@@ -374,7 +374,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.06
+        "elapsed": 0.093
       },
       "same_tools": true,
       "fell_back": true
@@ -399,7 +399,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.064
+        "elapsed": 0.171
       },
       "llm": {
         "planner": "llm",
@@ -419,7 +419,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.057
+        "elapsed": 0.133
       },
       "same_tools": true,
       "fell_back": true
@@ -444,7 +444,7 @@
         "evidence_ids": 1,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.013
+        "elapsed": 0.015
       },
       "llm": {
         "planner": "llm",
@@ -488,7 +488,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.063
+        "elapsed": 0.122
       },
       "llm": {
         "planner": "llm",
@@ -507,7 +507,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.078
+        "elapsed": 0.145
       },
       "same_tools": true,
       "fell_back": true
@@ -518,7 +518,7 @@
         "planner": "rule",
         "llm_model": null,
         "fallback_reason": null,
-        "planner_latency_ms": 12,
+        "planner_latency_ms": 9,
         "tools": [
           "query_metrics",
           "search_reviews"
@@ -540,13 +540,13 @@
         "evidence_ids": 5,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.074
+        "elapsed": 0.116
       },
       "llm": {
         "planner": "llm",
         "llm_model": "",
         "fallback_reason": "未配置 LLM_API_KEY",
-        "planner_latency_ms": 11,
+        "planner_latency_ms": 7,
         "tools": [
           "query_metrics",
           "search_reviews"
@@ -568,7 +568,7 @@
         "evidence_ids": 5,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.072
+        "elapsed": 0.139
       },
       "same_tools": true,
       "fell_back": true
@@ -579,7 +579,7 @@
         "planner": "rule",
         "llm_model": null,
         "fallback_reason": null,
-        "planner_latency_ms": 11,
+        "planner_latency_ms": 10,
         "tools": [
           "query_metrics",
           "search_reviews"
@@ -600,7 +600,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.857
+        "elapsed": 1.844
       },
       "llm": {
         "planner": "llm",
@@ -627,7 +627,7 @@
         "evidence_ids": 10,
         "rejected": false,
         "digit_consistent": true,
-        "elapsed": 0.862
+        "elapsed": 1.852
       },
       "same_tools": true,
       "fell_back": true

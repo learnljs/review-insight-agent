@@ -184,7 +184,7 @@ function ciText(lower, upper) {
   if (lower == null || upper == null) return '—';
   return pct(1 - upper) + '–' + pct(1 - lower);
 }
-/* 导出品类图为 PNG，供答辩留证；不依赖外部库 */
+/* 导出品类图为 PNG，供汇报留证；不依赖外部库 */
 function exportChartPNG() {
   if (!catChart) return;
   const url = catChart.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#fff' });
@@ -970,10 +970,25 @@ function renderAnswer(d) {
   }
 
   const readHtml = cfg.read ? '<div class="ans-read">' + esc(cfg.read) + '</div>' : '';
+  // T23：模型写的解读段（数字与编号已过后端校验，不合格时后端回落模板、这里为空）
+  const narrative = (d.narrative || '').trim();
+  let narrativeHtml = '';
+  if (narrative) {
+    const fromCache = d.answerer_cache === 'hit';
+    narrativeHtml = '<section class="ans-section"><div class="ans-title">' +
+      '<span><b>解读</b></span><span>模型基于指标与原文组织' +
+      (fromCache ? ' · 本机缓存' : '') + '</span></div>' +
+      '<div class="ans-text">' +
+      narrative.split(/\n+/).map(s => s.trim()).filter(Boolean)
+        .map(s => '<p>' + fmtText(s) + '</p>').join('') + '</div></section>';
+  }
+  // 用了模型却回落模板时把原因说出来，别让「模板腔」看起来像是模型写的
+  const answererNote = (d.answerer && d.answerer_fallback_reason && !narrative)
+    ? '<div class="ans-note">解读段由模板生成：' + esc(d.answerer_fallback_reason) + '</div>' : '';
   const main = cfg.answerOrder === 'evidence_first'
     ? evidenceHtml + metricHtml + textHtml
     : metricHtml + textHtml + evidenceHtml;
-  const h = degradeHtml + readHtml + main;
+  const h = degradeHtml + readHtml + answererNote + narrativeHtml + main;
   if (!h) return '<section class="ans-section"><div class="ans-text"><p>' + fmtText(text) + '</p></div></section>';
   return h;
 }
@@ -1062,6 +1077,150 @@ function scrollChatToBottom() {
   setTimeout(toBottom, 120);
 }
 
+/* ---------- 模型设置（T24：页面配置 + 本机缓存） ----------
+   两处「记忆」分工：
+   1) 服务端 outputs/large/query/model_config.json 是唯一事实来源（含 Key，只回掩码），
+      同一台机器重开服务、重开页面，配置都还在；
+   2) localStorage 只缓存「开关 / 地址 / 模型名」，用于打开页面瞬间回填，
+      Key 永不进浏览器存储 —— 页面被拷到别的机器时，Key 不会跟着走。 */
+const MODEL_CACHE_KEY = 'ri_model_form';
+
+function modelField(id) { const el = $(id); return el ? el.value : ''; }
+function modelForm() {
+  return {
+    enabled: !!($('modelEnabled') && $('modelEnabled').checked),
+    base_url: modelField('modelBase').trim(),
+    model: modelField('modelName').trim(),
+    api_key: modelField('modelKey').trim(),
+  };
+}
+function setModelNote(text, kind) {
+  const el = $('modelNote');
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'model-note' + (kind ? ' ' + kind : '');
+}
+/* 顶栏状态点与按钮文案：让用户一眼看出「现在是模型在写还是模板在写」 */
+function renderModelState(d) {
+  const on = !!(d && d.active);
+  const dot = $('modelDot'), label = $('modelState'), btn = $('modelBtn');
+  if (dot) dot.className = 'model-dot ' + (on ? 'on' : 'off');
+  if (label) label.textContent = on ? '模型 ' + (d.model || '已启用') : '模板作答';
+  if (btn) btn.title = (d && d.state) || '配置模型作答（保存在本机）';
+}
+function modelNoteText(d) {
+  const key = d.has_key ? 'Key ' + d.key_masked : '未保存 Key';
+  const cache = d.cache ? '缓存 ' + d.cache.size + '/' + d.cache.max : '';
+  return [d.state, key, cache].filter(Boolean).join(' ｜ ');
+}
+async function loadModelConfig() {
+  // 先用本机缓存回填：接口慢或没起服务时，表格里填过的值也不会被清空
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(MODEL_CACHE_KEY) || 'null'); } catch (e) { cached = null; }
+  if (cached) {
+    if ($('modelBase')) $('modelBase').value = cached.base_url || '';
+    if ($('modelName')) $('modelName').value = cached.model || '';
+    if ($('modelEnabled')) $('modelEnabled').checked = !!cached.enabled;
+  }
+  try {
+    const d = await api('/api/model-config');
+    if (!cached) {
+      if ($('modelBase')) $('modelBase').value = d.base_url || '';
+      if ($('modelName')) $('modelName').value = d.model || '';
+      if ($('modelEnabled')) $('modelEnabled').checked = !!d.enabled;
+    }
+    renderModelState(d);
+    setModelNote(modelNoteText(d), d.active ? 'ok' : '');
+    if ($('modelPath') && d.file) $('modelPath').textContent = d.file;
+    if (d.editable === false) {
+      // 环境变量优先或服务以模板模式启动时页面只读：避免「填了不生效」这种说不清的坑
+      ['modelEnabled', 'modelBase', 'modelName', 'modelKey'].forEach(id => {
+        const el = $(id); if (el) el.disabled = true;
+      });
+      const saveBtn = document.querySelector('.model-primary');
+      if (saveBtn) saveBtn.disabled = true;
+      if (d.locked) {
+        setModelNote(d.state || '服务以模板模式启动，页面配置不生效', 'bad');
+        return;
+      }
+      setModelNote('配置由环境变量指定，页面只读：' + (d.model || '') + ' ｜ ' +
+        (d.has_key ? 'Key ' + d.key_masked : '未配置 Key'), 'ok');
+    }
+  } catch (e) {
+    renderModelState(null);
+    setModelNote('读取本机配置失败：' + e.message + '（可直接填写后保存）', 'bad');
+  }
+}
+async function saveModel() {
+  const form = modelForm();
+  if (form.enabled && !form.base_url) form.base_url = 'https://api.openai.com/v1';
+  if (form.enabled && !form.model) {
+    setModelNote('请先填模型名，例如 gpt-4o-mini', 'bad');
+    return;
+  }
+  setModelNote('正在保存…');
+  try {
+    const d = await api('/api/model-config', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(form)
+    });
+    try {
+      localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify({
+        base_url: d.base_url, model: d.model, enabled: d.enabled
+      }));
+    } catch (e) { /* 隐私模式忽略 */ }
+    if ($('modelKey')) $('modelKey').value = '';   // 保存后不再回显明文
+    renderModelState(d);
+    setModelNote((d.updated_at ? '已保存（' + d.updated_at + '）｜ ' : '') + modelNoteText(d),
+      d.active ? 'ok' : 'bad');
+  } catch (e) {
+    setModelNote('保存失败：' + e.message, 'bad');
+  }
+}
+async function testModel() {
+  const form = modelForm();
+  if (!form.model) { setModelNote('先填模型名再测试', 'bad'); return; }
+  if (!form.base_url) form.base_url = 'https://api.openai.com/v1';
+  setModelNote('正在测试连接…');
+  try {
+    const r = await api('/api/model-config/test', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(form)
+    });
+    setModelNote('连接正常（' + r.latency_ms + ' ms）' +
+      (r.reply ? '：' + r.reply : '') + ' ｜ 别忘了点「保存」', 'ok');
+  } catch (e) {
+    setModelNote('连接失败：' + e.message, 'bad');
+  }
+}
+async function clearAnswerCache() {
+  try {
+    const r = await api('/api/model-config/cache', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+    });
+    setModelNote('已清空 ' + r.cleared + ' 条作答缓存', 'ok');
+  } catch (e) {
+    setModelNote('清缓存失败：' + e.message, 'bad');
+  }
+}
+let modelLastFocus = null;
+function openModelPanel() {
+  const g = $('modelGate');
+  if (!g) return;
+  modelLastFocus = document.activeElement;
+  g.style.display = 'flex';
+  const card = g.querySelector('.model-card');
+  if (card) card.focus({ preventScroll: true });
+}
+function closeModelPanel() {
+  const g = $('modelGate');
+  if (!g) return;
+  g.style.display = 'none';
+  const target = modelLastFocus && modelLastFocus !== document.body ? modelLastFocus : $('modelBtn');
+  if (target && target.focus) target.focus({ preventScroll: true });
+  modelLastFocus = null;
+}
+
 /* ---------- 提问 ---------- */
 function renderQuick() {
   // 示例问题随身份切换；选中品类时把该品类的问题排到首位，上下文仍生效
@@ -1137,6 +1296,13 @@ window.addEventListener('load', () => {
   resetChat();
   renderQuick();
   updateContext();
+  loadModelConfig();            // 模型配置：本机缓存先回填，再以接口值为准
+  const modelGate = $('modelGate');
+  if (modelGate) {
+    modelGate.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); closeModelPanel(); }
+    });
+  }
 
   // 看板首屏不等洞察接口，避免画像 / 洞察稍慢时整页空白
   loadAll();

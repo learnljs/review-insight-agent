@@ -1,17 +1,13 @@
-"""大样本清洗（W2）：六工位的口径不变，补三个新工位处理新维度。
+"""主数据清洗与维度派生。
 
-沿用 W1 的规矩：前几站只记账不删行，真删行的地方必须写清原因。
-大样本比小样本多三件事：
+处理规则：
+1. 评分必须为 1–5 星；非法或无法解析的评分记录剔除并记录原因。
+2. 4–5 星派生为正面，1–2 星派生为负面，3 星为中性；中性不进入好评率分母。
+3. 时间戳转换为年份；无效时间戳保留记录并标记异常。
+4. 空评论保留评分并标记 has_comment=False，不参与文本去重。
+5. 有文字评论按商品与规范化文本去重，每条删除记录均保留原因。
 
-1. 星级派生情感：4–5 星 = 正面，1–2 星 = 负面，3 星 = 中性。
-   3 星单独记，不参与好评率分母——「没表态」不该被算成「不满意」。
-   这样大样本的好评率算法与小样本完全一致：正面 /（正面 + 负面）。
-2. 年份派生：时间戳换成年份；非正数时间戳标为异常，但不丢行。
-3. 去重口径修正：只对「有文字」的评论按（商品，文本）去重。
-   空评论有 312 万条，是独立的评分事务，不能因为文本都空就被压成一行。
-   小样本几乎没有空评论，当时没暴露这个问题；这里按口径 A 补正。
-
-输出统一 schema（后面所有指标表都从它出）：
+输出统一 schema，供后续指标表与评论证据使用：
     source_id, product_id, product_name, cat_id_l1..l3, cat_l1..l3,
     rating, label, year, text, has_comment, is_long, bad_timestamp
 """
@@ -28,9 +24,9 @@ def clean_large(df: DataFrame, cfg: dict, report: CleanReport) -> DataFrame:
     cur = df
     n0 = cur.count()
     n = n0
-    report.add("00_ingest", n0, n0, "采集落盘，四文件拼接后的宽表原样读入")
+    report.add("00_ingest", n0, n0, "读取四文件关联后的入库宽表")
 
-    # 01 验评分：rating 必须是 1–5，脏行真删并记原因
+    # 01 校验评分：仅保留可解析且位于 1–5 的记录
     rv = F.col("rating").cast("int")
     cur = cur.filter(
         F.col("rating").isNotNull()
@@ -41,7 +37,7 @@ def clean_large(df: DataFrame, cfg: dict, report: CleanReport) -> DataFrame:
     n_after = cur.count()
     report.add(
         "01_validate_rating", n, n_after,
-        "评分必须是 1–5 星；0 星 / 无法解析的脏行丢弃（实测 2 条）",
+        "非 1–5 星或无法解析的评分记录剔除",
     )
     n = n_after
 
@@ -50,19 +46,19 @@ def clean_large(df: DataFrame, cfg: dict, report: CleanReport) -> DataFrame:
         "_text_norm",
         F.regexp_replace(F.trim(F.col("comment").cast(StringType())), r"\s+", " "),
     )
-    report.add("02_normalize", n, n, "文本规整：去首尾空白、压缩连续空白（不丢行）")
+    report.add("02_normalize", n, n, "去除首尾空白并压缩连续空白，不删除记录")
 
     # 03 空值标记（口径 A：不丢）
     cur = cur.withColumn(
         "has_comment", F.when(F.length(F.col("_text_norm")) > 0, F.lit(True)).otherwise(F.lit(False))
     )
-    report.add("03_mark_empty", n, n, "口径 A：空评论标记 has_comment=False，不丢弃")
+    report.add("03_mark_empty", n, n, "空评论标记 has_comment=False，保留评分记录")
 
     # 04 超长标记（不丢）
     cur = cur.withColumn(
         "is_long", F.when(F.length(F.col("_text_norm")) > 10000, F.lit(True)).otherwise(F.lit(False))
     )
-    report.add("04_mark_long", n, n, "长度 >10000 字标记 is_long=True，不丢弃")
+    report.add("04_mark_long", n, n, "长度 >10000 字标记 is_long=True，保留记录")
 
     # 05 脱敏（不丢行）
     cur = cur.withColumn(
@@ -70,7 +66,7 @@ def clean_large(df: DataFrame, cfg: dict, report: CleanReport) -> DataFrame:
         F.when(F.col("has_comment"), mask_pii_columns(F.col("_text_norm")))
         .otherwise(F.lit(None).cast(StringType())),
     )
-    report.add("05_mask_pii", n, n, "邮箱/手机号/长数字串脱敏（不丢行）")
+    report.add("05_mask_pii", n, n, "邮箱、手机号与长数字串脱敏，不删除记录")
 
     # 06 维度派生：星级 -> label，时间戳 -> 年份
     label = (
@@ -90,7 +86,7 @@ def clean_large(df: DataFrame, cfg: dict, report: CleanReport) -> DataFrame:
     )
     report.add(
         "06_derive_dimensions", n, n,
-        "星级派生情感（4–5 正 / 1–2 负 / 3 中性）、时间戳派生年份（不丢行）",
+        "派生正面、负面、中性标签与年份，不删除记录",
     )
 
     # 07 去重：只对有文字的评论，按（商品，文本）保留最早一条
@@ -133,6 +129,6 @@ def clean_large(df: DataFrame, cfg: dict, report: CleanReport) -> DataFrame:
         F.col("is_long"),
         F.col("bad_timestamp"),
     )
-    report.add("08_project", n, n, "投影为统一 schema，供指标表与证据表共用")
+    report.add("08_project", n, n, "转换为统一 schema，供指标表与评论证据共用")
     report.rows_final = n
     return out

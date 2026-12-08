@@ -103,6 +103,16 @@ async def capture(base_url: str, out_dir: Path) -> list[str]:
         await page.screenshot(path=str(out_dir / "04-insight.png"))
         written.append("04-insight.png")
 
+        # 数据概览：「这批数据是什么」卡——读者看不到原始文件，这张卡交代来源与规模
+        await page.evaluate("""() => {
+            const el = document.getElementById('overviewHost');
+            const top = el.getBoundingClientRect().top + window.scrollY - 76;
+            window.scrollTo(0, top);
+        }""")
+        await page.wait_for_timeout(600)
+        await page.screenshot(path=str(out_dir / "06-data-note.png"))
+        written.append("06-data-note.png")
+
         await browser.close()
 
     if errors:

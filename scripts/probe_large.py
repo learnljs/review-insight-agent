@@ -1,8 +1,8 @@
-"""W2 前置探查：核实 yf_amazon 四文件的字段、join 口径与类目链格式。
+"""核验主数据四份文件的字段、表间映射与类目链格式。
 
-只用标准库 csv 流式扫描，不占大内存，不依赖 Spark。
+使用标准库 csv 流式扫描，不依赖 Spark。
 运行：python scripts/probe_large.py
-输出：outputs/reports/large_probe.json + 控制台摘要
+输出：outputs/large/reports/large_probe.json 与控制台摘要
 """
 
 import csv
@@ -13,7 +13,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-DATA = REPO.parent / "data" / "yf_amazon"
+from config.config import get_dataset
+
+DATA = Path(get_dataset("large")["path"])
 OUT = REPO / "outputs" / "large" / "reports"
 csv.field_size_limit(10 ** 7)
 

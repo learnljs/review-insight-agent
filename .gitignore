@@ -4,10 +4,15 @@ outputs/large/metrics/
 outputs/large/query/*.db
 outputs/large/query/*.db-*
 outputs/large/query/insight_cache.json
+# 模型配置（含 API Key，绝不入库）与本机作答缓存
+outputs/large/query/model_config.json
+outputs/large/query/model_config.json.tmp
+outputs/large/query/answer_cache.json
+outputs/large/query/answer_cache.json.tmp
 outputs/large/logs/trace/
+outputs/large/logs/*.log
 *.parquet
 *.parquet.crc
-outputs/metrics/
 
 # 环境
 __pycache__/

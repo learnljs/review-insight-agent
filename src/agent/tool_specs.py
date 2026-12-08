@@ -1,14 +1,8 @@
-"""三只读工具的「说明书」——给模型看的清单，与执行函数分开。
+"""三个只读工具的定义，与执行函数分开维护。
 
-为什么单独一个文件：`run_agent` 要执行函数（TOOL_FUNCS），`llm_planner` 只需要清单。
-若 `llm_planner` 从 `run_agent` 导入清单，就会绕回 `tools -> agent` 形成循环导入。
-
-两份清单：
-- `TOOL_SPECS`：中文自然语言说明，给人和日志看（W3 起沿用，内容不变）。
-- `OPENAI_TOOLS`：OpenAI 兼容 `/chat/completions` 的 `tools` 参数，JSON Schema 形式，
-  枚举与上下限与工具层校验保持一致——模型给的值再离谱，最终仍由工具层拒绝。
-
-红线：清单里不含任何评论原文，规划阶段只把用户问题发出去。
+- `TOOL_SPECS` 提供中文说明，供规划与日志使用。
+- `OPENAI_TOOLS` 使用 OpenAI 兼容 JSON Schema，枚举和上下限与工具层校验一致。
+- 工具定义不包含评论原文；规划阶段只传递用户问题。
 """
 
 TOOL_SPECS = [
@@ -23,7 +17,7 @@ TOOL_SPECS = [
             "desc": "是否降序",
             "limit": "1-100",
             "extra_filters": "附加等值过滤",
-            "min_total": "可选，total 下限（1-1000000 的整数）。只用于商品差评榜，挡小样本刷榜",
+            "min_total": "可选，total 下限（1-1000000 的整数）。只用于商品差评榜，限制样本量过低的商品进入排名",
             "contains": "可选，{列名: 文字}，列里包含这段文字（如 {\"product_name\": \"吹风\"}）",
         },
     },
@@ -91,9 +85,8 @@ OPENAI_TOOLS = [
                         "additionalProperties": {"type": "string"},
                     },
                     "min_total": {"type": "integer", "minimum": 1, "maximum": 1000000,
-                                  "description": "可选：只要 total 不低于该值的行。只用于商品差评榜"
-                                                 "（negative_rate 排序）的样本门槛，避免「1 条评分、"
-                                                 "差评率 1.0」的小样本刷榜；口碑榜（rank_score）不要传"},
+                                  "description": "可选：仅保留 total 不低于该值的记录。"
+                                                 "只用于商品差评榜的样本量门槛；口碑榜（rank_score）不传"},
                     "contains": {
                         "type": "object",
                         "description": "可选：按「列里包含这段文字」过滤，如 {\"product_name\": \"吹风\"}",

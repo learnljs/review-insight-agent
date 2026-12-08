@@ -1,13 +1,11 @@
-"""W2 验收：身份证回查原文 + 指标表数字一致性 + 四维度抽查。
+"""主数据验收：评论编号回查、指标一致性核对与维度覆盖检查。
 
-必须在 scripts/run_pipeline_large.py 全量跑完之后执行。
+在主数据全量处理完成后执行。
 
-两条硬要求：
-1. 结论必须挂评论 ID —— 抽 20 个 source_id，凭两段式编号翻回原始 ratings.csv
-   那一行，比对商品编号、星级和原文开头，证明「翻得回去」。
-   注意：两段式编号里的分片号来自文件扫描分片，回查时必须使用与流水线
-   相同的 spark.sql.files.maxPartitionBytes，否则分片号对不上。
-2. 数字只从指标表出 —— 抽查指标表里的数字与证据表 / 清洗宽表逐一对得上。
+1. 抽取 20 个 source_id，按分片号和分片内行号定位原始 ratings.csv 记录，
+   核对商品编号、评分派生和原文开头。
+   回查必须使用与主流水线一致的 spark.sql.files.maxPartitionBytes。
+2. 抽查商品与方面指标，分别在清洗宽表和方面证据表中重算。
 
 运行：python scripts/verify_large.py
 输出：outputs/large/reports/large_verification.md
@@ -56,7 +54,7 @@ def main():
     )
     spark.sparkContext.setLogLevel("ERROR")
     results = {}
-    lines = ["# W2 验收报告 · yf_amazon 720 万", "",
+    lines = ["# 主数据验收报告 · yf_amazon", "",
              "> 全部数字读自全量跑完后的指标表与清洗宽表，未做抽样估算。", ""]
 
     try:
@@ -100,7 +98,7 @@ def main():
             "product_id_match": hit_product, "rating_match": hit_rating,
             "text_prefix_match": hit_text,
         }
-        lines += ["## 一、身份证回查原文（抽 20 条）", "",
+        lines += ["## 一、评论编号回查原文（抽 20 条）", "",
                   f"- 抽样 {len(samples)} 条，凭编号定位到原始行 {hit_id} 条",
                   f"- 商品编号一致 {hit_product} 条；星级与情感派生一致 {hit_rating} 条",
                   f"- 原文开头比对一致 {hit_text} 条（脱敏会改掉正文里的手机号/邮箱，故用开头比对）", ""]
@@ -127,8 +125,8 @@ def main():
                 aok += 1
         results["aspect_metrics_crosscheck"] = {"sampled": len(apick), "matched": aok}
         lines += ["## 二、指标表数字回查", "",
-                  f"- 商品总账抽查 {len(pick)} 个商品，行数与清洗宽表一致 {ok} 个",
-                  f"- 方面口碑表抽查 {len(apick)} 组，提及数与证据表一致 {aok} 组", ""]
+                  f"- 商品汇总抽查 {len(pick)} 个商品，行数与清洗宽表一致 {ok} 个",
+                  f"- 方面指标抽查 {len(apick)} 组，提及数与证据表一致 {aok} 组", ""]
 
         # ---- 3. 四维度 ----
         total = cleaned.count()
@@ -143,11 +141,11 @@ def main():
         lines.append("")
 
         checks = {
-            "身份证 20 条全部可定位": hit_id == len(samples),
+            "评论编号 20 条全部可定位": hit_id == len(samples),
             "回查商品编号全部一致": hit_product == len(samples),
             "回查星级派生全部一致": hit_rating == len(samples),
-            "商品总账抽查全对": ok == len(pick) and len(pick) > 0,
-            "方面口碑表抽查全对": aok == len(apick) and len(apick) > 0,
+            "商品汇总抽查一致": ok == len(pick) and len(pick) > 0,
+            "方面指标抽查一致": aok == len(apick) and len(apick) > 0,
             "四维度均非全空": all(v > 0 for v in dims.values()),
         }
         results["checks"] = checks

@@ -1,6 +1,6 @@
 """深层洞察数据快照：从指标表导出页面中尚未展示的六组结论。
 
-红线：数字只从 metrics.db 的指标表出，不在前端现算、不编造。
+约束：数字只从 metrics.db 的指标表出，不在前端现算、不编造。
 证据原文从 review_index.db 按 source_id 取回，可逐条回溯。
 
 运行：python scripts/build_insight_data.py
@@ -92,7 +92,7 @@ def build_payload() -> dict:
     out["category_pain"] = pain
 
     # 4b) 三级类目口碑离散度：一级类目内部各三级类目好评率的极差
-    # 评论量门槛 5000，避免小样本把极差拉大
+    # 评论量门槛 5000，降低样本量过低对极差的影响
     spread = c.execute(
         "SELECT cat_l1,MIN(positive_rate) lo,MAX(positive_rate) hi,COUNT(*) n "
         "FROM category_l3_metrics WHERE total>=5000 GROUP BY cat_l1 "

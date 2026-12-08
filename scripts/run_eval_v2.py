@@ -32,6 +32,8 @@ sys.path.insert(0, str(REPO))
 
 from src.agent.run_agent import run_agent
 from src.agent.llm_planner import build_planner   # T07：rule / llm，llm 无 key 自动回落
+from src.agent import model_config                # T24：作答器走「页面配置 / 环境变量」同一份
+from src.agent.answer_cache import DEFAULT_CACHE as ANSWER_CACHE
 from src.tools.query_metrics import query_metrics, QueryMetricsError
 from src.tools.search_reviews import search_reviews, SearchReviewsError
 from src.tools.get_evidence import get_evidence, GetEvidenceError
@@ -170,6 +172,10 @@ def evaluate_item(item, out, elapsed) -> dict:
         "guardrail_reason": trace["guardrail"].get("reason"),
         "planner": trace.get("planner"), "fallback_reason": trace.get("fallback_reason"),
         "planner_latency_ms": trace.get("planner_latency_ms"),
+        # T23：这段答案是模型写的还是模板兜底的，回落原因单列，便于和模板版对照
+        "answerer": trace.get("answerer"),
+        "answerer_latency_ms": trace.get("answerer_latency_ms"),
+        "answerer_fallback_reason": trace.get("answerer_fallback_reason"),
         "latency": round(elapsed, 3), "answer": answer,
         "checks": {"tool_match": tool_match, "table_match": table_match,
                    "param_match": param_match, "fact_match": fact_match,
@@ -194,11 +200,18 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="只跑前 N 题（调试用）")
     ap.add_argument("--fail-fast", action="store_true", help="任一项不通过即停")
     ap.add_argument("--questions", default=str(QUESTIONS))
+    ap.add_argument("--answerer", choices=["template", "llm", "auto"], default="template",
+                    help="template=模板作答（默认，与既有结果可比）；llm/auto=模型写解读，"
+                         "校验不过或调用失败回落模板，回落原因单独统计")
     ap.add_argument("--tag", default="",
                     help="产物后缀，如 holdout → eval_v2_holdout.json/md（不加则保持原文件名）")
     args = ap.parse_args()
 
     planner_obj = build_planner(args.planner)
+    answerer_obj = model_config.runtime_answerer(args.answerer)
+    if args.answerer != "template" and answerer_obj is None:
+        print(f"提示：作答器未启用（{model_config.public_view()['state']}），本次全部走模板版。",
+              flush=True)
 
     items = load_questions(Path(args.questions))
     if args.limit:
@@ -216,6 +229,8 @@ def main():
     base = "eval_v2" + (f"_{args.tag}" if args.tag else "")
     if args.planner == "llm":
         base += "_llm"
+    if answerer_obj is not None:
+        base += "_ansllm"
     out_json = EVAL_DIR / (base + ".json")
     out_md = EVAL_DIR / (base + ".md")
 
@@ -238,7 +253,9 @@ def main():
                   f"{'符合预期' if raised_ok else '不符合预期'}", flush=True)
         else:
             t0 = time.time()
-            out = run_agent(item["question"], planner=planner_obj, save_trace=False)
+            out = run_agent(item["question"], planner=planner_obj, save_trace=False,
+                            answerer=answerer_obj,
+                            answer_cache=ANSWER_CACHE if answerer_obj is not None else None)
             elapsed = time.time() - t0
             rec = evaluate_item(item, out, elapsed)
             bad = [k for k, v in rec["checks"].items() if v is False]
@@ -298,6 +315,12 @@ def main():
         "fallback_count": sum(1 for r in agent_recs if r.get("fallback_reason")),
         "fallback_reasons": sorted({r["fallback_reason"] for r in agent_recs
                                     if r.get("fallback_reason")}),
+        "answerer": args.answerer,
+        "answerer_actual": sorted({r.get("answerer") for r in agent_recs if r.get("answerer")}),
+        "answerer_fallback_count": sum(1 for r in agent_recs
+                                       if r.get("answerer_fallback_reason")),
+        "answerer_fallback_reasons": sorted({r["answerer_fallback_reason"] for r in agent_recs
+                                             if r.get("answerer_fallback_reason")}),
         "total_questions": len(items),
         "agent_questions": len(agent_recs),
         "probe_questions": len(probe_recs),
@@ -340,6 +363,11 @@ def main():
         (f"- 计划器实际执行：{', '.join(summary['planner_actual']) or '—'} ｜ "
          f"回落 {summary['fallback_count']}/{len(agent_recs)} 题"
          + (f"（原因：{'; '.join(summary['fallback_reasons'])}）" if summary['fallback_reasons'] else "")),
+        (f"- 作答器：`{summary['answerer']}`；实际执行："
+         f"{', '.join(summary['answerer_actual']) or '—'} ｜ "
+         f"模板兜底 {summary['answerer_fallback_count']}/{len(agent_recs)} 题"
+         + (f"（原因：{'; '.join(summary['answerer_fallback_reasons'][:5])}）"
+            if summary['answerer_fallback_reasons'] else "")),
         "- facts 口径：2026-12-05 `metrics.db` 实测值，字符串匹配即命中；无 LLM 裁判。",
         "",
         "## 汇总（分子/分母，不藏分母）",
@@ -355,7 +383,7 @@ def main():
         f"| 数字一致性 | {summary['digit_consistency_rate']} | 答案数字均来自指标返回 |",
         f"| 陷阱题 | {summary['trap_correct']} | 全部检查项全过才算 |",
         f"| 降级输出 degraded | {summary['degraded_count']}/{len(agent_recs)} | 有指标、无原文编号；"
-        f"单列不并进「通过」（T10）。id：{', '.join(summary['degraded_ids']) or '—'} |",
+        f"单列不并进「通过」。id：{', '.join(summary['degraded_ids']) or '—'} |",
         f"| 工具探针 | {summary['probe_correct']} | 非法参数必须抛错 |",
         "",
         f"延迟：平均 {summary['latency_mean_sec']}s / 中位 {summary['latency_median_sec']}s / "

@@ -1,21 +1,14 @@
-"""大样本入库（W2）：把 yf_amazon 四份文件接成一张带身份证的宽表。
+"""主数据入库：将 yf_amazon 四份文件关联为带稳定评论编号的宽表。
 
-与 W1 小样本的区别（业务口径）：
-- 小样本是一份 CSV 直接读；大样本是四份文件拼起来：评分是主表，
-  商品表补商品名和类目链，类目表把编号翻成中文名，对照表只做编号一致性校验。
-- 身份证改成「两段式」：分片号 + 分片内行号。720 万行不能像小样本那样
-  全表重排拿连续行号（会把所有数据倒来倒去），改用 Spark 自带的行号编码，
-  一次生成、落盘固化，之后凭编号能翻回原始文件那一行。
-- 动工前先过闸门一：三份表能不能对上、类目编号有没有重复、类目链拆开
-  是否都能翻出名字。任何一条不过就停，不带着错数据往下走。
+- 评分是主表，商品表提供商品名与类目链，类目表提供中文名称，对照表用于编号一致性校验。
+- 评论编号由分片号与分片内行号组成，避免为生成连续行号而执行全表重排。
+- 处理前核对文件行数、商品与类目映射及类目链；任一必要校验失败时停止处理。
 
-实测口径（scripts/probe_large.py 全量扫描）：
-- ratings 7,202,921 行；products / links 各 525,619 行；categories 1,175 行
-- 类目链长度只有 2 或 3（3 级 524,417 个，2 级 1,202 个），顺序是「大类→中类→小类」
-  例：832 图书音像 → 476 其它图书 → 923 进口图书
-- 评分含 3 星（781,988 条）与极个别脏值（rating=0 一条、无法解析一条），
-  由清洗层处理并记账，本层不删行
-- 空评论 3,121,753 条（43.34%），按口径 A 不丢，只标记
+主数据实测：
+- ratings 7,202,921 行；products / links 各 525,619 行；categories 1,175 行。
+- 类目链长度为 2 或 3，顺序为一级类目到三级类目。
+- 评分包含 3 星 781,988 条；非法评分由清洗层剔除并记录原因。
+- 空评论 3,121,753 条，保留评分并标记无文字。
 """
 
 import csv
@@ -71,14 +64,11 @@ def _read_csv(spark: SparkSession, path: Path):
 
 
 def prepare_dimension_tables(spark: SparkSession, src_dir: Path, out_dir: Path) -> dict:
-    """入库前先把商品表 / 类目表规范化成 parquet，消掉原始 CSV 的引号歧义。
+    """将商品表和类目表规范化为 parquet，处理原始 CSV 的嵌套引号。
 
-    实测问题：products.csv 约 100 个商品名带嵌套双引号（如 `""朱自清奖""`），
-    Spark 直读会把书名片段错读进 catIds，拆出「小猪摇摆夫人」这类假类目编号，
-    闸门一因此拦下流水线。Python 标准库的 csv 模块按 RFC 双写引号规则能正确解析
-    （scripts/probe_large.py 全量扫描得到 0 个未解析编号，已验证）。
-    这里用标准解析器读出后，交给 Spark 自己写成 parquet，后面只读 parquet，
-    不再碰原始引号；不引入 pyarrow/pandas，避免破坏 pyspark 3.5 锁定的 numpy 版本。
+    products.csv 约 100 个商品名带嵌套双引号，Spark 直接读取会将书名片段误写入 catIds。
+    Python 标准 csv 模块按 RFC 双写引号规则解析，再由 Spark 写成 parquet。
+    后续处理只读取规范化后的 parquet，不增加 pyarrow 或 pandas 依赖。
     """
     csv.field_size_limit(10 ** 7)
     specs = {
@@ -113,7 +103,7 @@ def prepare_dimension_tables(spark: SparkSession, src_dir: Path, out_dir: Path) 
 
 
 def _attach_source_id(ratings: DataFrame) -> DataFrame:
-    """两段式身份证：分片号 + 分片内行号，纯 JVM 内置函数，不触发全表重排。"""
+    """两段式评论编号：分片号 + 分片内行号，纯 JVM 内置函数，不触发全表重排。"""
     two33 = F.lit(_TWO_33).cast("long")
     mid = F.monotonically_increasing_id().alias("_mid")
     base = ratings.withColumn("_mid", mid)
@@ -135,7 +125,7 @@ def _attach_source_id(ratings: DataFrame) -> DataFrame:
 
 
 def _gate_one(ratings, products, categories, links, full: bool, ratings_n: int) -> dict:
-    """闸门一：动工前验三份表对不对得上。任何一条不过，调用方直接停。"""
+    """处理前校验表间映射与类目链；任一必要检查失败时由调用方停止处理。"""
     checks = {}
 
     checks["ratings_row_count_matches_official"] = (
@@ -179,7 +169,7 @@ def _gate_one(ratings, products, categories, links, full: bool, ratings_n: int) 
 
 def read_large(spark: SparkSession, cfg: dict, sample_frac: float = 1.0,
                interim_dir: Path = None):
-    """返回 (宽表 DataFrame, 入库报告)。宽表已落盘固化，身份证不再变化。"""
+    """返回 (宽表 DataFrame, 入库报告)。宽表已落盘固化，评论编号不再变化。"""
     d = Path(cfg["path"])
     paths = {name: d / name for name in cfg["files"]}
     full = sample_frac >= 1.0
@@ -201,7 +191,7 @@ def read_large(spark: SparkSession, cfg: dict, sample_frac: float = 1.0,
     if not full:
         ratings = ratings.sample(False, sample_frac, seed=42)
 
-    # 身份证在 join 之前生成：分区来自评分文件的扫描分片，可复现
+    # 评论编号在 join 之前生成：分区来自评分文件的扫描分片，可复现
     staged = _attach_source_id(ratings)
     rows_out = staged.count() if not full else rows_in
 
@@ -241,7 +231,7 @@ def read_large(spark: SparkSession, cfg: dict, sample_frac: float = 1.0,
         gate_all_pass=gate_all,
         chain_length_distribution=chain_dist,
         parse_notes={
-            "issue": "products.csv 约 100 行商品名含嵌套双引号，Spark 直读会把书名片段错读进 catIds",
+            "issue": "products.csv 约 100 行商品名含嵌套双引号，Spark 直接读取会将书名片段误写入 catIds",
             "fix": "入库前用 Python 标准 csv 模块解析并写成 parquet，Spark 只读 parquet",
             "normalized_rows": prepared["rows"],
             "normalized_reused_from_cache": prepared["reused"],
@@ -274,7 +264,7 @@ def read_large(spark: SparkSession, cfg: dict, sample_frac: float = 1.0,
 
 
 def write_interim_large(df: DataFrame, out_dir: Path, name: str = "yf_amazon"):
-    """落盘固化身份证。后续所有工位从这份读，不再重算行号。"""
+    """落盘固化评论编号。后续所有工位从这份读，不再重算行号。"""
     out = out_dir / f"{name}_staged"
     df.write.mode("overwrite").parquet(str(out))
     return out

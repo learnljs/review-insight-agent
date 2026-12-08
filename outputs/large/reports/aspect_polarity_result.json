@@ -1,5 +1,5 @@
 {
-  "source": "aspect_polarity_sample.csv（人工判读，脚本不代填）",
+  "source": "aspect_polarity_sample.csv（人工判读，脚本只汇总）",
   "sampled": 200,
   "distribution": {
     "正": 148,

@@ -204,7 +204,7 @@ def verify(spark):
 def write_report(meta, v, sample_frac):
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     lines = [
-        "# W3 文本出口 · 评论片段检索库",
+        "# 评论全文索引验证",
         "",
         "> 全部数字读自构建与验收脚本，未经过 LLM 改写。",
         "",

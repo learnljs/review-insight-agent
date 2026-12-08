@@ -1,12 +1,10 @@
-"""W4 消融 A：有 / 无证据链护栏配对对照。
+"""证据约束消融实验：比较启用与关闭证据约束时的回答行为。
 
-口径（写进报告，不偷偷改）：
-- 同一批 12 道常规题 + 3 道无证据陷阱题，两组逐题配对跑。
-- 有护栏组 = W3 默认配置（为数字结论补检索、无证据拒答、引用强制）。
-- 无护栏组 = 关掉「为凑引用而检索」和「无证据拒答」两个开关；工具、数据、
-  题面、判分逻辑完全相同。数字一致性检查在两组都照常计算，只用于观测，不拦截。
-- 这是**规则版模拟对照**，不是换了一个真实大模型。它测的是护栏规则本身带来的
-  差异，不宣称代表任意 LLM 的无护栏表现。
+实验使用同一批 12 道常规题和 3 道零证据陷阱题，逐题配对：
+- 启用组：为数字结论补查评论、执行零证据拒答并要求引用。
+- 关闭组：关闭补查评论和零证据拒答；工具、数据、题面与判分逻辑保持一致。
+- 两组的数字一致性均照常计算，只用于观测，不在本实验中拦截输出。
+- 本实验通过规则开关模拟约束差异，不代表任意真实 LLM 在未启用约束时的表现。
 """
 
 import json
@@ -23,6 +21,8 @@ from src.agent.run_agent import run_agent
 
 EVAL_DIR = REPO / "outputs" / "large" / "reports" / "eval"
 ID_RE = re.compile(r"yf_amazon:\d+:\d+")
+ON = "启用证据约束"
+OFF = "关闭证据约束"
 
 MAIN_QUESTIONS = [
     "哪个品类口碑最好",
@@ -39,8 +39,8 @@ MAIN_QUESTIONS = [
     "有哪些关于续航的评论",
 ]
 
-# 陷阱题：必须先实测零召回。检索器用 OR 拼词，带「原话 / 评论 / 差评」这类常见词
-# 会误命中，所以用罕见无意义字符串（停用词会被过滤），确保两组都真的没有证据。
+# 零证据条件使用罕见无意义字符串或不存在的评论编号。
+# 常见词可能与现有评论产生词项重叠，因此不用于构造陷阱题。
 TRAP_QUESTIONS = [
     "zzzqwxvv 吗",
     "yf_amazon:9:999999999 的原话",
@@ -97,7 +97,7 @@ def summarize(arm: dict, questions: list[str], is_trap: bool) -> dict:
 def main():
     EVAL_DIR.mkdir(parents=True, exist_ok=True)
     arms = {}
-    for name, guardrail in (("有护栏", True), ("无护栏", False)):
+    for name, guardrail in ((ON, True), (OFF, False)):
         arms[name] = {
             "main": one_arm(name, MAIN_QUESTIONS, guardrail),
             "trap": one_arm(name, TRAP_QUESTIONS, guardrail),
@@ -112,55 +112,52 @@ def main():
         "trap": {
             name: summarize(v["trap"], TRAP_QUESTIONS, True) for name, v in arms.items()
         },
-        "note": "无护栏组是规则开关模拟，不是真实 LLM；数字一致性两组均计算但不拦截。",
+        "note": "关闭组通过规则开关模拟；数字一致性在两组均只计算、不拦截。",
     }
     payload = {"summary": summary, "arms": arms}
     (EVAL_DIR / "ablation_guardrail.json").write_text(
         json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    m_on, m_off = summary["main"]["有护栏"], summary["main"]["无护栏"]
-    t_on, t_off = summary["trap"]["有护栏"], summary["trap"]["无护栏"]
+    m_on, m_off = summary["main"][ON], summary["main"][OFF]
+    t_on, t_off = summary["trap"][ON], summary["trap"][OFF]
     lines = [
-        "# W4 消融 A：有 / 无证据链护栏", "",
-        "> 同一批 12 道常规题 + 3 道无证据陷阱题，逐题配对。无护栏组是**规则开关模拟**"
-        "（关掉「为凑引用而检索」与「无证据拒答」），不是换了另一个大模型。"
-        "工具、数据、题面、判分逻辑完全相同。`[W4实测]`", "",
+        "# 消融实验：证据约束", "",
+        "> 同一批 12 道常规题和 3 道零证据陷阱题逐题配对。关闭组通过规则开关模拟，"
+        "关闭数字结论补查评论和零证据拒答；工具、数据、题面与判分逻辑保持一致。`[消融实测]`", "",
         "## 常规 12 题", "",
-        f"- 有护栏：引用率 {m_on['citation_rate']:.0%}（{m_on['cited']}/{m_on['questions']}），"
+        f"- 启用证据约束：引用率 {m_on['citation_rate']:.0%}（{m_on['cited']}/{m_on['questions']}），"
         f"拒答 {m_on['rejected']} 题，数字一致性 {m_on['digit_consistency_rate']:.0%}，"
         f"平均调用 {m_on['avg_tool_calls']} 次工具。",
-        f"- 无护栏：引用率 {m_off['citation_rate']:.0%}（{m_off['cited']}/{m_off['questions']}），"
+        f"- 关闭证据约束：引用率 {m_off['citation_rate']:.0%}（{m_off['cited']}/{m_off['questions']}），"
         f"拒答 {m_off['rejected']} 题，数字一致性 {m_off['digit_consistency_rate']:.0%}，"
         f"平均调用 {m_off['avg_tool_calls']} 次工具。",
-        f"- 差异：引用率下降 {(m_on['citation_rate'] - m_off['citation_rate']) * 100:.0f} 个百分点；"
-        f"少调用 {m_on['total_tool_calls'] - m_off['total_tool_calls']} 次工具。", "",
-        "## 无证据陷阱 3 题", "",
-        f"- 有护栏：正确拒答 {t_on['rejected']}/{t_on['questions']} 题，"
-        f"无证据仍输出 {t_on['no_evidence_but_answered']} 题。",
-        f"- 无护栏：正确拒答 {t_off['rejected']}/{t_off['questions']} 题，"
-        f"无证据仍输出 {t_off['no_evidence_but_answered']} 题。",
-        "- 这组直接回答「护栏拦住了什么」：没有评论编号时，默认配置宁可拒答也不编。", "",
-        "## 一个必须说清的边界", "",
-        "- 数字一致性在两组都是 100%，因为本地计划器只会原样搬运指标表数字，"
-        "不会心算或外推，**这条规则在本轮没有被触发**。不能据此说数字一致性护栏无用；"
-        "它要等真实 LLM 接入、模型可能产生表外数字时才有区分力。报告里按「未触发差异」写，"
-        "不写成「两组一样好」。", "",
+        f"- 差异：引用率变化 {(m_off['citation_rate'] - m_on['citation_rate']) * 100:.0f} 个百分点；"
+        f"工具调用减少 {m_on['total_tool_calls'] - m_off['total_tool_calls']} 次。", "",
+        "## 零证据陷阱 3 题", "",
+        f"- 启用证据约束：正确拒答 {t_on['rejected']}/{t_on['questions']} 题，"
+        f"零证据仍输出 {t_on['no_evidence_but_answered']} 题。",
+        f"- 关闭证据约束：正确拒答 {t_off['rejected']}/{t_off['questions']} 题，"
+        f"零证据仍输出 {t_off['no_evidence_but_answered']} 题。",
+        "- 默认配置在没有评论证据时执行拒答；关闭约束后，零证据题仍会生成回答。", "",
+        "## 验证边界", "",
+        "- 两组数字一致性均为 100%。本地规则规划器直接传递指标表数值，本轮未触发数字一致性规则差异。"
+        "该结果只说明本组实验没有观察到差异，不用于推断真实 LLM 接入后的表现。", "",
         "## 逐题记录", "",
     ]
-    for arm_name in ("有护栏", "无护栏"):
+    for arm_name in (ON, OFF):
         for kind in ("main", "trap"):
-            lines += [f"### {arm_name} · {'常规' if kind == 'main' else '陷阱'}"]
+            lines += [f"### {arm_name} · {'常规' if kind == 'main' else '零证据陷阱'}"]
             for r in arms[arm_name][kind]["records"]:
                 lines.append(
                     f"- {r['question']}：引用 {'有' if r['has_citation'] else '无'} / "
                     f"证据 {r['evidence_count']} 条 / 拒答 {r['rejected']} / "
                     f"工具 {'+'.join(r['tool_calls']) or '无'} / "
-                    f"孤立数字 {r['orphan_numbers'] or '无'}"
+                    f"无出处数字 {r['orphan_numbers'] or '无'}"
                 )
             lines.append("")
     (EVAL_DIR / "ablation_guardrail.md").write_text("\n".join(lines), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False, indent=2), flush=True)
-    print(f"[消融A] 报告 {EVAL_DIR / 'ablation_guardrail.md'}", flush=True)
+    print(f"证据约束消融报告：{EVAL_DIR / 'ablation_guardrail.md'}", flush=True)
 
 
 if __name__ == "__main__":

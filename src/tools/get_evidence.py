@@ -76,7 +76,7 @@ def get_evidence(review_ids: list[str]) -> dict:
                 "source_id": sid, "text": text, "rating": r[3], "label": r[4],
                 "product_id": r[5], "product_name": r[6],
                 "cat_l1": r[7], "cat_l2": r[8], "cat_l3": r[9], "year": r[10],
-                # is_long 与清洗规则一致：max_text_len=10000（config.CleanConfig）
+                # 与 clean_large 的超长文本标记一致：正文长度大于 10000 字。
                 "is_long": len(text) > 10000,
                 "has_comment": bool(text.strip()),
             })

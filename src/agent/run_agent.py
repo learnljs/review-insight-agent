@@ -8,7 +8,9 @@
   2. 每个结论句必须挂至少 1 个 [source_id]，挂不上就拒答。
   3. 参数校验失败在工具层直接返回错误，不塞给 LLM 让它换问法。
 - trace 六字段：question / tool_calls / params / evidence_ids / answer / elapsed；
-  T07 追加 planner / planner_latency_ms / fallback_reason / llm_model（向后兼容）。
+  T07 追加 planner / planner_latency_ms / fallback_reason / llm_model（向后兼容）；
+  T23 追加 answerer / answerer_model / answerer_latency_ms / answerer_fallback_reason，
+  用来回答「这次是模型写的还是模板兜底的、为什么」。
 
 数字一致性检查：回答里出现的数字，必须能在 query_metrics 的返回里找到出处；
 否则判「无证据数字」，护栏拦截，不输出。
@@ -26,9 +28,11 @@ from src.agent.planner import LocalPlanner
 from src.agent.tool_specs import TOOL_SPECS  # noqa: F401  （对外仍从这里可见）
 # T10：护栏判定与数字一致性抽到 guardrail.py（纯函数），本文件只负责备料与落 trace
 from src.agent.guardrail import (check_boundary_refusal, check_digit_consistency,
-                                 decide as decide_guardrail)
+                                 decide as decide_guardrail, build_answer, DEGRADE_PREFIX)
 # T16：指标行 → 人话的渲染器按「表」给身份与字段，本文件不再有 `cat_l1 or product_name or …`
 from src.agent.format_rows import format_metric_rows
+# T23：模型只写解读段，数字与编号仍出工具返回；校验不过回落模板（见 llm_answer 文件头）
+from src.agent.llm_answer import validate_narrative, AnswerFallback
 
 TRACE_DIR = Path(__file__).resolve().parents[2] / "outputs" / "large" / "logs" / "trace"
 
@@ -145,7 +149,8 @@ class GuardrailReject(Exception):
 
 
 def run_agent(question: str, planner=None, save_trace: bool = True,
-              guardrail_enabled: bool = True, role: str | None = None) -> dict:
+              guardrail_enabled: bool = True, role: str | None = None,
+              answerer=None, answer_cache=None) -> dict:
     """跑一次完整问答，返回回答与完整 trace。
 
     guardrail_enabled 默认 True，与 W3 行为完全一致；False 仅供 W4 护栏消融对照组，
@@ -154,6 +159,14 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
     role 仅决定回答模板的开头定位、末尾免责、段落顺序与越界问法边界
     （见 ROLE_CONFIG / ROLE_SCOPE）；不参与工具规划、不改变检索权重、不放松护栏。
     非法 role 视为 None，与 W3 默认行为一致。
+
+    answerer（T23）只在**不拒答**时接手「怎么说」：它拿指标行与证据原文写一段解读，
+    经 `validate_narrative` 校验（数字有出处、编号真实、有证据必挂编号）通过才采用；
+    任何一步失败都回落模板版，原因记进 trace 的 answerer_fallback_reason。
+    传 None 时行为与改造前逐字一致（模板版）。
+
+    answer_cache（T24）是本机作答缓存：键含「问题 + 身份 + 模型 + 指标行 + 证据编号」，
+    命中后仍重新校验一遍，材料变了就作废重问。传 None 表示不缓存。
     """
     if role not in ROLE_CONFIG:
         role = None
@@ -177,6 +190,10 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
             "evidence_ids": [],
             "answer": boundary_reject,
             "elapsed": round(time.time() - t0, 3),
+            # 前置拒答不经过作答器：这里显式记 None，避免 trace 里出现空白字段
+            "answerer": None, "answerer_model": None, "answerer_latency_ms": None,
+            "answerer_fallback_reason": "out_of_range（前置拒答，未调用作答器）",
+            "answerer_cache": None,
             "guardrail": {"enabled": guardrail_enabled, "rejected": True,
                           "degraded": False, "reason": "out_of_range",
                           "consistency": consistency},
@@ -184,7 +201,8 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
         }
         if save_trace:
             _write_trace(trace, question)
-        return {"answer": boundary_reject, "trace": trace, "rejected": True}
+        return {"answer": boundary_reject, "trace": trace, "rejected": True,
+                "narrative": None, "answerer": None}
 
     # ---- 身份边界预检：推荐 / 选品 / 因果不在评论数据能回答的范围 ----
     # 只对显式 role 生效；评测与默认路径 role=None，行为与改造前完全一致。
@@ -203,6 +221,9 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
             "evidence_ids": [],
             "answer": role_reject,
             "elapsed": round(time.time() - t0, 3),
+            "answerer": None, "answerer_model": None, "answerer_latency_ms": None,
+            "answerer_fallback_reason": "role_scope（前置拒答，未调用作答器）",
+            "answerer_cache": None,
             "guardrail": {"enabled": guardrail_enabled, "rejected": True,
                           "degraded": False, "reason": "role_scope",
                           "consistency": consistency},
@@ -210,7 +231,8 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
         }
         if save_trace:
             _write_trace(trace, question)
-        return {"answer": role_reject, "trace": trace, "rejected": True}
+        return {"answer": role_reject, "trace": trace, "rejected": True,
+                "narrative": None, "answerer": None}
 
     planner = planner or LocalPlanner()
     t_plan = time.perf_counter()
@@ -253,29 +275,95 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
     )
 
     # 答案素材：数字段只讲 query_metrics 返回的数字；证据段逐条挂编号
-    parts = [format_metric_rows(r["result"].get("table"), r["result"].get("rows"))
-             for r in metric_results]
-    parts = [p for p in parts if p]  # 指标表有行但全是空值时不留空段
-    cited = []
+    metric_parts = [format_metric_rows(r["result"].get("table"), r["result"].get("rows"))
+                    for r in metric_results]
+    metric_parts = [p for p in metric_parts if p]  # 指标表有行但全是空值时不留空段
+    evidence_items = []
     for r in evidence_results:
         res = r["result"]
         for item in (res.get("reviews") or res.get("evidence") or []):
-            sid = item.get("source_id")
-            if not sid:
-                continue
-            text = (item.get("text") or "").replace("\n", " ")[:80]
-            star = item.get("rating")
-            label = item.get("label")
-            attitude = {1: "正面", 0: "负面", 2: "中性"}.get(label, "")
-            cited.append(f"- [{sid}]（{star}星/{attitude}）：{text}")
-    if cited:
-        parts.append("评论原话：\n" + "\n".join(cited[:10]))
+            if item.get("source_id"):
+                evidence_items.append(item)
+    cited = []
+    for item in evidence_items:
+        sid = item.get("source_id")
+        text = (item.get("text") or "").replace("\n", " ")[:80]
+        star = item.get("rating")
+        label = item.get("label")
+        attitude = {1: "正面", 0: "负面", 2: "中性"}.get(label, "")
+        cited.append(f"- [{sid}]（{star}星/{attitude}）：{text}")
+    evidence_parts = ["评论原话：\n" + "\n".join(cited[:10])] if cited else []
+    parts = metric_parts + evidence_parts
 
     decision = decide_guardrail(parts, metric_results, evidence_results, evidence_ids,
                                 any_no_evidence, role_cfg, guardrail_enabled)
     answer = decision["answer"]
     rejected = decision["rejected"]
     degraded = decision["degraded"]
+
+    # ---- T23 LLM 作答：只换「怎么说」，不换「说什么」----
+    # 拒答不交给模型（数据边界与身份越界已在前置规则拦掉），模板仍是它的兜底。
+    answerer_name = getattr(answerer, "name", type(answerer).__name__) if answerer else None
+    answerer_latency_ms = None
+    answerer_fallback_reason = None
+    answerer_model = getattr(answerer, "model", None) if answerer else None
+    answerer_cache = None          # hit / miss / expired；模板模式为 None
+    narrative = None
+    metric_text = "\n".join(metric_parts)
+    if answerer is not None and not rejected:
+        t_ans = time.perf_counter()
+        cache_key = None
+        # 缓存只在「本机内存/文件」这一层，键含材料指纹：材料变了就不会命中旧答案
+        if answer_cache is not None and answerer_model:
+            cache_key = answer_cache.make_key(question, role, answerer_model,
+                                              metric_text, evidence_ids, degraded)
+            cached = answer_cache.get(cache_key)
+            if cached:
+                narrative = cached
+                verdict = validate_narrative(
+                    narrative, question=question, results=results,
+                    evidence_items=evidence_items, evidence_ids=evidence_ids,
+                    require_citation=bool(evidence_ids))
+                if verdict.get("ok"):
+                    answerer_cache = "hit"
+                else:
+                    # 数据更新后旧解读可能引用已变动的数字：就地作废，重新问模型
+                    answer_cache.drop(cache_key)
+                    answerer_cache = "expired"
+                    narrative = None
+
+        if narrative is None:
+            try:
+                narrative = answerer.write(
+                    question, role=role, metric_text=metric_text,
+                    evidence_items=evidence_items, degraded=degraded)
+                verdict = validate_narrative(
+                    narrative, question=question, results=results,
+                    evidence_items=evidence_items, evidence_ids=evidence_ids,
+                    require_citation=bool(evidence_ids))
+            except Exception as e:  # 模型侧任何意外都不许硬执行，一律回落模板
+                narrative = None
+                # 作答器自己抛的回落信号，原因本身就是人话（如「未配置 LLM_API_KEY」），
+                # 不再套一层类名；其他意外保留类名，便于定位
+                reason = str(e) if isinstance(e, AnswerFallback) else f"{type(e).__name__}: {e}"
+                verdict = {"ok": False, "reason": reason}
+
+        answerer_latency_ms = int((time.perf_counter() - t_ans) * 1000)
+        if narrative and verdict.get("ok"):
+            # 证据段仍用工具返回逐字拼（红线 3），模型只占解读这一段
+            answer = build_answer([narrative] + evidence_parts, role_cfg, metric_results,
+                                  evidence_ids, guardrail_enabled)
+            if degraded:
+                answer = DEGRADE_PREFIX + "\n" + answer
+            if cache_key and answer_cache is not None and answerer_cache != "hit":
+                answer_cache.put(cache_key, narrative, question=question,
+                                 model=answerer_model or "")
+                answerer_cache = answerer_cache or "miss"
+        else:
+            narrative = None
+            answerer_fallback_reason = verdict.get("reason") or "未知原因"
+            if cache_key and answerer_cache is None:
+                answerer_cache = "miss"
 
     # 数字一致性：纯函数在 guardrail.py，口径不变（只查指标叙述段）
     consistency = check_digit_consistency(answer, results)
@@ -295,6 +383,13 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
         "evidence_ids": evidence_ids,
         "answer": answer,
         "elapsed": round(elapsed, 3),
+        # T23：谁写的解读、花了多久、为什么没用上模型（模板兜底时必填）
+        "answerer": answerer_name,
+        "answerer_model": answerer_model,
+        "answerer_latency_ms": answerer_latency_ms,
+        "answerer_fallback_reason": answerer_fallback_reason,
+        # T24：这次解读是缓存命中、重新生成，还是旧缓存失配后重建
+        "answerer_cache": answerer_cache,
         # T10 新增 degraded / reason：降级也算「没挂上证据」，评测里单独一列，不并进通过
         "guardrail": {"enabled": guardrail_enabled, "rejected": rejected,
                       "degraded": degraded, "reason": decision["reason"],
@@ -305,4 +400,5 @@ def run_agent(question: str, planner=None, save_trace: bool = True,
     if save_trace:
         _write_trace(trace, question)
 
-    return {"answer": answer, "trace": trace, "rejected": rejected}
+    return {"answer": answer, "trace": trace, "rejected": rejected,
+            "narrative": narrative, "answerer": answerer_name}

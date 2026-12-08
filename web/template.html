@@ -108,7 +108,7 @@
           <div class="stage-head">
             <div>
               <h3 id="productCat">商品口碑排名</h3>
-              <p>以 Wilson 95% 置信下界排序，样本不足的商品不予排名，避免小样本排名虚高</p>
+              <p>以 Wilson 95% 置信下界排序，样本不足的商品不予排名，降低样本量过低造成的排名失真</p>
             </div>
             <div class="stage-actions">
               <button class="text-btn" onclick="goStage('cat')">返回品类概览</button>
@@ -124,6 +124,12 @@
           <div class="module-title">
             <h2>指标问答</h2>
             <p>检索式问答 · 回答附来源编号</p>
+          </div>
+          <div class="model-status">
+            <span class="model-dot off" id="modelDot" aria-hidden="true"></span>
+            <span class="model-state" id="modelState">模板作答</span>
+            <button class="text-btn" id="modelBtn" type="button" onclick="openModelPanel()"
+                    aria-haspopup="dialog" title="配置模型作答（保存在本机）">模型设置</button>
           </div>
         </div>
 
@@ -205,6 +211,46 @@
     <div class="drawer-meta" id="drawerInfo"></div>
     <div class="drawer-body" id="drawerBody"></div>
   </aside>
+</div>
+
+<div class="role-gate model-gate" id="modelGate" style="display:none"
+     onclick="if(event.target===this)closeModelPanel()">
+  <div class="role-gate-card model-card" role="dialog" aria-modal="true" tabindex="-1"
+       aria-labelledby="modelTitle" aria-describedby="modelDesc">
+    <h2 id="modelTitle">模型作答设置</h2>
+    <p id="modelDesc">开启后，问答的「解读」段由模型组织；数字与来源编号仍由本地工具给出，
+      模型输出不合格会自动回落模板版。配置只存本机，不上传。</p>
+
+    <label class="model-row">
+      <span>启用模型</span>
+      <input type="checkbox" id="modelEnabled">
+      <em class="model-inline" id="modelEnabledHint">关闭时问答走模板版</em>
+    </label>
+    <label class="model-row">
+      <span>接口地址</span>
+      <input type="text" id="modelBase" spellcheck="false" placeholder="https://api.openai.com/v1">
+    </label>
+    <label class="model-row">
+      <span>模型名</span>
+      <input type="text" id="modelName" spellcheck="false" placeholder="例如 gpt-4o-mini / deepseek-chat">
+    </label>
+    <label class="model-row">
+      <span>API Key</span>
+      <input type="password" id="modelKey" spellcheck="false" autocomplete="off"
+             placeholder="留空表示不修改已保存的 Key">
+    </label>
+
+    <p class="model-note" id="modelNote">正在读取本机配置…</p>
+
+    <div class="model-actions">
+      <button class="text-btn" type="button" onclick="testModel()">测试连接</button>
+      <button class="model-primary" type="button" onclick="saveModel()">保存</button>
+      <button class="text-btn" type="button" onclick="clearAnswerCache()">清空作答缓存</button>
+      <button class="text-btn model-close" type="button" onclick="closeModelPanel()">关闭</button>
+    </div>
+    <p class="model-foot">Key 保存在本机运行时目录（<span id="modelPath">outputs/large/query/</span>），
+      只回传掩码，不写进回答记录与日志；同一台机器重开页面会沿用上次配置与作答缓存。</p>
+  </div>
 </div>
 
 </body>
